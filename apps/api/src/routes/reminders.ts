@@ -2,16 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db/index.js";
-import { activity, reminders } from "../db/schema.js";
+import { reminders } from "../db/schema.js";
 import { buildBoard } from "../lib/rent.js";
 import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
-import {
-  buildReminderBody,
-  sendWhatsappReminder,
-  waLink,
-  whatsappConfigured,
-  whatsappTo,
-} from "../lib/whatsapp.js";
+import { deliverReminder } from "../lib/reminders.js";
 
 export async function reminderRoutes(app: FastifyInstance) {
   const managers = { preHandler: [requireUser, requireRole("owner", "agent")] };
@@ -26,84 +20,7 @@ export async function reminderRoutes(app: FastifyInstance) {
       return reply.code(404).send({ error: "not_found", message: "This lease has no outstanding rent" });
     }
 
-    const message = buildReminderBody(entry);
-    const link = waLink(entry.tenantPhone, message);
-    const configured = whatsappConfigured();
-
-    const [row] = await db
-      .insert(reminders)
-      .values({
-        workspaceId,
-        leaseId: entry.leaseId,
-        tenantId: entry.tenantId,
-        createdBy: request.user!.id,
-        mode: configured ? "auto" : "manual",
-        status: configured ? "queued" : "manual",
-        toPhone: whatsappTo(entry.tenantPhone),
-        body: message,
-      })
-      .returning({ id: reminders.id });
-
-    if (!configured) {
-      await db.insert(activity).values({
-        workspaceId,
-        type: "reminder",
-        title: "Reminder prepared",
-        subtitle: `${entry.tenantName} · ${entry.unitLabel}, ${entry.propertyName}`,
-      });
-      return {
-        reminderId: row.id,
-        mode: "manual",
-        status: "manual",
-        body: message,
-        waLink: link,
-        tenantPhone: entry.tenantPhone,
-      };
-    }
-
-    try {
-      const sent = await sendWhatsappReminder(entry);
-      await db
-        .update(reminders)
-        .set({ status: "sent", providerMessageId: sent.messageId, sentAt: new Date() })
-        .where(eq(reminders.id, row.id));
-      await db.insert(activity).values({
-        workspaceId,
-        type: "reminder",
-        title: "Reminder sent",
-        subtitle: `${entry.tenantName} · ${entry.unitLabel}, ${entry.propertyName} · WhatsApp`,
-      });
-      return {
-        reminderId: row.id,
-        mode: "auto",
-        status: "sent",
-        providerMessageId: sent.messageId,
-        body: message,
-        waLink: link,
-        tenantPhone: entry.tenantPhone,
-      };
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "WhatsApp could not send the reminder";
-      await db
-        .update(reminders)
-        .set({ status: "failed", error: reason })
-        .where(eq(reminders.id, row.id));
-      await db.insert(activity).values({
-        workspaceId,
-        type: "reminder",
-        title: "Reminder failed",
-        subtitle: `${entry.tenantName} · ${entry.unitLabel}, ${entry.propertyName} · WhatsApp`,
-      });
-      return {
-        reminderId: row.id,
-        mode: "auto",
-        status: "failed",
-        error: reason,
-        body: message,
-        waLink: link,
-        tenantPhone: entry.tenantPhone,
-      };
-    }
+    return deliverReminder({ workspaceId, entry, createdBy: request.user!.id });
   });
 
   app.get("/reminders/:id", { preHandler: requireUser }, async (request, reply) => {

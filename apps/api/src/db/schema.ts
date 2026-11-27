@@ -203,6 +203,7 @@ export const reminders = pgTable(
       .notNull()
       .references(() => leases.id, { onDelete: "cascade" }),
     tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "set null" }),
+    chargeId: uuid("charge_id").references(() => charges.id, { onDelete: "set null" }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     channel: text("channel").notNull().default("whatsapp"),
     mode: text("mode").notNull().default("manual"), // auto | manual
@@ -214,5 +215,9 @@ export const reminders = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("reminders_workspace_idx").on(t.workspaceId), index("reminders_lease_idx").on(t.leaseId)],
+  (t) => [
+    index("reminders_workspace_idx").on(t.workspaceId),
+    index("reminders_lease_idx").on(t.leaseId),
+    index("reminders_charge_idx").on(t.chargeId),
+  ],
 );

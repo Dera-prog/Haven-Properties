@@ -34,6 +34,7 @@ services:
       WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
       WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-v21.0}
+      CRON_SECRET: ${CRON_SECRET:-}
     command: sh -c "npm run db:migrate -w @haven/api && npm run dev -w @haven/api"
     depends_on:
       db:

@@ -11,6 +11,7 @@ import { workspaceRoutes } from "./routes/workspace.js";
 import { portalRoutes } from "./routes/portal.js";
 import { reminderRoutes } from "./routes/reminders.js";
 import { whatsappRoutes } from "./routes/whatsapp.js";
+import { cronRoutes } from "./routes/cron.js";
 
 export async function buildApp() {
   const app = Fastify({ logger: false, bodyLimit: 6 * 1024 * 1024 });
@@ -72,6 +73,7 @@ export async function buildApp() {
   await app.register(portalRoutes, { prefix: "/api" });
   await app.register(reminderRoutes, { prefix: "/api" });
   await app.register(whatsappRoutes, { prefix: "/api" });
+  await app.register(cronRoutes, { prefix: "/api" });
 
   return app;
 }
