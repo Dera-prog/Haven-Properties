@@ -49,6 +49,7 @@ export const properties = pgTable("properties", {
   city: text("city").notNull(),
   state: text("state").notNull(),
   tone: text("tone").notNull().default("forest"),
+  photo: text("photo"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

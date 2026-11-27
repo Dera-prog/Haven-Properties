@@ -113,6 +113,7 @@ export type PropertySummary = {
   city: string;
   state: string;
   tone: string;
+  photo: string | null;
   unitCount: number;
   occupied: number;
   vacant: number;
@@ -123,7 +124,15 @@ export type PropertySummary = {
 };
 
 export type PropertyDetail = {
-  property: { id: string; name: string; address: string; city: string; state: string; tone: string };
+  property: {
+    id: string;
+    name: string;
+    address: string;
+    city: string;
+    state: string;
+    tone: string;
+    photo: string | null;
+  };
   units: {
     id: string;
     label: string;

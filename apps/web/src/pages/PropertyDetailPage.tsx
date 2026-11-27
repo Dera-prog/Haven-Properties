@@ -51,7 +51,20 @@ export function PropertyDetailPage() {
           toneStyles[data.property.tone] ?? toneStyles.forest,
         )}
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        {data.property.photo ? (
+          <>
+            <img
+              src={data.property.photo}
+              alt={`Front of ${data.property.name}`}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/15"
+              aria-hidden="true"
+            />
+          </>
+        ) : null}
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">Property</p>
             <h1 className="mt-1 font-display text-[30px] font-bold tracking-[-0.02em]">{data.property.name}</h1>
@@ -64,7 +77,7 @@ export function PropertyDetailPage() {
           </span>
         </div>
 
-        <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-white/15 pt-5 sm:grid-cols-4">
+        <dl className="relative mt-6 grid grid-cols-2 gap-4 border-t border-white/15 pt-5 sm:grid-cols-4">
           {[
             { label: "Occupied", value: String(data.totals.occupied) },
             { label: "Vacant", value: String(data.totals.vacant) },

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, MapPin, Plus } from "lucide-react";
+import { ArrowRight, Building2, ImagePlus, MapPin, Plus } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertySummary } from "../lib/types";
@@ -13,6 +13,21 @@ const toneStyles: Record<string, string> = {
   navy: "from-[#102D50] via-[#16406F] to-[#1B5DA6]",
   amber: "from-[#8A4B12] via-[#A96118] to-[#C07A2B]",
 };
+
+async function compressPhoto(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Image processing is unavailable");
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.82);
+}
 
 export function PropertiesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -95,13 +110,26 @@ export function PropertiesPage() {
                   toneStyles[property.tone] ?? toneStyles.forest,
                 )}
               >
-                <div className="flex items-start justify-between">
+                {property.photo ? (
+                  <>
+                    <img
+                      src={property.photo}
+                      alt={`Front of ${property.name}`}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-black/10"
+                      aria-hidden="true"
+                    />
+                  </>
+                ) : null}
+                <div className="relative flex items-start justify-between">
                   <span className="text-[12px] font-semibold text-white/60">{String(index + 1).padStart(2, "0")}</span>
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/12 text-white/80">
                     <Building2 size={18} />
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[12px] text-white/70">
+                <div className="relative flex items-center gap-1.5 text-[12px] text-white/70">
                   <MapPin size={13} /> {property.city}, {property.state}
                 </div>
               </div>
@@ -166,8 +194,25 @@ function AddPropertyModal({ open, onClose }: { open: boolean; onClose: () => voi
     unitLabel: "Flat 1A",
     rent: "",
     frequency: "monthly" as "monthly" | "quarterly" | "biannual" | "annual",
+    photo: "",
   });
   const [error, setError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoError(null);
+    setPhotoBusy(true);
+    try {
+      const photo = await compressPhoto(file);
+      setForm((current) => ({ ...current, photo }));
+    } catch {
+      setPhotoError("That file could not be read. Choose a JPG or PNG photo.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
 
   const create = useMutation({
     mutationFn: async () => {
@@ -190,6 +235,7 @@ function AddPropertyModal({ open, onClose }: { open: boolean; onClose: () => voi
           address: form.address,
           city: form.city,
           state: form.state,
+          photo: form.photo || undefined,
           units,
         }),
       });
@@ -197,7 +243,16 @@ function AddPropertyModal({ open, onClose }: { open: boolean; onClose: () => voi
     onSuccess: () => {
       void queryClient.invalidateQueries();
       onClose();
-      setForm({ name: "", address: "", city: "", state: "", unitLabel: "Flat 1A", rent: "", frequency: "monthly" });
+      setForm({
+        name: "",
+        address: "",
+        city: "",
+        state: "",
+        unitLabel: "Flat 1A",
+        rent: "",
+        frequency: "monthly",
+        photo: "",
+      });
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -275,6 +330,52 @@ function AddPropertyModal({ open, onClose }: { open: boolean; onClose: () => voi
             onChange={(event) => setForm({ ...form, state: event.target.value })}
             placeholder="Oyo"
           />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="property-photo">
+            Front of the property (optional)
+          </label>
+          {form.photo ? (
+            <div className="relative overflow-hidden rounded-xl border border-line">
+              <img src={form.photo} alt="Front of the property" className="h-40 w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => setForm((current) => ({ ...current, photo: "" }))}
+                className="absolute right-2 top-2 rounded-lg bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur"
+              >
+                Remove photo
+              </button>
+              <label
+                htmlFor="property-photo"
+                className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink"
+              >
+                Replace
+              </label>
+            </div>
+          ) : (
+            <label
+              htmlFor="property-photo"
+              className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-paper text-center transition hover:border-brand/40 hover:bg-brand/[0.03]"
+            >
+              <ImagePlus size={20} className="text-brand" />
+              <span className="text-[12px] font-semibold text-ink">
+                {photoBusy ? "Preparing photo…" : "Upload a photo"}
+              </span>
+              <span className="text-[11px] text-muted">A clear picture of the front of the building</span>
+            </label>
+          )}
+          <input
+            id="property-photo"
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              void pickPhoto(file);
+            }}
+          />
+          {photoError ? <p className="mt-1.5 text-[12px] text-danger">{photoError}</p> : null}
         </div>
         <div className="sm:col-span-2 mt-1 rounded-xl bg-paper p-4">
           <p className="text-[12px] font-semibold text-ink">First unit (optional)</p>

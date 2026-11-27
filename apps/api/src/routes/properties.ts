@@ -23,6 +23,11 @@ const propertySchema = z.object({
   address: z.string().min(3, "Enter the street address"),
   city: z.string().min(2, "Enter a city"),
   state: z.string().min(2, "Enter a state"),
+  photo: z
+    .string()
+    .max(1_500_000, "That photo is too large — use one under 1 MB")
+    .regex(/^data:image\/(png|jpe?g|webp);base64,/i, "Upload a JPG or PNG photo")
+    .optional(),
   units: z
     .array(
       z.object({
@@ -75,6 +80,7 @@ export async function propertyRoutes(app: FastifyInstance) {
         address: body.address.trim(),
         city: body.city.trim(),
         state: body.state.trim(),
+        photo: body.photo ?? null,
       })
       .returning();
 
