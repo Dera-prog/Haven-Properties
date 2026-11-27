@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Building2,
-  Copy,
   CreditCard,
+  Landmark,
   Megaphone,
   ReceiptText,
+  ShieldCheck,
   Sparkles,
   Wallet,
   Wrench,
@@ -51,6 +51,9 @@ export function TenantPortal() {
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [repairOpen, setRepairOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [paidNotice, setPaidNotice] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const queryClient = useQueryClient();
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["my-lease"],
@@ -70,6 +73,41 @@ export function TenantPortal() {
     enabled: Boolean(data),
   });
 
+  const checkPayment = async (reference: string) => {
+    setVerifying(true);
+    setNotice(null);
+    try {
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        const result = await api<{ status: "paid" | "pending" | "failed" }>(
+          `/checkout/verify?reference=${encodeURIComponent(reference)}`,
+        );
+        if (result.status === "paid") {
+          setPaidNotice("Payment confirmed. Your receipt is ready for both you and your landlord.");
+          await queryClient.invalidateQueries({ queryKey: ["my-lease"] });
+          return;
+        }
+        if (result.status === "failed") {
+          setNotice("We could not confirm this payment. If money left your account, contact your manager.");
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+      }
+      setNotice("Still waiting for the transfer. It can take a few minutes — tap “I’ve sent the money” again shortly.");
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not check the payment");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference") ?? params.get("trxref");
+    if (!reference) return;
+    window.history.replaceState({}, "", window.location.pathname);
+    void checkPayment(reference);
+  }, []);
+
   const pay = useMutation({
     mutationFn: async (leaseId: string) =>
       api<{ enabled: boolean; reason?: string; authorizationUrl?: string }>("/checkout", {
@@ -81,7 +119,7 @@ export function TenantPortal() {
         window.location.href = result.authorizationUrl;
         return;
       }
-      setNotice(result.reason ?? "Card checkout is not available right now.");
+      setNotice(result.reason ?? "Online payment is not available right now.");
     },
     onError: (err: Error) => setNotice(err.message),
   });
@@ -140,6 +178,11 @@ export function TenantPortal() {
       <div className="space-y-4">
         {tab === "rent" ? (
           <>
+            {paidNotice ? (
+              <div className="rounded-xl border border-[#BFE3D0] bg-[#E8F3ED] px-4 py-3 text-[13px] font-medium text-[#1C5B41]">
+                {paidNotice}
+              </div>
+            ) : null}
             <section className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-[#1B5DA6] to-[#102D50] p-5 text-white sm:p-6">
               <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
               <div className="flex items-start justify-between gap-3">
@@ -174,29 +217,60 @@ export function TenantPortal() {
               ) : null}
             </section>
 
+            {data.pendingPayment ? (
+              <section className="card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-[16px] font-semibold text-ink">Transfer in progress</h2>
+                    <p className="text-[12px] text-muted">
+                      Paystack is waiting for {naira(data.pendingPayment.amountKobo)}. Transfers usually land within a
+                      few minutes.
+                    </p>
+                  </div>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBEFDD] text-[#A65F00]">
+                    <ShieldCheck size={17} />
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void checkPayment(data.pendingPayment!.reference)}
+                  disabled={verifying}
+                  className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand/30 bg-brand/5 text-[14px] font-semibold text-brand transition hover:bg-brand/10 disabled:opacity-50"
+                >
+                  {verifying ? <Spinner /> : <ShieldCheck size={16} />}
+                  {verifying ? "Checking with Paystack…" : "I’ve sent the money"}
+                </button>
+                <p className="mt-2 text-center text-[11px] text-muted">Reference {data.pendingPayment.reference}</p>
+              </section>
+            ) : null}
+
             <section className="card p-5">
               <div className="flex items-start justify-between">
                 <div>
-                  <h2 className="font-display text-[16px] font-semibold text-ink">Pay by transfer</h2>
-                  <p className="text-[12px] text-muted">Use your dedicated account — confirmation is automatic.</p>
+                  <h2 className="font-display text-[16px] font-semibold text-ink">Pay rent online</h2>
+                  <p className="text-[12px] text-muted">
+                    Bank transfer through Paystack. Haven records the payment the moment your money lands.
+                  </p>
                 </div>
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
-                  <Building2 size={17} />
+                  <Landmark size={17} />
                 </span>
               </div>
-              <div className="mt-3 rounded-xl bg-paper px-4 py-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] uppercase tracking-[0.1em] text-muted">{data.lease.virtualBank}</p>
-                  <CopyButton value={data.lease.virtualAccountNumber} />
-                </div>
-                <p className="mt-1 font-display text-[22px] font-bold tracking-wide text-ink">
-                  {data.lease.virtualAccountNumber}
-                </p>
-                <p className="mt-1 text-[12px] text-muted">
-                  {data.property.name} · {data.unit.label} · {data.tenant.name}
-                </p>
-              </div>
-              <div className="mt-3 flex items-center justify-between text-[12px]">
+              <ol className="mt-4 space-y-2.5">
+                {[
+                  "Tap Pay and continue on Paystack’s secure page.",
+                  "Copy the one-time account number — it stays valid for 15 minutes.",
+                  "Send the exact amount from your bank, then tap “I’ve sent the money”.",
+                ].map((step, index) => (
+                  <li key={step} className="flex gap-2.5 text-[13px] leading-5 text-muted">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EAF2FB] text-[11px] font-semibold text-brand">
+                      {index + 1}
+                    </span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-4 flex items-center justify-between border-t border-line/70 pt-3 text-[12px]">
                 <span className="text-muted">
                   {naira(data.lease.rentKobo)} · {data.lease.frequency} · {data.lease.installments} installment
                   {data.lease.installments === 1 ? "" : "s"}
@@ -357,23 +431,6 @@ export function TenantPortal() {
       <ReceiptModal receiptId={receiptId} onClose={() => setReceiptId(null)} />
       <ReportModal open={repairOpen} onClose={() => setRepairOpen(false)} />
     </PortalShell>
-  );
-}
-
-function CopyButton({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand"
-      onClick={async () => {
-        await navigator.clipboard.writeText(value);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1600);
-      }}
-    >
-      <Copy size={12} /> {copied ? "Copied" : "Copy"}
-    </button>
   );
 }
 

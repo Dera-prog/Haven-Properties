@@ -134,6 +134,25 @@ export const payments = pgTable(
   (t) => [index("payments_lease_idx").on(t.leaseId)],
 );
 
+export const paymentAttempts = pgTable(
+  "payment_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    leaseId: uuid("lease_id")
+      .notNull()
+      .references(() => leases.id, { onDelete: "cascade" }),
+    chargeId: uuid("charge_id").references(() => charges.id, { onDelete: "set null" }),
+    reference: text("reference").notNull().unique(),
+    amountKobo: bigint("amount_kobo", { mode: "number" }).notNull(),
+    status: text("status").notNull().default("pending"), // pending | paid | failed
+    channel: text("channel"),
+    provider: text("provider").notNull().default("paystack"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+  },
+  (t) => [index("payment_attempts_lease_idx").on(t.leaseId)],
+);
+
 export const maintenanceRequests = pgTable(
   "maintenance_requests",
   {

@@ -281,4 +281,5 @@ export type TenantLease = {
   }[];
   receipts: { id: string; amountKobo: number; method: string; paidAt: string; reference: string }[];
   repairs: { id: string; title: string; status: string; urgency: string; createdAt: string }[];
+  pendingPayment: { reference: string; amountKobo: number; createdAt: string } | null;
 };

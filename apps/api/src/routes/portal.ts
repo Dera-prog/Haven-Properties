@@ -1,11 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
   announcements,
   charges,
   leases,
   maintenanceRequests,
+  paymentAttempts,
   payments,
   properties,
   tenants,
@@ -83,6 +84,23 @@ export async function portalRoutes(app: FastifyInstance) {
       .where(and(eq(maintenanceRequests.unitId, row.unit.id), eq(maintenanceRequests.reportedBy, user.id)))
       .orderBy(desc(maintenanceRequests.createdAt));
 
+    const [pending] = await db
+      .select({
+        reference: paymentAttempts.reference,
+        amountKobo: paymentAttempts.amountKobo,
+        createdAt: paymentAttempts.createdAt,
+      })
+      .from(paymentAttempts)
+      .where(
+        and(
+          eq(paymentAttempts.leaseId, row.lease.id),
+          eq(paymentAttempts.status, "pending"),
+          gte(paymentAttempts.createdAt, new Date(Date.now() - 30 * 60 * 1000)),
+        ),
+      )
+      .orderBy(desc(paymentAttempts.createdAt))
+      .limit(1);
+
     return {
       tenant: { ...row.tenant, initials: initials(row.tenant.name) },
       lease: { ...row.lease, rentKobo: Number(row.lease.rentKobo) },
@@ -92,6 +110,7 @@ export async function portalRoutes(app: FastifyInstance) {
       ledger,
       receipts: paymentRows.map((p) => ({ ...p, amountKobo: Number(p.amountKobo) })),
       repairs: repairRows,
+      pendingPayment: pending ? { ...pending, amountKobo: Number(pending.amountKobo) } : null,
     };
   });
 

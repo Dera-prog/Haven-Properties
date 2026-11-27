@@ -1,10 +1,13 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db/index.js";
-import { activity, charges, leases, payments, properties, tenants, units } from "../db/schema.js";
+import { activity, charges, leases, paymentAttempts, payments, properties, tenants, units } from "../db/schema.js";
 import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
-import { receiptReference, todayISO } from "../lib/money.js";
+import { todayISO } from "../lib/money.js";
+import { recordLeasePayment } from "../lib/payments.js";
+import { paystackInitialize, paystackVerify, verifyPaystackSignature } from "../lib/paystack.js";
 
 const paymentSchema = z.object({
   leaseId: z.string().uuid(),
@@ -43,6 +46,82 @@ function shapeReceipt<T extends { amountKobo: unknown; rentKobo?: unknown }>(row
     amountKobo: Number(row.amountKobo),
     rentKobo: row.rentKobo === null || row.rentKobo === undefined ? null : Number(row.rentKobo),
   };
+}
+
+function allowedOrigin(origin: string): boolean {
+  const configured = (process.env.WEB_ORIGIN ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  return (
+    configured.includes(origin) ||
+    /\.vercel\.app$/.test(origin) ||
+    /^http:\/\/localhost:\d+$/.test(origin)
+  );
+}
+
+type ConfirmResult =
+  | { status: "paid"; payments: { id: string; reference: string; amountKobo: number }[] }
+  | { status: "duplicate" }
+  | { status: "unknown" }
+  | { status: "amount_mismatch" };
+
+async function confirmPaystackPayment(
+  reference: string,
+  info: { amountKobo: number; channel: string | null },
+): Promise<ConfirmResult> {
+  return db.transaction(async (tx) => {
+    const [attempt] = await tx
+      .select()
+      .from(paymentAttempts)
+      .where(eq(paymentAttempts.reference, reference))
+      .for("update")
+      .limit(1);
+    if (!attempt) return { status: "unknown" };
+    if (attempt.status === "paid") return { status: "duplicate" };
+    if (Number(attempt.amountKobo) !== info.amountKobo) {
+      await tx.update(paymentAttempts).set({ status: "failed" }).where(eq(paymentAttempts.id, attempt.id));
+      return { status: "amount_mismatch" };
+    }
+
+    const [lease] = await tx
+      .select({
+        workspaceId: properties.workspaceId,
+        tenantName: tenants.name,
+        unitLabel: units.label,
+        propertyName: properties.name,
+      })
+      .from(leases)
+      .innerJoin(units, eq(leases.unitId, units.id))
+      .innerJoin(properties, eq(units.propertyId, properties.id))
+      .innerJoin(tenants, eq(leases.tenantId, tenants.id))
+      .where(eq(leases.id, attempt.leaseId))
+      .limit(1);
+    if (!lease) return { status: "unknown" };
+
+    const method = info.channel === "card" ? "card" : "transfer";
+    const created = await recordLeasePayment(tx, {
+      leaseId: attempt.leaseId,
+      amountKobo: info.amountKobo,
+      method,
+      paidAt: new Date(),
+      note: `Paystack ${reference}`,
+      recordedBy: null,
+    });
+
+    await tx
+      .update(paymentAttempts)
+      .set({ status: "paid", paidAt: new Date(), channel: info.channel ?? method })
+      .where(eq(paymentAttempts.id, attempt.id));
+    await tx.insert(activity).values({
+      workspaceId: lease.workspaceId,
+      type: "payment",
+      title: "Payment received",
+      subtitle: `${lease.tenantName} · ${lease.unitLabel}, ${lease.propertyName}`,
+    });
+
+    return { status: "paid", payments: created };
+  });
 }
 
 export async function paymentRoutes(app: FastifyInstance) {
@@ -144,59 +223,15 @@ export async function paymentRoutes(app: FastifyInstance) {
           .limit(1);
         if (!lease) return null;
 
-        const chargeRows = await tx
-          .select()
-          .from(charges)
-          .where(eq(charges.leaseId, body.leaseId))
-          .orderBy(charges.dueDate);
-        const paidRows = await tx
-          .select({ chargeId: payments.chargeId, total: sql<string>`sum(${payments.amountKobo})` })
-          .from(payments)
-          .where(eq(payments.leaseId, body.leaseId))
-          .groupBy(payments.chargeId);
-        const paidByCharge = new Map(paidRows.map((r) => [r.chargeId, Number(r.total)]));
-
         const paidAt = body.paidAt ? new Date(body.paidAt) : new Date();
-        let remaining = body.amountKobo;
-        const created: { id: string; reference: string; amountKobo: number }[] = [];
-
-        for (const charge of chargeRows) {
-          if (remaining <= 0) break;
-          const balance = Number(charge.amountKobo) - (paidByCharge.get(charge.id) ?? 0);
-          if (balance <= 0) continue;
-          const portion = Math.min(balance, remaining);
-          const [inserted] = await tx
-            .insert(payments)
-            .values({
-              chargeId: charge.id,
-              leaseId: body.leaseId,
-              amountKobo: portion,
-              method: body.method,
-              paidAt,
-              reference: receiptReference(),
-              note: body.note,
-              recordedBy: request.user!.id,
-            })
-            .returning({ id: payments.id, reference: payments.reference, amountKobo: payments.amountKobo });
-          created.push({ ...inserted, amountKobo: Number(inserted.amountKobo) });
-          remaining -= portion;
-        }
-
-        if (remaining > 0) {
-          const [inserted] = await tx
-            .insert(payments)
-            .values({
-              leaseId: body.leaseId,
-              amountKobo: remaining,
-              method: body.method,
-              paidAt,
-              reference: receiptReference(),
-              note: body.note ? `${body.note} (credit)` : "Credit balance",
-              recordedBy: request.user!.id,
-            })
-            .returning({ id: payments.id, reference: payments.reference, amountKobo: payments.amountKobo });
-          created.push({ ...inserted, amountKobo: Number(inserted.amountKobo) });
-        }
+        const created = await recordLeasePayment(tx, {
+          leaseId: body.leaseId,
+          amountKobo: body.amountKobo,
+          method: body.method,
+          paidAt,
+          note: body.note ?? null,
+          recordedBy: request.user!.id,
+        });
 
         await tx.insert(activity).values({
           workspaceId,
@@ -221,24 +256,35 @@ export async function paymentRoutes(app: FastifyInstance) {
       if (!secret) {
         return reply.send({
           enabled: false,
-          reason: "Card checkout is not connected. Pay by transfer and your manager will record the receipt.",
+          reason: "Online payment is not connected yet. Pay by transfer and your manager will record the receipt.",
         });
       }
       const body = z.object({ leaseId: z.string().uuid() }).parse(request.body);
-      const chargeRows = await db
-        .select({
-          tenantEmail: tenants.email,
-          amountKobo: charges.amountKobo,
-          chargeId: charges.id,
-        })
+
+      const [lease] = await db
+        .select({ tenantEmail: tenants.email })
         .from(leases)
         .innerJoin(tenants, eq(leases.tenantId, tenants.id))
-        .innerJoin(charges, eq(charges.leaseId, leases.id))
-        .where(and(eq(leases.id, body.leaseId), eq(tenants.userId, request.user!.id)))
-        .orderBy(charges.dueDate);
-      if (!chargeRows.length || !chargeRows[0].tenantEmail) {
-        return reply.code(400).send({ error: "no_email", message: "Add an email to your account to pay by card" });
+        .where(
+          and(
+            eq(leases.id, body.leaseId),
+            eq(tenants.userId, request.user!.id),
+            eq(leases.status, "active"),
+          ),
+        )
+        .limit(1);
+      if (!lease) {
+        return reply.code(404).send({ error: "not_found", message: "No active lease matches this account" });
       }
+      if (!lease.tenantEmail) {
+        return reply.code(400).send({ error: "no_email", message: "Add an email to your account to pay online" });
+      }
+
+      const chargeRows = await db
+        .select({ id: charges.id, amountKobo: charges.amountKobo })
+        .from(charges)
+        .where(eq(charges.leaseId, body.leaseId))
+        .orderBy(charges.dueDate);
       const paidRows = await db
         .select({ chargeId: payments.chargeId, total: sql<string>`sum(${payments.amountKobo})` })
         .from(payments)
@@ -246,28 +292,97 @@ export async function paymentRoutes(app: FastifyInstance) {
         .groupBy(payments.chargeId);
       const paidByCharge = new Map(paidRows.map((r) => [r.chargeId, Number(r.total)]));
       const target = chargeRows.find(
-        (c) => Number(c.amountKobo) - (paidByCharge.get(c.chargeId) ?? 0) > 0,
+        (c) => Number(c.amountKobo) - (paidByCharge.get(c.id) ?? 0) > 0,
       );
       if (!target) {
         return reply.code(409).send({ error: "no_balance", message: "You have no outstanding rent to pay right now" });
       }
-      const outstandingKobo = Number(target.amountKobo) - (paidByCharge.get(target.chargeId) ?? 0);
-      const reference = `HVN-CHK-${Date.now()}`;
-      const response = await fetch("https://api.paystack.co/transaction/initialize", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: chargeRows[0].tenantEmail,
-          amount: outstandingKobo,
+      const outstandingKobo = Number(target.amountKobo) - (paidByCharge.get(target.id) ?? 0);
+
+      const reference = `HVN-${randomUUID()}`;
+      const [attempt] = await db
+        .insert(paymentAttempts)
+        .values({
+          leaseId: body.leaseId,
+          chargeId: target.id,
           reference,
-          metadata: { leaseId: body.leaseId, chargeId: target.chargeId },
-        }),
+          amountKobo: outstandingKobo,
+          status: "pending",
+        })
+        .returning({ id: paymentAttempts.id });
+
+      const originHeader = request.headers.origin;
+      const origin =
+        originHeader && allowedOrigin(originHeader)
+          ? originHeader
+          : (process.env.WEB_ORIGIN ?? "http://localhost:5173").split(",")[0].trim();
+
+      const result = await paystackInitialize({
+        secret,
+        email: lease.tenantEmail,
+        amountKobo: outstandingKobo,
+        reference,
+        callbackUrl: `${origin}/portal`,
+        metadata: { leaseId: body.leaseId, chargeId: target.id, purpose: "rent" },
       });
-      const payload = (await response.json()) as { status?: boolean; data?: { authorization_url?: string }; message?: string };
-      if (!response.ok || !payload.data?.authorization_url) {
-        return reply.code(502).send({ error: "paystack_error", message: payload.message ?? "Could not start checkout" });
+      if ("error" in result) {
+        await db.update(paymentAttempts).set({ status: "failed" }).where(eq(paymentAttempts.id, attempt.id));
+        return reply.code(502).send({ error: "paystack_error", message: result.error });
       }
-      return { enabled: true, authorizationUrl: payload.data.authorization_url, reference };
+      return { enabled: true, authorizationUrl: result.authorizationUrl, reference, amountKobo: outstandingKobo };
     },
   );
+
+  app.get(
+    "/checkout/verify",
+    { preHandler: [requireUser, requireRole("tenant")] },
+    async (request, reply) => {
+      const { reference } = z.object({ reference: z.string().min(3) }).parse(request.query);
+      const [attempt] = await db
+        .select({ id: paymentAttempts.id, status: paymentAttempts.status })
+        .from(paymentAttempts)
+        .innerJoin(leases, eq(paymentAttempts.leaseId, leases.id))
+        .innerJoin(tenants, eq(leases.tenantId, tenants.id))
+        .where(and(eq(paymentAttempts.reference, reference), eq(tenants.userId, request.user!.id)))
+        .limit(1);
+      if (!attempt) return reply.code(404).send({ error: "not_found", message: "Payment not found" });
+      if (attempt.status === "paid") return { status: "paid" };
+      if (attempt.status === "failed") return { status: "failed" };
+
+      const secret = process.env.PAYSTACK_SECRET_KEY;
+      if (!secret) return { status: "pending" };
+      const payload = await paystackVerify(secret, reference);
+      const data = payload?.data;
+      if (data?.status !== "success") return { status: "pending" };
+
+      const result = await confirmPaystackPayment(reference, {
+        amountKobo: Number(data.amount ?? 0),
+        channel: data.channel ?? null,
+      });
+      return { status: result.status === "paid" || result.status === "duplicate" ? "paid" : "failed" };
+    },
+  );
+
+  app.post("/webhooks/paystack", async (request, reply) => {
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+    if (!secret) {
+      return reply.code(503).send({ error: "not_configured", message: "Paystack webhook is not configured" });
+    }
+    const signature = request.headers["x-paystack-signature"];
+    if (!verifyPaystackSignature(request.rawBody, typeof signature === "string" ? signature : undefined, secret)) {
+      return reply.code(401).send({ error: "invalid_signature", message: "Invalid signature" });
+    }
+
+    const payload = request.body as {
+      event?: string;
+      data?: { reference?: string; amount?: number; status?: string; channel?: string };
+    } | null;
+    if (payload?.event === "charge.success" && payload.data?.reference && payload.data.status === "success") {
+      await confirmPaystackPayment(payload.data.reference, {
+        amountKobo: Number(payload.data.amount ?? 0),
+        channel: payload.data.channel ?? null,
+      });
+    }
+    return { received: true };
+  });
 }

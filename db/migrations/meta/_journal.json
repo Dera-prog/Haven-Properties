@@ -22,6 +22,13 @@
       "when": 1795791302002,
       "tag": "0002_reminder_charge",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795804082047,
+      "tag": "0003_clever_nomad",
+      "breakpoints": true
     }
   ]
 }
