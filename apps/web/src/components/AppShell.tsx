@@ -25,7 +25,6 @@ import type { BoardEntry, DashboardData } from "../lib/types";
 import { naira, timeAgo } from "../lib/format";
 import { Avatar, Logo, Modal } from "./ui";
 import { RecordPaymentModal } from "./RecordPaymentModal";
-import { ReceiptModal } from "./ReceiptModal";
 import { RemindModal } from "./RemindModal";
 
 export type ShellActions = {
@@ -60,6 +59,7 @@ const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app\/properties\/[^/]+$/, title: "Property", subtitle: "Units, tenants and rent records" },
   { match: /^\/app\/properties$/, title: "Properties", subtitle: "Units, occupancy and rent" },
   { match: /^\/app\/payments$/, title: "Payments", subtitle: "Every naira in one ledger" },
+  { match: /^\/app\/receipts\/[^/]+$/, title: "Receipt", subtitle: "Recorded payment, ready to share" },
   { match: /^\/app\/repairs\/new$/, title: "Log a repair", subtitle: "Report what needs fixing" },
   { match: /^\/app\/repairs\/[^/]+$/, title: "Repair request", subtitle: "Thread, status and next step" },
   { match: /^\/app\/repairs$/, title: "Repairs", subtitle: "Every request has an owner" },
@@ -76,7 +76,6 @@ export function AppShell() {
   const queryClient = useQueryClient();
   const [recordOpen, setRecordOpen] = useState(false);
   const [recordLease, setRecordLease] = useState<string | undefined>(undefined);
-  const [receiptId, setReceiptId] = useState<string | null>(null);
   const [remindEntry, setRemindEntry] = useState<BoardEntry | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -100,11 +99,11 @@ export function AppShell() {
         setRecordOpen(true);
       },
       openReceipt: (id) => {
-        if (id) setReceiptId(id);
+        if (id) navigate(`/app/receipts/${id}`);
       },
       openRemind: (entry) => setRemindEntry(entry),
     }),
-    [],
+    [navigate],
   );
 
   useEffect(() => {
@@ -413,10 +412,9 @@ export function AppShell() {
           setRecordOpen(false);
           setRecordLease(undefined);
           void queryClient.invalidateQueries();
-          setReceiptId(id);
+          navigate(`/app/receipts/${id}`);
         }}
       />
-      <ReceiptModal receiptId={receiptId} onClose={() => setReceiptId(null)} />
       <RemindModal entry={remindEntry} onClose={() => setRemindEntry(null)} />
       <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} board={dashboard?.board} />
       <NotificationsModal
