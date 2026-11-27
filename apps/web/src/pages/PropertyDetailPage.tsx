@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useOutletContext, useParams } from "react-router-dom";
-import { ArrowLeft, Building2, MapPin, Plus, Receipt, UserPlus, Wallet } from "lucide-react";
+import { ArrowLeft, Building2, MapPin, Plus, Receipt, Trash2, UserPlus, Wallet } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertyDetail, UnitDetail } from "../lib/types";
@@ -22,6 +22,7 @@ export function PropertyDetailPage() {
   const [unitOpen, setUnitOpen] = useState<string | null>(null);
   const [tenantUnit, setTenantUnit] = useState<string | null>(null);
   const [addUnitOpen, setAddUnitOpen] = useState(false);
+  const [deleteUnit, setDeleteUnit] = useState<{ id: string; label: string } | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["property", id],
@@ -112,7 +113,20 @@ export function PropertyDetailPage() {
                   {unit.bedrooms} bed · {naira(unit.rentKobo)}/{unit.frequency === "monthly" ? "mo" : unit.frequency}
                 </p>
               </div>
-              <StatusBadge status={unit.status} />
+              <div className="flex shrink-0 items-center gap-1">
+                {!unit.tenant ? (
+                  <button
+                    type="button"
+                    aria-label={`Delete ${unit.label}`}
+                    title="Delete unit"
+                    className="rounded-lg p-2 text-muted transition hover:bg-danger-soft hover:text-danger"
+                    onClick={() => setDeleteUnit({ id: unit.id, label: unit.label })}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                ) : null}
+                <StatusBadge status={unit.status} />
+              </div>
             </div>
 
             {unit.tenant ? (
@@ -174,7 +188,76 @@ export function PropertyDetailPage() {
         onClose={() => setAddUnitOpen(false)}
         onSaved={() => void queryClient.invalidateQueries()}
       />
+      <DeleteUnitModal
+        target={deleteUnit}
+        propertyName={data.property.name}
+        onClose={() => setDeleteUnit(null)}
+      />
     </div>
+  );
+}
+
+function DeleteUnitModal({
+  target,
+  propertyName,
+  onClose,
+}: {
+  target: { id: string; label: string } | null;
+  propertyName: string;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+
+  const remove = useMutation({
+    mutationFn: () => api(`/units/${target?.id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+      onClose();
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  function close() {
+    setError(null);
+    onClose();
+  }
+
+  return (
+    <Modal
+      open={Boolean(target)}
+      onClose={close}
+      title="Delete unit"
+      subtitle={target ? `${propertyName} · ${target.label}` : undefined}
+      size="sm"
+      footer={
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ghost" onClick={close}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn-danger"
+            disabled={remove.isPending}
+            onClick={() => {
+              setError(null);
+              remove.mutate();
+            }}
+          >
+            {remove.isPending ? <Spinner /> : null} Delete unit
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-2 text-[13px] text-muted">
+        <p>
+          This removes <span className="font-semibold text-ink">{target?.label}</span> from {propertyName}. Use this
+          if the unit was added by mistake.
+        </p>
+        <p>This cannot be undone.</p>
+        {error ? <p className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
+      </div>
+    </Modal>
   );
 }
 

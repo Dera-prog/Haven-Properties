@@ -221,6 +221,29 @@ export async function propertyRoutes(app: FastifyInstance) {
     return reply.code(201).send({ unit });
   });
 
+  app.delete("/units/:id", managers, async (request, reply) => {
+    const workspaceId = workspaceOf(request);
+    const { id } = request.params as { id: string };
+    const [row] = await db
+      .select({ unitId: units.id })
+      .from(units)
+      .innerJoin(properties, eq(units.propertyId, properties.id))
+      .where(and(eq(units.id, id), eq(properties.workspaceId, workspaceId)))
+      .limit(1);
+    if (!row) return reply.code(404).send({ error: "not_found", message: "Unit not found" });
+
+    const [lease] = await db.select({ id: leases.id }).from(leases).where(eq(leases.unitId, id)).limit(1);
+    if (lease) {
+      return reply.code(409).send({
+        error: "unit_has_lease",
+        message: "This unit has a lease and rent history, so it can't be deleted.",
+      });
+    }
+
+    await db.delete(units).where(eq(units.id, id));
+    return { deleted: true };
+  });
+
   app.get("/units/:id", managers, async (request, reply) => {
     const workspaceId = workspaceOf(request);
     const { id } = request.params as { id: string };
