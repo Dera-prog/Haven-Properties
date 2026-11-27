@@ -1,0 +1,100 @@
+import type { ReactNode } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AppShell } from "./components/AppShell";
+import { Logo, Spinner } from "./components/ui";
+import { landingFor, useAuth } from "./lib/session";
+import type { Role } from "./lib/types";
+import { CaretakerPage } from "./pages/CaretakerPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { LoginPage } from "./pages/LoginPage";
+import { PaymentsPage } from "./pages/PaymentsPage";
+import { PropertiesPage } from "./pages/PropertiesPage";
+import { PropertyDetailPage } from "./pages/PropertyDetailPage";
+import { PublicReceiptPage } from "./pages/PublicReceiptPage";
+import { RepairDetailPage } from "./pages/RepairDetailPage";
+import { RepairsPage } from "./pages/RepairsPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { TenantPortal } from "./pages/TenantPortal";
+
+function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-paper">
+        <Logo />
+        <p className="flex items-center gap-2 text-[13px] text-muted">
+          <Spinner className="h-3.5 w-3.5" /> Loading your workspace
+        </p>
+      </div>
+    );
+  }
+
+  if (!user) return <Navigate to="/login" replace />;
+  if (!roles.includes(user.role)) return <Navigate to={landingFor(user.role)} replace />;
+  return <>{children}</>;
+}
+
+function LoginRoute() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-paper">
+        <Logo />
+      </div>
+    );
+  }
+  if (user) return <Navigate to={landingFor(user.role)} replace />;
+  return <LoginPage />;
+}
+
+export function App() {
+  const { user } = useAuth();
+
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginRoute />} />
+
+      <Route
+        path="/app"
+        element={
+          <Protected roles={["owner", "agent"]}>
+            <AppShell />
+          </Protected>
+        }
+      >
+        <Route index element={<DashboardPage />} />
+        <Route path="properties" element={<PropertiesPage />} />
+        <Route path="properties/:id" element={<PropertyDetailPage />} />
+        <Route path="repairs" element={<RepairsPage />} />
+        <Route path="repairs/:id" element={<RepairDetailPage />} />
+        <Route path="payments" element={<PaymentsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+      </Route>
+
+      <Route
+        path="/portal"
+        element={
+          <Protected roles={["tenant"]}>
+            <TenantPortal />
+          </Protected>
+        }
+      />
+
+      <Route
+        path="/tasks"
+        element={
+          <Protected roles={["caretaker"]}>
+            <CaretakerPage />
+          </Protected>
+        }
+      />
+
+      <Route path="/r/:reference" element={<PublicReceiptPage />} />
+
+      <Route path="*" element={<Navigate to={user ? landingFor(user.role) : "/login"} replace />} />
+    </Routes>
+  );
+}

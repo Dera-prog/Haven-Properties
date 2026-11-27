@@ -1,0 +1,52 @@
+name: haven
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: haven
+      POSTGRES_PASSWORD: haven_dev_password
+      POSTGRES_DB: haven
+    ports:
+      - "5433:5432"
+    volumes:
+      - haven-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U haven -d haven"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://haven:haven_dev_password@db:5432/haven
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-please-32-characters}
+      PORT: 4000
+      WEB_ORIGIN: http://localhost:5173
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+    command: sh -c "npm run db:migrate -w @haven/api && npm run dev -w @haven/api"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+
+volumes:
+  haven-db:

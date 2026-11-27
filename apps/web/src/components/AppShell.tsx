@@ -1,0 +1,530 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  BarChart3,
+  Bell,
+  Building2,
+  CreditCard,
+  Home,
+  LifeBuoy,
+  LogOut,
+  Plus,
+  Search,
+  Settings,
+  Wrench,
+  X,
+} from "lucide-react";
+import { clsx } from "clsx";
+import { api } from "../lib/api";
+import { useAuth } from "../lib/session";
+import type { BoardEntry, DashboardData } from "../lib/types";
+import { naira, timeAgo } from "../lib/format";
+import { Avatar, Logo, Modal } from "./ui";
+import { RecordPaymentModal } from "./RecordPaymentModal";
+import { ReceiptModal } from "./ReceiptModal";
+import { RemindModal } from "./RemindModal";
+
+export type ShellActions = {
+  openRecord: (leaseId?: string) => void;
+  openReceipt: (receiptId: string) => void;
+  openRemind: (entry: BoardEntry) => void;
+};
+
+const ShellContext = createContext<ShellActions | null>(null);
+
+export function useShellActions() {
+  const context = useContext(ShellContext);
+  if (!context) throw new Error("useShellActions must be used inside AppShell");
+  return context;
+}
+
+const navItems = [
+  { to: "/app", label: "Dashboard", icon: Home, end: true },
+  { to: "/app/properties", label: "Properties", icon: Building2 },
+  { to: "/app/repairs", label: "Repairs", icon: Wrench },
+  { to: "/app/payments", label: "Payments", icon: CreditCard },
+  { to: "/app/reports", label: "Reports", icon: BarChart3 },
+];
+
+const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
+  { match: /^\/app$/, title: "Dashboard", subtitle: "Your portfolio at a glance" },
+  { match: /^\/app\/properties\/[^/]+$/, title: "Property", subtitle: "Units, tenants and rent records" },
+  { match: /^\/app\/properties$/, title: "Properties", subtitle: "Units, occupancy and rent" },
+  { match: /^\/app\/payments$/, title: "Payments", subtitle: "Every naira in one ledger" },
+  { match: /^\/app\/repairs\/[^/]+$/, title: "Repair request", subtitle: "Thread, status and next step" },
+  { match: /^\/app\/repairs$/, title: "Repairs", subtitle: "Every request has an owner" },
+  { match: /^\/app\/reports$/, title: "Reports", subtitle: "Owner statements, ready to share" },
+  { match: /^\/app\/settings$/, title: "Settings", subtitle: "Workspace, notifications and team" },
+];
+
+export function AppShell() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [recordLease, setRecordLease] = useState<string | undefined>(undefined);
+  const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [remindEntry, setRemindEntry] = useState<BoardEntry | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const meta = pageMeta.find((item) => item.match.test(location.pathname)) ?? {
+    title: "Haven",
+    subtitle: "Property management",
+  };
+
+  const { data: dashboard } = useQuery({
+    queryKey: ["dashboard"],
+    queryFn: () => api<DashboardData>("/dashboard"),
+    enabled: Boolean(user),
+  });
+
+  const actions = useMemo<ShellActions>(
+    () => ({
+      openRecord: (leaseId) => {
+        setRecordLease(leaseId);
+        setRecordOpen(true);
+      },
+      openReceipt: (id) => {
+        if (id) setReceiptId(id);
+      },
+      openRemind: (entry) => setRemindEntry(entry),
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  const initials = user?.name ?? "Haven";
+
+  return (
+    <ShellContext.Provider value={actions}>
+      <div className="min-h-dvh bg-paper lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
+        <aside className="sticky top-0 hidden h-dvh flex-col bg-navy px-4 pb-5 pt-6 text-white lg:flex">
+          <Link to="/app" className="px-2">
+            <Logo tone="dark" />
+          </Link>
+
+          <nav className="mt-8 space-y-1">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) => clsx("nav-item", isActive && "nav-item-active")}
+              >
+                <item.icon size={18} strokeWidth={1.9} />
+                <span className="flex-1 text-left">{item.label}</span>
+                {item.label === "Repairs" && dashboard?.stats.openRepairs ? (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-navy">
+                    {dashboard.stats.openRepairs}
+                  </span>
+                ) : null}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="mt-auto space-y-3">
+            <div className="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
+              <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-white/10">
+                <LifeBuoy size={17} />
+              </span>
+              <p className="font-display text-[14px] font-semibold text-white">Need a hand?</p>
+              <p className="mt-1 text-[12px] leading-5 text-white/60">
+                Reach the Haven team for onboarding or payment questions.
+              </p>
+              <a
+                href="mailto:support@haven.ng"
+                className="mt-3 inline-flex text-[12px] font-semibold text-lime underline-offset-4 hover:underline"
+              >
+                Email support
+              </a>
+            </div>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((value) => !value)}
+                className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition hover:bg-white/[0.06]"
+                aria-expanded={menuOpen}
+              >
+                <Avatar name={initials} tone="amber" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-semibold text-white">{user?.name}</span>
+                  <span className="block truncate text-[11px] capitalize text-white/50">{user?.role}</span>
+                </span>
+                <span className="text-white/40">⋯</span>
+              </button>
+              {menuOpen ? (
+                <>
+                  <button
+                    type="button"
+                    className="fixed inset-0 z-30 cursor-default"
+                    aria-label="Close menu"
+                    onClick={() => setMenuOpen(false)}
+                  />
+                  <div className="absolute bottom-full left-0 z-40 mb-2 w-full rounded-xl border border-white/10 bg-navy-700 p-1.5 shadow-xl">
+                    <Link
+                      to="/app/settings"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-white/80 hover:bg-white/10"
+                    >
+                      <Settings size={15} /> Settings
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logout();
+                        navigate("/login");
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-white/80 hover:bg-white/10"
+                    >
+                      <LogOut size={15} /> Sign out
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0">
+          <header className="sticky top-0 z-30 hidden h-[76px] items-center justify-between gap-6 border-b border-line/80 bg-white/85 px-8 backdrop-blur lg:flex">
+            <div>
+              <h1 className="font-display text-[21px] font-bold tracking-[-0.02em] text-ink">{meta.title}</h1>
+              <p className="text-[12px] text-muted">{meta.subtitle}</p>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="flex h-10 w-[248px] items-center gap-2.5 rounded-xl border border-line bg-white px-3 text-left text-[13px] text-faint transition hover:border-navy/20"
+              >
+                <Search size={15} />
+                <span className="flex-1">Search anything</span>
+                <span className="rounded-md border border-line px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+                  ⌘ K
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBellOpen(true)}
+                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-muted transition hover:text-ink"
+                aria-label="Notifications"
+              >
+                <Bell size={17} />
+                {dashboard?.activity?.length ? (
+                  <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-danger ring-2 ring-white" />
+                ) : null}
+              </button>
+              <button type="button" className="btn-primary" onClick={() => actions.openRecord()}>
+                <Plus size={16} /> Record payment
+              </button>
+            </div>
+          </header>
+
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line/70 bg-paper/95 px-4 py-3 backdrop-blur lg:hidden">
+            <Link to="/app">
+              <Logo />
+            </Link>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-muted"
+                aria-label="Search"
+              >
+                <Search size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setBellOpen(true)}
+                className="relative flex h-9 w-9 items-center justify-center rounded-full text-muted"
+                aria-label="Notifications"
+              >
+                <Bell size={18} />
+                {dashboard?.activity?.length ? (
+                  <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-danger" />
+                ) : null}
+              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((value) => !value)}
+                  aria-label="Account menu"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FBEFDD] text-[11px] font-bold text-[#A65F00]"
+                >
+                  {(user?.name ?? "H")
+                    .split(" ")
+                    .map((p) => p[0])
+                    .slice(0, 2)
+                    .join("")}
+                </button>
+                {menuOpen ? (
+                  <>
+                    <button
+                      type="button"
+                      className="fixed inset-0 z-40 cursor-default"
+                      aria-label="Close menu"
+                      onClick={() => setMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-line bg-white p-1.5 shadow-xl">
+                      <p className="px-3 py-2 text-[12px] text-muted">
+                        Signed in as <span className="font-semibold text-ink">{user?.name}</span>
+                      </p>
+                      <Link
+                        to="/app/reports"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-paper"
+                      >
+                        <BarChart3 size={15} /> Reports
+                      </Link>
+                      <Link
+                        to="/app/settings"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-paper"
+                      >
+                        <Settings size={15} /> Settings
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          logout();
+                          navigate("/login");
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-danger hover:bg-danger-soft"
+                      >
+                        <LogOut size={15} /> Sign out
+                      </button>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          </header>
+
+          <main className="mx-auto w-full max-w-[1320px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-6">
+            <Outlet context={actions} />
+          </main>
+
+          <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+            <div className="mx-auto grid max-w-md grid-cols-4 px-2 py-1.5">
+              {[
+                { to: "/app", label: "Home", icon: Home, end: true },
+                { to: "/app/properties", label: "Properties", icon: Building2 },
+                { to: "/app/payments", label: "Payments", icon: CreditCard },
+                { to: "/app/repairs", label: "Repairs", icon: Wrench },
+              ].map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    clsx(
+                      "flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-semibold transition",
+                      isActive ? "text-brand" : "text-muted",
+                    )
+                  }
+                >
+                  <span className="relative">
+                    <item.icon size={20} strokeWidth={1.9} />
+                    {item.label === "Repairs" && dashboard?.stats.openRepairs ? (
+                      <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">
+                        {dashboard.stats.openRepairs}
+                      </span>
+                    ) : null}
+                  </span>
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+          </nav>
+        </div>
+      </div>
+
+      <RecordPaymentModal
+        open={recordOpen}
+        initialLeaseId={recordLease}
+        onClose={() => {
+          setRecordOpen(false);
+          setRecordLease(undefined);
+        }}
+        onPaid={(id) => {
+          setRecordOpen(false);
+          setRecordLease(undefined);
+          void queryClient.invalidateQueries();
+          setReceiptId(id);
+        }}
+      />
+      <ReceiptModal receiptId={receiptId} onClose={() => setReceiptId(null)} />
+      <RemindModal entry={remindEntry} onClose={() => setRemindEntry(null)} />
+      <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} board={dashboard?.board} />
+      <NotificationsModal
+        open={bellOpen}
+        onClose={() => setBellOpen(false)}
+        activity={dashboard?.activity ?? []}
+      />
+    </ShellContext.Provider>
+  );
+}
+
+function SearchPalette({
+  open,
+  onClose,
+  board,
+}: {
+  open: boolean;
+  onClose: () => void;
+  board?: DashboardData["board"];
+}) {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setQuery("");
+      setTimeout(() => inputRef.current?.focus(), 60);
+    }
+  }, [open]);
+
+  const entries = board ? [...board.overdue, ...board.dueSoon, ...board.paid] : [];
+  const filteredNav = navItems.filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
+  const filteredEntries = entries.filter((entry) =>
+    `${entry.tenantName} ${entry.propertyName} ${entry.unitLabel}`.toLowerCase().includes(query.toLowerCase()),
+  );
+
+  function go(path: string) {
+    onClose();
+    navigate(path);
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Search Haven" subtitle="Jump to a page or find a tenant." size="sm">
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 rounded-xl border border-line px-3">
+          <Search size={16} className="text-muted" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search tenants, units, pages"
+            className="h-11 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                if (filteredEntries[0]) go(`/app/properties/${filteredEntries[0].propertyId}`);
+                else if (filteredNav[0]) go(filteredNav[0].to);
+              }
+            }}
+          />
+          <button type="button" onClick={onClose} aria-label="Close search">
+            <X size={15} className="text-muted" />
+          </button>
+        </div>
+
+        {filteredNav.length > 0 ? (
+          <div>
+            <p className="label">Pages</p>
+            <div className="space-y-1">
+              {filteredNav.map((item) => (
+                <button
+                  key={item.to}
+                  type="button"
+                  onClick={() => go(item.to)}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px] text-ink hover:bg-paper"
+                >
+                  <item.icon size={15} className="text-muted" /> {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {filteredEntries.length > 0 ? (
+          <div>
+            <p className="label">Tenants</p>
+            <div className="max-h-64 space-y-1 overflow-y-auto">
+              {filteredEntries.slice(0, 8).map((entry) => (
+                <button
+                  key={entry.leaseId}
+                  type="button"
+                  onClick={() => go(`/app/properties/${entry.propertyId}`)}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-paper"
+                >
+                  <Avatar name={entry.tenantName} size="sm" tone="navy" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-ink">{entry.tenantName}</span>
+                    <span className="block truncate text-[11px] text-muted">
+                      {entry.propertyName} · {entry.unitLabel} · {naira(entry.balanceKobo)} due
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {filteredNav.length === 0 && filteredEntries.length === 0 ? (
+          <p className="py-6 text-center text-[13px] text-muted">No matches for “{query}”.</p>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+function NotificationsModal({
+  open,
+  onClose,
+  activity,
+}: {
+  open: boolean;
+  onClose: () => void;
+  activity: DashboardData["activity"];
+}) {
+  return (
+    <Modal open={open} onClose={onClose} title="Notifications" subtitle="Updates from your portfolio." size="sm">
+      <div className="space-y-3">
+        {activity.length === 0 ? (
+          <p className="py-8 text-center text-[13px] text-muted">No activity yet.</p>
+        ) : (
+          activity.map((item) => (
+            <div key={item.id} className="flex gap-3 rounded-xl border border-line/70 px-3 py-3">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-paper text-brand">
+                {item.type === "payment" ? (
+                  <CreditCard size={15} />
+                ) : item.type === "repair" ? (
+                  <Wrench size={15} />
+                ) : item.type === "reminder" ? (
+                  <Bell size={15} />
+                ) : (
+                  <Building2 size={15} />
+                )}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-ink">{item.title}</p>
+                <p className="truncate text-[12px] text-muted">{item.subtitle}</p>
+                <p className="mt-0.5 text-[11px] text-faint">{timeAgo(item.createdAt)}</p>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </Modal>
+  );
+}

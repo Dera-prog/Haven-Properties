@@ -1,0 +1,250 @@
+export type Role = "owner" | "agent" | "caretaker" | "tenant";
+
+export type SessionUser = {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  role: Role;
+  workspaceId: string | null;
+  workspaceName?: string | null;
+  settings?: NotificationSettings;
+};
+
+export type NotificationSettings = {
+  whatsapp: boolean;
+  sms: boolean;
+  email: boolean;
+  reminderDays: number;
+};
+
+export type ChargeStatus = "paid" | "partial" | "due" | "overdue";
+
+export type BoardEntry = {
+  leaseId: string;
+  chargeId: string;
+  tenantId: string;
+  tenantName: string;
+  tenantInitials: string;
+  tenantPhone: string;
+  propertyId: string;
+  propertyName: string;
+  unitId: string;
+  unitLabel: string;
+  rentKobo: number;
+  frequency: string;
+  virtualAccountNumber: string;
+  virtualBank: string;
+  dueDate: string;
+  amountKobo: number;
+  paidKobo: number;
+  balanceKobo: number;
+  status: ChargeStatus;
+  daysLate: number;
+  dueInDays: number;
+};
+
+export type DashboardData = {
+  monthLabel: string;
+  month: string;
+  greetingName: string;
+  stats: {
+    expectedKobo: number;
+    collectedKobo: number;
+    outstandingKobo: number;
+    collectedPct: number;
+    trendPct: number | null;
+    occupied: number;
+    totalUnits: number;
+    occupancyPct: number;
+    openRepairs: number;
+    urgentRepairs: number;
+    overdueCount: number;
+  };
+  board: { paid: BoardEntry[]; dueSoon: BoardEntry[]; overdue: BoardEntry[] };
+  activity: {
+    id: string;
+    type: string;
+    title: string;
+    subtitle: string | null;
+    createdAt: string;
+  }[];
+  propertyCount: number;
+};
+
+export type PropertySummary = {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  state: string;
+  tone: string;
+  unitCount: number;
+  occupied: number;
+  vacant: number;
+  monthlyIncomeKobo: number;
+  arrearsKobo: number;
+  overdueCount: number;
+  preview: { id: string; label: string; status: string; rentKobo: number }[];
+};
+
+export type PropertyDetail = {
+  property: { id: string; name: string; address: string; city: string; state: string; tone: string };
+  units: {
+    id: string;
+    label: string;
+    rentKobo: number;
+    frequency: string;
+    bedrooms: number;
+    tenant: { id: string; name: string; phone: string; initials: string } | null;
+    leaseId: string | null;
+    dueDate: string | null;
+    amountKobo: number;
+    paidKobo: number;
+    balanceKobo: number;
+    status: ChargeStatus | "vacant";
+  }[];
+  totals: { occupied: number; vacant: number; monthlyIncomeKobo: number; arrearsKobo: number };
+};
+
+export type UnitDetail = {
+  unit: { id: string; label: string; rentKobo: number; frequency: string; status: string; bedrooms: number };
+  property: { id: string; name: string; address: string; city: string; state: string };
+  lease: {
+    id: string;
+    startDate: string;
+    endDate: string;
+    rentKobo: number;
+    frequency: string;
+    installments: number;
+    virtualAccountNumber: string;
+    virtualBank: string;
+    tenant: { id: string; name: string; phone: string; email: string | null };
+  } | null;
+  charges: { id: string; dueDate: string; amountKobo: number; label: string }[];
+  payments: { id: string; chargeId: string | null; amountKobo: number; method: string; paidAt: string; reference: string }[];
+};
+
+export type Receipt = {
+  id: string;
+  amountKobo: number;
+  method: string;
+  paidAt: string;
+  reference: string;
+  note: string | null;
+  chargeLabel: string | null;
+  chargeDueDate: string | null;
+  tenantName: string;
+  tenantPhone: string;
+  unitLabel: string;
+  propertyName: string;
+  propertyAddress: string;
+  propertyCity: string;
+  propertyState: string;
+  virtualAccountNumber: string;
+  virtualBank: string;
+  rentKobo: number | null;
+  frequency: string | null;
+};
+
+export type RepairsData = {
+  repairs: {
+    id: string;
+    title: string;
+    category: string;
+    description: string;
+    urgency: "normal" | "urgent";
+    status: "new" | "assigned" | "in_progress" | "resolved";
+    photos: string[];
+    createdAt: string;
+    resolvedAt: string | null;
+    unitId: string | null;
+    unitLabel: string | null;
+    propertyName: string | null;
+    reporterName: string | null;
+    reporterId: string | null;
+    reporterInitials: string;
+    assigneeId: string | null;
+    assigneeName: string | null;
+    assigneeInitials: string | null;
+  }[];
+  counts: { all: number; new: number; in_progress: number; resolved: number };
+};
+
+export type RepairDetailData = {
+  repair: RepairsData["repairs"][number] & { assigneePhone: string | null };
+  messages: {
+    id: string;
+    body: string;
+    createdAt: string;
+    authorId: string | null;
+    authorName: string | null;
+    authorRole: string | null;
+  }[];
+  team: { id: string; name: string; role: string }[];
+};
+
+export type ReportsData = {
+  month: string;
+  monthLabel: string;
+  agentFeeRate: number;
+  statements: {
+    propertyId: string;
+    propertyName: string;
+    propertyAddress: string;
+    propertyCity: string;
+    propertyState: string;
+    collectedKobo: number;
+    expensesKobo: number;
+    agentFeeKobo: number;
+    netToOwnerKobo: number;
+    payments: {
+      id: string;
+      amountKobo: number;
+      paidAt: string;
+      reference: string;
+      method: string;
+      unitLabel: string;
+      tenantName: string;
+    }[];
+  }[];
+  totals: { collectedKobo: number; agentFeeKobo: number; netToOwnerKobo: number };
+};
+
+export type TenantLease = {
+  tenant: { id: string; name: string; initials: string; phone: string; email: string | null };
+  lease: {
+    id: string;
+    startDate: string;
+    endDate: string;
+    rentKobo: number;
+    frequency: string;
+    installments: number;
+    virtualAccountNumber: string;
+    virtualBank: string;
+  };
+  unit: { id: string; label: string; rentKobo: number };
+  property: { id: string; name: string; address: string; city: string; state: string };
+  currentCharge:
+    | {
+        id: string;
+        dueDate: string;
+        amountKobo: number;
+        paidKobo: number;
+        balanceKobo: number;
+        status: string;
+        label: string;
+      }
+    | null;
+  ledger: {
+    id: string;
+    dueDate: string;
+    amountKobo: number;
+    paidKobo: number;
+    balanceKobo: number;
+    status: string;
+    label: string;
+  }[];
+  receipts: { id: string; amountKobo: number; method: string; paidAt: string; reference: string }[];
+  repairs: { id: string; title: string; status: string; urgency: string; createdAt: string }[];
+};

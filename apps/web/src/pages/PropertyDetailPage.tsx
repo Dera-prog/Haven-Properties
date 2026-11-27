@@ -1,0 +1,606 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useOutletContext, useParams } from "react-router-dom";
+import { ArrowLeft, Building2, MapPin, Plus, Receipt, UserPlus, Wallet } from "lucide-react";
+import { clsx } from "clsx";
+import { api } from "../lib/api";
+import type { PropertyDetail, UnitDetail } from "../lib/types";
+import { dateLabel, naira, todayInput } from "../lib/format";
+import { Avatar, Modal, Skeleton, Spinner, StatusBadge } from "../components/ui";
+import type { ShellActions } from "../components/AppShell";
+
+const toneStyles: Record<string, string> = {
+  forest: "from-[#1D4C3E] via-[#265C4B] to-[#2F7259]",
+  navy: "from-[#102D50] via-[#16406F] to-[#1B5DA6]",
+  amber: "from-[#8A4B12] via-[#A96118] to-[#C07A2B]",
+};
+
+export function PropertyDetailPage() {
+  const { id = "" } = useParams();
+  const actions = useOutletContext<ShellActions>();
+  const queryClient = useQueryClient();
+  const [unitOpen, setUnitOpen] = useState<string | null>(null);
+  const [tenantUnit, setTenantUnit] = useState<string | null>(null);
+  const [addUnitOpen, setAddUnitOpen] = useState(false);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["property", id],
+    queryFn: () => api<PropertyDetail>(`/properties/${id}`),
+    enabled: Boolean(id),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-44 w-full" />
+        <Skeleton className="h-[360px] w-full" />
+      </div>
+    );
+  }
+  if (!data) return <p className="text-[14px] text-muted">Property not found.</p>;
+
+  return (
+    <div className="space-y-5">
+      <Link to="/app/properties" className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted hover:text-ink">
+        <ArrowLeft size={14} /> All properties
+      </Link>
+
+      <section
+        className={clsx(
+          "relative overflow-hidden rounded-[1.5rem] bg-gradient-to-br p-6 text-white sm:p-7",
+          toneStyles[data.property.tone] ?? toneStyles.forest,
+        )}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">Property</p>
+            <h1 className="mt-1 font-display text-[30px] font-bold tracking-[-0.02em]">{data.property.name}</h1>
+            <p className="mt-1 flex items-center gap-1.5 text-[13px] text-white/70">
+              <MapPin size={14} /> {data.property.address}, {data.property.city}, {data.property.state}
+            </p>
+          </div>
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/12">
+            <Building2 size={22} />
+          </span>
+        </div>
+
+        <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-white/15 pt-5 sm:grid-cols-4">
+          {[
+            { label: "Occupied", value: String(data.totals.occupied) },
+            { label: "Vacant", value: String(data.totals.vacant) },
+            { label: "Monthly income", value: naira(data.totals.monthlyIncomeKobo, { compact: true }) },
+            { label: "Arrears", value: naira(data.totals.arrearsKobo, { compact: true }) },
+          ].map((item) => (
+            <div key={item.label}>
+              <dt className="text-[11px] uppercase tracking-[0.1em] text-white/50">{item.label}</dt>
+              <dd className="mt-0.5 font-display text-[19px] font-semibold">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-display text-[18px] font-semibold text-ink">Units</h2>
+          <p className="text-[12px] text-muted">Rent status, tenants and balances</p>
+        </div>
+        <button type="button" className="btn-ghost h-10" onClick={() => setAddUnitOpen(true)}>
+          <Plus size={15} /> Add unit
+        </button>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {data.units.map((unit) => (
+          <article key={unit.id} className="card p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-[15px] font-semibold text-ink">{unit.label}</h3>
+                <p className="text-[11px] text-muted">
+                  {unit.bedrooms} bed · {naira(unit.rentKobo)}/{unit.frequency === "monthly" ? "mo" : unit.frequency}
+                </p>
+              </div>
+              <StatusBadge status={unit.status} />
+            </div>
+
+            {unit.tenant ? (
+              <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-paper px-3 py-2.5">
+                <Avatar name={unit.tenant.name} size="sm" tone={unit.status === "overdue" ? "rose" : "navy"} />
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-semibold text-ink">{unit.tenant.name}</p>
+                  <p className="truncate text-[11px] text-muted">{unit.tenant.phone}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 rounded-xl border border-dashed border-line px-3 py-3 text-center">
+                <p className="text-[12px] text-muted">Vacant — ready for a tenant</p>
+              </div>
+            )}
+
+            <div className="mt-3 flex items-center justify-between border-t border-line/70 pt-3 text-[12px]">
+              <div>
+                <p className="text-muted">{unit.dueDate ? `Due ${dateLabel(unit.dueDate)}` : "No rent schedule"}</p>
+                <p className={clsx("font-semibold", unit.balanceKobo > 0 ? "text-danger" : "text-ink")}>
+                  {unit.balanceKobo > 0 ? `${naira(unit.balanceKobo)} outstanding` : "No balance"}
+                </p>
+              </div>
+              <div className="flex gap-1.5">
+                {unit.tenant ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-soft"
+                      onClick={() => (unit.leaseId ? actions.openRecord(unit.leaseId) : undefined)}
+                    >
+                      <Wallet size={13} /> Record
+                    </button>
+                    <button type="button" className="btn-soft" onClick={() => setUnitOpen(unit.id)}>
+                      Details
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="btn-soft" onClick={() => setTenantUnit(unit.id)}>
+                    <UserPlus size={13} /> Add tenant
+                  </button>
+                )}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <UnitModal unitId={unitOpen} onClose={() => setUnitOpen(null)} />
+      <AddTenantModal
+        unitId={tenantUnit}
+        propertyName={data.property.name}
+        onClose={() => setTenantUnit(null)}
+        onSaved={() => void queryClient.invalidateQueries()}
+      />
+      <AddUnitModal
+        open={addUnitOpen}
+        propertyId={id}
+        onClose={() => setAddUnitOpen(false)}
+        onSaved={() => void queryClient.invalidateQueries()}
+      />
+    </div>
+  );
+}
+
+function UnitModal({ unitId, onClose }: { unitId: string | null; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const { data, isLoading } = useQuery({
+    queryKey: ["unit", unitId],
+    queryFn: () => api<UnitDetail>(`/units/${unitId}`),
+    enabled: Boolean(unitId),
+  });
+
+  async function copyAccount() {
+    if (!data?.lease) return;
+    await navigator.clipboard.writeText(data.lease.virtualAccountNumber);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  }
+
+  return (
+    <Modal
+      open={Boolean(unitId)}
+      onClose={onClose}
+      title={data ? `${data.property.name} · ${data.unit.label}` : "Unit"}
+      subtitle={data?.lease ? `${data.lease.tenant.name} · ${naira(data.lease.rentKobo)}/${data.lease.frequency}` : "Vacant unit"}
+      size="md"
+    >
+      {isLoading || !data ? (
+        <div className="space-y-3">
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {data.lease ? (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-paper px-4 py-3">
+                  <p className="label mb-1">Lease</p>
+                  <p className="text-[13px] font-medium text-ink">
+                    {dateLabel(data.lease.startDate)} — {dateLabel(data.lease.endDate)}
+                  </p>
+                  <p className="mt-1 text-[12px] text-muted">
+                    {data.lease.installments} installment{data.lease.installments === 1 ? "" : "s"} ·{" "}
+                    {naira(data.lease.rentKobo)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-paper px-4 py-3">
+                  <div className="flex items-center justify-between">
+                    <p className="label mb-1">Virtual account</p>
+                    <button type="button" onClick={copyAccount} className="text-[11px] font-semibold text-brand">
+                      {copied ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                  <p className="text-[14px] font-semibold tracking-wide text-ink">{data.lease.virtualAccountNumber}</p>
+                  <p className="mt-0.5 text-[12px] text-muted">
+                    {data.lease.virtualBank} · {data.lease.tenant.name}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <p className="label">Rent ledger</p>
+                <div className="overflow-hidden rounded-xl border border-line">
+                  {data.charges.map((charge) => {
+                    const paid = data.payments
+                      .filter((payment) => payment.chargeId === charge.id)
+                      .reduce((sum, payment) => sum + payment.amountKobo, 0);
+                    const balance = charge.amountKobo - paid;
+                    return (
+                      <div
+                        key={charge.id}
+                        className="flex items-center justify-between gap-3 border-b border-line/70 px-3.5 py-2.5 last:border-b-0"
+                      >
+                        <div>
+                          <p className="text-[13px] font-medium text-ink">{charge.label}</p>
+                          <p className="text-[11px] text-muted">Due {dateLabel(charge.dueDate)}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[13px] font-semibold text-ink">{naira(charge.amountKobo)}</p>
+                          <p className={clsx("text-[11px]", balance > 0 ? "text-danger" : "text-[#226B4F]")}>
+                            {balance > 0 ? `${naira(balance)} left` : "Settled"}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <p className="label">Receipts</p>
+                {data.payments.length === 0 ? (
+                  <p className="rounded-xl bg-paper px-3.5 py-3 text-[12px] text-muted">No payments recorded yet.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {data.payments.slice(0, 5).map((payment) => (
+                      <div key={payment.id} className="flex items-center justify-between rounded-lg px-1 py-1 text-[12px]">
+                        <span className="flex items-center gap-1.5 text-muted">
+                          <Receipt size={13} /> {dateLabel(payment.paidAt)} · {payment.method}
+                        </span>
+                        <span className="font-semibold text-ink">{naira(payment.amountKobo)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="rounded-xl bg-paper px-4 py-6 text-center text-[13px] text-muted">
+              This unit has no active tenant. Add a tenant to create a rent schedule and virtual account.
+            </div>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function AddTenantModal({
+  unitId,
+  propertyName,
+  onClose,
+  onSaved,
+}: {
+  unitId: string | null;
+  propertyName: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const today = todayInput();
+  const nextYear = new Date();
+  nextYear.setUTCFullYear(nextYear.getUTCFullYear() + 1);
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    rent: "",
+    frequency: "monthly" as "monthly" | "quarterly" | "biannual" | "annual",
+    startDate: today,
+    endDate: nextYear.toISOString().slice(0, 10),
+    installments: "1",
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ loginEmail: string | null; temporaryPassword: string | null } | null>(null);
+
+  const create = useMutation({
+    mutationFn: async () =>
+      api<{ loginEmail: string | null; temporaryPassword: string | null }>(`/units/${unitId}/tenant`, {
+        method: "POST",
+        body: JSON.stringify({
+          name: form.name,
+          phone: form.phone,
+          email: form.email || undefined,
+          rentKobo: Math.round(Number(form.rent) * 100),
+          frequency: form.frequency,
+          startDate: form.startDate,
+          endDate: form.endDate,
+          installments: Number(form.installments),
+        }),
+      }),
+    onSuccess: (data) => {
+      setResult(data);
+      onSaved();
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  return (
+    <Modal
+      open={Boolean(unitId)}
+      onClose={() => {
+        setResult(null);
+        onClose();
+      }}
+      title="Add a tenant"
+      subtitle={`${propertyName} · create the lease, schedule and virtual account`}
+      footer={
+        result ? (
+          <button
+            type="button"
+            className="btn-primary w-full"
+            onClick={() => {
+              setResult(null);
+              onClose();
+            }}
+          >
+            Done
+          </button>
+        ) : (
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-ghost" onClick={onClose}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={create.isPending || !form.name || !form.phone || !form.rent}
+              onClick={() => {
+                setError(null);
+                create.mutate();
+              }}
+            >
+              {create.isPending ? <Spinner /> : null} Save tenant
+            </button>
+          </div>
+        )
+      }
+    >
+      {result ? (
+        <div className="space-y-3">
+          <div className="rounded-xl bg-[#E8F3ED] px-4 py-3 text-[13px] text-[#226B4F]">
+            Tenant added. A rent schedule and virtual account were created.
+          </div>
+          {result.loginEmail ? (
+            <div className="rounded-xl border border-line px-4 py-3 text-[13px] text-ink">
+              <p className="font-semibold">Tenant sign-in</p>
+              <p className="mt-1 text-muted">Email: {result.loginEmail}</p>
+              <p className="text-muted">Temporary password: {result.temporaryPassword}</p>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="tenant-name">
+              Full name
+            </label>
+            <input
+              id="tenant-name"
+              className="field"
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+              placeholder="Amaka Okafor"
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="tenant-phone">
+              Phone
+            </label>
+            <input
+              id="tenant-phone"
+              className="field"
+              value={form.phone}
+              onChange={(event) => setForm({ ...form, phone: event.target.value })}
+              placeholder="0805 000 0000"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="tenant-email">
+              Email (for portal sign-in)
+            </label>
+            <input
+              id="tenant-email"
+              type="email"
+              className="field"
+              value={form.email}
+              onChange={(event) => setForm({ ...form, email: event.target.value })}
+              placeholder="amaka@example.com"
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="tenant-rent">
+              Rent (₦)
+            </label>
+            <input
+              id="tenant-rent"
+              className="field"
+              inputMode="numeric"
+              value={form.rent}
+              onChange={(event) => setForm({ ...form, rent: event.target.value })}
+              placeholder="150000"
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="tenant-frequency">
+              Frequency
+            </label>
+            <select
+              id="tenant-frequency"
+              className="field"
+              value={form.frequency}
+              onChange={(event) => setForm({ ...form, frequency: event.target.value as typeof form.frequency })}
+            >
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="biannual">Every 6 months</option>
+              <option value="annual">Annual</option>
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="tenant-start">
+              Lease start
+            </label>
+            <input
+              id="tenant-start"
+              type="date"
+              className="field"
+              value={form.startDate}
+              onChange={(event) => setForm({ ...form, startDate: event.target.value })}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="tenant-end">
+              Lease end
+            </label>
+            <input
+              id="tenant-end"
+              type="date"
+              className="field"
+              value={form.endDate}
+              onChange={(event) => setForm({ ...form, endDate: event.target.value })}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="tenant-installments">
+              Installments per cycle
+            </label>
+            <input
+              id="tenant-installments"
+              type="number"
+              min={1}
+              max={12}
+              className="field"
+              value={form.installments}
+              onChange={(event) => setForm({ ...form, installments: event.target.value })}
+            />
+          </div>
+          {error ? (
+            <p className="sm:col-span-2 rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p>
+          ) : null}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function AddUnitModal({
+  open,
+  propertyId,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  propertyId: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [form, setForm] = useState({ label: "", rent: "", frequency: "monthly" });
+  const [error, setError] = useState<string | null>(null);
+
+  const create = useMutation({
+    mutationFn: async () =>
+      api(`/properties/${propertyId}/units`, {
+        method: "POST",
+        body: JSON.stringify({
+          label: form.label,
+          rentKobo: Math.round(Number(form.rent) * 100),
+          frequency: form.frequency,
+          bedrooms: 1,
+        }),
+      }),
+    onSuccess: () => {
+      onSaved();
+      onClose();
+      setForm({ label: "", rent: "", frequency: "monthly" });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Add a unit"
+      subtitle="Create the unit now, then add a tenant."
+      size="sm"
+      footer={
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={create.isPending || !form.label || !form.rent}
+            onClick={() => {
+              setError(null);
+              create.mutate();
+            }}
+          >
+            {create.isPending ? <Spinner /> : null} Save unit
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <div>
+          <label className="label" htmlFor="unit-label">
+            Unit label
+          </label>
+          <input
+            id="unit-label"
+            className="field"
+            value={form.label}
+            onChange={(event) => setForm({ ...form, label: event.target.value })}
+            placeholder="Flat 5A"
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="unit-rent">
+            Rent (₦)
+          </label>
+          <input
+            id="unit-rent"
+            className="field"
+            inputMode="numeric"
+            value={form.rent}
+            onChange={(event) => setForm({ ...form, rent: event.target.value })}
+            placeholder="150000"
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="unit-frequency">
+            Frequency
+          </label>
+          <select
+            id="unit-frequency"
+            className="field"
+            value={form.frequency}
+            onChange={(event) => setForm({ ...form, frequency: event.target.value })}
+          >
+            <option value="monthly">Monthly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="biannual">Every 6 months</option>
+            <option value="annual">Annual</option>
+          </select>
+        </div>
+        {error ? <p className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
+      </div>
+    </Modal>
+  );
+}

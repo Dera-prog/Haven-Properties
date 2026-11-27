@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+dist
+apps/web/dist
+apps/api/dist
+.git
+.env
+.env.local
+*.log
+.vercel
+coverage
+.dev
+.shots
+shots

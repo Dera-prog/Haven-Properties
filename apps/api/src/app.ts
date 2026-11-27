@@ -1,0 +1,59 @@
+import Fastify from "fastify";
+import cors from "@fastify/cors";
+import { ZodError } from "zod";
+import { authRoutes } from "./routes/auth.js";
+import { dashboardRoutes } from "./routes/dashboard.js";
+import { propertyRoutes } from "./routes/properties.js";
+import { paymentRoutes } from "./routes/payments.js";
+import { repairRoutes } from "./routes/repairs.js";
+import { reportRoutes } from "./routes/reports.js";
+import { workspaceRoutes } from "./routes/workspace.js";
+import { portalRoutes } from "./routes/portal.js";
+
+export async function buildApp() {
+  const app = Fastify({ logger: false, bodyLimit: 6 * 1024 * 1024 });
+
+  const origins = (process.env.WEB_ORIGIN ?? "http://localhost:5173")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  await app.register(cors, {
+    origin: (origin, cb) => {
+      if (!origin || origins.includes(origin) || /\.vercel\.app$/.test(new URL(origin).hostname)) {
+        cb(null, true);
+      } else {
+        cb(null, false);
+      }
+    },
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+  });
+
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof ZodError) {
+      return reply.status(400).send({
+        error: "validation_error",
+        message: error.issues[0]?.message ?? "Invalid request",
+      });
+    }
+    const status = (error as { statusCode?: number }).statusCode ?? 500;
+    if (status >= 500) console.error(error);
+    return reply.status(status).send({
+      error: status === 500 ? "server_error" : "request_error",
+      message: status === 500 ? "Something went wrong" : (error as Error).message,
+    });
+  });
+
+  app.get("/api/health", async () => ({ ok: true, service: "haven-api" }));
+
+  await app.register(authRoutes, { prefix: "/api" });
+  await app.register(dashboardRoutes, { prefix: "/api" });
+  await app.register(propertyRoutes, { prefix: "/api" });
+  await app.register(paymentRoutes, { prefix: "/api" });
+  await app.register(repairRoutes, { prefix: "/api" });
+  await app.register(reportRoutes, { prefix: "/api" });
+  await app.register(workspaceRoutes, { prefix: "/api" });
+  await app.register(portalRoutes, { prefix: "/api" });
+
+  return app;
+}
