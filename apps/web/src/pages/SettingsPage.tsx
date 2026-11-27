@@ -133,7 +133,9 @@ export function SettingsPage() {
             <div className="flex items-center justify-between gap-3 rounded-xl bg-paper px-3.5 py-3">
               <div>
                 <p className="text-[13px] font-semibold text-ink">Remind me before rent is due</p>
-                <p className="text-[11px] text-muted">Days ahead of the due date</p>
+                <p className="text-[11px] text-muted">
+                  Days ahead of the due date. Automatic WhatsApp reminders run every morning once connected.
+                </p>
               </div>
               <select
                 className="field h-9 w-[92px] text-[13px]"
