@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, ImagePlus, MapPin, Plus, Trash2, X } from "lucide-react";
+import { ArrowRight, Building2, ImagePlus, MapPin, Plus, Trash2 } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertySummary } from "../lib/types";
@@ -51,12 +51,17 @@ export function PropertiesPage() {
 
   return (
     <div className="space-y-5">
-      <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-          {data ? `${data.totals.propertyCount} properties · ${data.totals.unitCount} units` : "Portfolio"}
-        </p>
-        <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Your properties</h1>
-        <p className="mt-1 text-[14px] text-muted">Manage units, occupancy, leases and rent schedules.</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+            {data ? `${data.totals.propertyCount} properties · ${data.totals.unitCount} units` : "Portfolio"}
+          </p>
+          <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Your properties</h1>
+          <p className="mt-1 text-[14px] text-muted">Manage units, occupancy, leases and rent schedules.</p>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => setAddOpen(true)}>
+          <Plus size={16} /> Add property
+        </button>
       </header>
 
       {data ? (
@@ -82,19 +87,15 @@ export function PropertiesPage() {
           ))}
         </div>
       ) : data && data.properties.length === 0 ? (
-        <div className="card px-5 py-7 sm:px-8 sm:py-8">
-          <div className="flex items-center gap-3">
-            <HavenMark className="h-11 w-11 shrink-0" />
-            <div>
-              <h2 className="font-display text-[18px] font-semibold text-ink">Add your first property</h2>
-              <p className="mt-0.5 text-[13px] text-muted">
-                Set up the property, a front photo and its first unit in one place.
-              </p>
-            </div>
-          </div>
-          <div className="mt-6">
-            <PropertyForm />
-          </div>
+        <div className="card flex flex-col items-center px-6 py-12 text-center">
+          <HavenMark className="h-14 w-14" />
+          <h2 className="mt-4 font-display text-[18px] font-semibold text-ink">No properties yet</h2>
+          <p className="mt-1 max-w-sm text-[13px] leading-6 text-muted">
+            Add your first property to track units, tenants and rent in one place.
+          </p>
+          <button type="button" className="btn-primary mt-5" onClick={() => setAddOpen(true)}>
+            <Plus size={16} /> Add your first property
+          </button>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -193,48 +194,16 @@ export function PropertiesPage() {
               </div>
             </article>
           ))}
-
-          {addOpen ? (
-            <div className="md:col-span-2 xl:col-span-3">
-              <div className="card p-5 sm:p-6">
-                <div className="mb-5 flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="font-display text-[18px] font-semibold text-ink">Add a property</h2>
-                    <p className="mt-0.5 text-[13px] text-muted">Start with the basics. You can add more units anytime.</p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Close add property form"
-                    className="rounded-lg p-2 text-muted transition hover:bg-paper hover:text-ink"
-                    onClick={closeAdd}
-                  >
-                    <X size={17} />
-                  </button>
-                </div>
-                <PropertyForm onCancel={closeAdd} />
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setAddOpen(true)}
-              className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[1.25rem] border-2 border-dashed border-line bg-white/60 text-muted transition hover:border-brand/40 hover:bg-white hover:text-brand"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-paper">
-                <Plus size={20} />
-              </span>
-              <span className="text-[13px] font-semibold">Add property</span>
-            </button>
-          )}
         </div>
       )}
 
+      <AddPropertyModal open={addOpen} onClose={closeAdd} />
       <DeletePropertyModal property={deleteTarget} onClose={() => setDeleteTarget(null)} />
     </div>
   );
 }
 
-function PropertyForm({ onCancel }: { onCancel?: () => void }) {
+function AddPropertyModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     name: "",
@@ -292,6 +261,7 @@ function PropertyForm({ onCancel }: { onCancel?: () => void }) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries();
+      onClose();
       setForm({
         name: "",
         address: "",
@@ -302,159 +272,165 @@ function PropertyForm({ onCancel }: { onCancel?: () => void }) {
         frequency: "monthly",
         photo: "",
       });
-      onCancel?.();
     },
     onError: (err: Error) => setError(err.message),
   });
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div className="sm:col-span-2">
-        <label className="label" htmlFor="property-name">
-          Property name
-        </label>
-        <input
-          id="property-name"
-          className="field"
-          value={form.name}
-          onChange={(event) => setForm({ ...form, name: event.target.value })}
-          placeholder="e.g. Sunrise Court"
-        />
-      </div>
-      <div className="sm:col-span-2">
-        <label className="label" htmlFor="property-photo">
-          Front of the property photo (optional)
-        </label>
-        {form.photo ? (
-          <div className="relative overflow-hidden rounded-xl border border-line">
-            <img src={form.photo} alt="Front of the property" className="h-40 w-full object-cover" />
-            <button
-              type="button"
-              onClick={() => setForm((current) => ({ ...current, photo: "" }))}
-              className="absolute right-2 top-2 rounded-lg bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur"
-            >
-              Remove photo
-            </button>
-            <label
-              htmlFor="property-photo"
-              className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink"
-            >
-              Replace photo
-            </label>
-          </div>
-        ) : (
-          <label
-            htmlFor="property-photo"
-            className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-paper text-center transition hover:border-brand/40 hover:bg-brand/[0.03]"
-          >
-            <ImagePlus size={20} className="text-brand" />
-            <span className="text-[12px] font-semibold text-ink">
-              {photoBusy ? "Preparing photo…" : "Upload a photo"}
-            </span>
-            <span className="text-[11px] text-muted">A clear picture of the front of the building</span>
-          </label>
-        )}
-        <input
-          id="property-photo"
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            void pickPhoto(file);
-          }}
-        />
-        {photoError ? <p className="mt-1.5 text-[12px] text-danger">{photoError}</p> : null}
-      </div>
-      <div className="sm:col-span-2">
-        <label className="label" htmlFor="property-address">
-          Street address
-        </label>
-        <input
-          id="property-address"
-          className="field"
-          value={form.address}
-          onChange={(event) => setForm({ ...form, address: event.target.value })}
-          placeholder="12 Bodija Road"
-        />
-      </div>
-      <div>
-        <label className="label" htmlFor="property-city">
-          City
-        </label>
-        <input
-          id="property-city"
-          className="field"
-          value={form.city}
-          onChange={(event) => setForm({ ...form, city: event.target.value })}
-          placeholder="Ibadan"
-        />
-      </div>
-      <div>
-        <label className="label" htmlFor="property-state">
-          State
-        </label>
-        <input
-          id="property-state"
-          className="field"
-          value={form.state}
-          onChange={(event) => setForm({ ...form, state: event.target.value })}
-          placeholder="Oyo"
-        />
-      </div>
-      <div className="sm:col-span-2 mt-1 rounded-xl bg-paper p-4">
-        <p className="text-[12px] font-semibold text-ink">First unit (optional)</p>
-        <p className="mb-3 text-[12px] text-muted">Add a unit now, or set it up from the property page.</p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <input
-            className="field"
-            value={form.unitLabel}
-            onChange={(event) => setForm({ ...form, unitLabel: event.target.value })}
-            placeholder="Flat 1A"
-            aria-label="Unit label"
-          />
-          <input
-            className="field"
-            inputMode="numeric"
-            value={form.rent}
-            onChange={(event) => setForm({ ...form, rent: event.target.value })}
-            placeholder="Rent (₦)"
-            aria-label="Monthly rent"
-          />
-          <select
-            className="field"
-            value={form.frequency}
-            onChange={(event) => setForm({ ...form, frequency: event.target.value as typeof form.frequency })}
-            aria-label="Payment frequency"
-          >
-            <option value="monthly">Monthly</option>
-            <option value="quarterly">Quarterly</option>
-            <option value="biannual">Every 6 months</option>
-            <option value="annual">Annual</option>
-          </select>
-        </div>
-      </div>
-      {error ? <p className="sm:col-span-2 rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
-      <div className="sm:col-span-2 flex justify-end gap-2">
-        {onCancel ? (
-          <button type="button" className="btn-ghost" onClick={onCancel}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Add a property"
+      subtitle="Start with the basics. You can add more units anytime."
+      footer={
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ghost" onClick={onClose}>
             Cancel
           </button>
-        ) : null}
-        <button
-          type="button"
-          className="btn-primary"
-          disabled={create.isPending || !form.name || !form.address || !form.city || !form.state}
-          onClick={() => {
-            setError(null);
-            create.mutate();
-          }}
-        >
-          {create.isPending ? <Spinner /> : null} Save property
-        </button>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={create.isPending || !form.name || !form.address || !form.city || !form.state}
+            onClick={() => {
+              setError(null);
+              create.mutate();
+            }}
+          >
+            {create.isPending ? <Spinner /> : null} Save property
+          </button>
+        </div>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="property-name">
+            Property name
+          </label>
+          <input
+            id="property-name"
+            className="field"
+            value={form.name}
+            onChange={(event) => setForm({ ...form, name: event.target.value })}
+            placeholder="e.g. Sunrise Court"
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="property-photo">
+            Front of the property photo (optional)
+          </label>
+          {form.photo ? (
+            <div className="relative overflow-hidden rounded-xl border border-line">
+              <img src={form.photo} alt="Front of the property" className="h-40 w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => setForm((current) => ({ ...current, photo: "" }))}
+                className="absolute right-2 top-2 rounded-lg bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur"
+              >
+                Remove photo
+              </button>
+              <label
+                htmlFor="property-photo"
+                className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink"
+              >
+                Replace photo
+              </label>
+            </div>
+          ) : (
+            <label
+              htmlFor="property-photo"
+              className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-paper text-center transition hover:border-brand/40 hover:bg-brand/[0.03]"
+            >
+              <ImagePlus size={20} className="text-brand" />
+              <span className="text-[12px] font-semibold text-ink">
+                {photoBusy ? "Preparing photo…" : "Upload a photo"}
+              </span>
+              <span className="text-[11px] text-muted">A clear picture of the front of the building</span>
+            </label>
+          )}
+          <input
+            id="property-photo"
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              void pickPhoto(file);
+            }}
+          />
+          {photoError ? <p className="mt-1.5 text-[12px] text-danger">{photoError}</p> : null}
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="property-address">
+            Street address
+          </label>
+          <input
+            id="property-address"
+            className="field"
+            value={form.address}
+            onChange={(event) => setForm({ ...form, address: event.target.value })}
+            placeholder="12 Bodija Road"
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="property-city">
+            City
+          </label>
+          <input
+            id="property-city"
+            className="field"
+            value={form.city}
+            onChange={(event) => setForm({ ...form, city: event.target.value })}
+            placeholder="Ibadan"
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="property-state">
+            State
+          </label>
+          <input
+            id="property-state"
+            className="field"
+            value={form.state}
+            onChange={(event) => setForm({ ...form, state: event.target.value })}
+            placeholder="Oyo"
+          />
+        </div>
+        <div className="sm:col-span-2 mt-1 rounded-xl bg-paper p-4">
+          <p className="text-[12px] font-semibold text-ink">First unit (optional)</p>
+          <p className="mb-3 text-[12px] text-muted">Add a unit now, or set it up from the property page.</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <input
+              className="field"
+              value={form.unitLabel}
+              onChange={(event) => setForm({ ...form, unitLabel: event.target.value })}
+              placeholder="Flat 1A"
+              aria-label="Unit label"
+            />
+            <input
+              className="field"
+              inputMode="numeric"
+              value={form.rent}
+              onChange={(event) => setForm({ ...form, rent: event.target.value })}
+              placeholder="Rent (₦)"
+              aria-label="Monthly rent"
+            />
+            <select
+              className="field"
+              value={form.frequency}
+              onChange={(event) => setForm({ ...form, frequency: event.target.value as typeof form.frequency })}
+              aria-label="Payment frequency"
+            >
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="biannual">Every 6 months</option>
+              <option value="annual">Annual</option>
+            </select>
+          </div>
+        </div>
+        {error ? <p className="sm:col-span-2 rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
       </div>
-    </div>
+    </Modal>
   );
 }
 
