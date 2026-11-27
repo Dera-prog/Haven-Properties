@@ -8,15 +8,20 @@ import {
   Copy,
   CreditCard,
   Landmark,
+  LifeBuoy,
+  Link2,
+  Megaphone,
   Phone,
   ReceiptText,
   ShieldCheck,
   Sparkles,
   TrendingUp,
+  UserRound,
   Wrench,
 } from "lucide-react";
 import { ApiError, api } from "../lib/api";
 import { useTenantLease } from "../lib/tenant";
+import { useAuth } from "../lib/session";
 import { dateLabel, naira, phoneForWhatsApp } from "../lib/format";
 import { EmptyState, Skeleton, Spinner, StatusBadge } from "../components/ui";
 
@@ -29,11 +34,19 @@ function greeting(): string {
 
 export function TenantOverviewPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading, error, refetch } = useTenantLease();
+  const { user } = useAuth();
+  const { data, isLoading, isFetching, error, refetch } = useTenantLease();
   const [notice, setNotice] = useState<string | null>(null);
   const [paidNotice, setPaidNotice] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedDetails, setCopiedDetails] = useState(false);
+  const [welcome] = useState(() => new URLSearchParams(window.location.search).has("welcome"));
+
+  useEffect(() => {
+    if (!welcome) return;
+    window.history.replaceState({}, "", window.location.pathname);
+  }, [welcome]);
 
   const checkPayment = async (reference: string) => {
     setVerifying(true);
@@ -107,6 +120,174 @@ export function TenantOverviewPage() {
 
   if (error || !data) {
     const noLease = error instanceof ApiError && error.status === 404;
+    if (noLease) {
+      const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
+      const details = `${user?.email ?? ""} · ${user?.phone ?? ""}`;
+      const copyDetails = async () => {
+        await navigator.clipboard.writeText(details);
+        setCopiedDetails(true);
+        setTimeout(() => setCopiedDetails(false), 1800);
+      };
+      const steps = [
+        {
+          icon: UserRound,
+          title: "Check your details",
+          body: "Your landlord links you with the email and phone on this account, so make sure they are current.",
+          to: "/portal/lease",
+          cta: "Open my details",
+        },
+        {
+          icon: Link2,
+          title: "Ask your landlord to link you",
+          body: "They add you to your unit from Haven using these exact details — there is no invite code to chase.",
+          to: "/portal/updates",
+          cta: "See updates",
+        },
+      ];
+      const previews = [
+        { icon: CreditCard, title: "Rent and payments", body: "See what is due and pay from your phone." },
+        { icon: ReceiptText, title: "Receipts", body: "A shareable proof for every payment." },
+        { icon: Wrench, title: "Repairs", body: "Report a problem and follow it to resolved." },
+        { icon: Megaphone, title: "Updates", body: "Notices from your landlord in one place." },
+      ];
+      return (
+        <div className="animate-rise space-y-5">
+          {welcome ? (
+            <div className="flex items-start gap-2 rounded-xl border border-[#BFE3D0] bg-[#E8F3ED] px-4 py-3 text-[13px] font-medium text-[#1C5B41]">
+              <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> Account created — welcome to Haven.
+            </div>
+          ) : null}
+
+          <section className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] px-5 py-6 text-white shadow-[0_24px_60px_-32px_rgba(16,45,80,0.65)] sm:px-7">
+            <span className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+            <span className="pointer-events-none absolute -bottom-20 left-8 h-44 w-44 rounded-full bg-lime/15 blur-3xl" />
+            <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-xl">
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
+                  <Sparkles size={13} /> Tenant portal
+                </p>
+                <h1 className="mt-3 font-display text-[28px] font-bold leading-tight tracking-[-0.02em] sm:text-[34px]">
+                  Welcome, {firstName}.
+                </h1>
+                <p className="mt-2 text-[14px] leading-6 text-white/70">
+                  Your account is ready. Rent, receipts and repairs appear here as soon as your landlord links your
+                  lease — usually within a minute of them adding you.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row md:min-w-[220px] md:flex-col">
+                <button
+                  type="button"
+                  onClick={() => void refetch()}
+                  disabled={isFetching}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[14px] font-semibold text-navy transition hover:bg-lime disabled:opacity-50"
+                >
+                  {isFetching ? <Spinner /> : <CheckCircle2 size={16} />}
+                  {isFetching ? "Checking…" : "Check for my lease"}
+                </button>
+                <Link
+                  to="/portal/lease"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-[14px] font-semibold text-white transition hover:border-white/40 hover:bg-white/15"
+                >
+                  View my account <ArrowRight size={15} />
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <section className="card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-[17px] font-semibold text-ink">Two steps to go live</h2>
+                  <p className="text-[12px] text-muted">The second one is on your landlord — this page updates by itself.</p>
+                </div>
+                <span className="chip bg-[#EAF2FB] text-brand">0 of 2 done</span>
+              </div>
+              <ol className="mt-4 space-y-2">
+                {steps.map((step, index) => (
+                  <li key={step.title} className="rounded-xl border border-line/70 px-3.5 py-3">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
+                        <step.icon size={16} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-semibold text-ink">
+                          {index + 1}. {step.title}
+                        </p>
+                        <p className="mt-0.5 text-[12px] leading-5 text-muted">{step.body}</p>
+                        <Link to={step.to} className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-brand">
+                          {step.cta} <ArrowRight size={13} />
+                        </Link>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <section className="card p-5">
+              <h2 className="font-display text-[17px] font-semibold text-ink">Share these with your landlord</h2>
+              <p className="mt-1 text-[12px] text-muted">They must match exactly for your lease to link automatically.</p>
+              <div className="mt-3 space-y-2 rounded-xl bg-paper px-4 py-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Email</p>
+                  <p className="break-all text-[13px] font-semibold text-ink">{user?.email ?? "—"}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Phone</p>
+                  <p className="text-[13px] font-semibold text-ink">{user?.phone ?? "—"}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void copyDetails()}
+                className="btn-ghost mt-3 w-full"
+                disabled={!user?.email}
+              >
+                <Copy size={15} /> {copiedDetails ? "Copied" : "Copy my details"}
+              </button>
+            </section>
+          </div>
+
+          <section>
+            <div className="mb-2 flex items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-[17px] font-semibold text-ink">What appears once you are linked</h2>
+                <p className="text-[12px] text-muted">Everything below unlocks automatically.</p>
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {previews.map((item) => (
+                <div key={item.title} className="card px-4 py-4">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
+                    <item.icon size={17} />
+                  </span>
+                  <p className="mt-3 text-[13px] font-semibold text-ink">{item.title}</p>
+                  <p className="mt-0.5 text-[12px] leading-5 text-muted">{item.body}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="card flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F3ED] text-[#226B4F]">
+                <LifeBuoy size={18} />
+              </span>
+              <div>
+                <h2 className="font-display text-[15px] font-semibold text-ink">Something not right?</h2>
+                <p className="mt-0.5 text-[12px] text-muted">
+                  If your landlord has already added you and this page still looks empty, reach out and we will sort it.
+                </p>
+              </div>
+            </div>
+            <a href="mailto:support@haven.ng" className="btn-ghost shrink-0">
+              Contact support
+            </a>
+          </section>
+        </div>
+      );
+    }
     return (
       <div className="space-y-5">
         <header>
@@ -114,12 +295,8 @@ export function TenantOverviewPage() {
           <h1 className="mt-1 font-display text-[26px] font-bold tracking-[-0.02em] text-ink">Your home base</h1>
         </header>
         <EmptyState
-          title={noLease ? "No lease linked yet" : "Could not load your portal"}
-          description={
-            noLease
-              ? "Ask your landlord or property manager to add you using the email and phone number on this account. Once they do, your rent, receipts and repairs appear here."
-              : "Check your connection and try again. If it persists, contact your property manager."
-          }
+          title="Could not load your portal"
+          description="Check your connection and try again. If it persists, contact your property manager."
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <button type="button" className="btn-ghost" onClick={() => void refetch()}>
