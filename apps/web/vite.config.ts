@@ -27,8 +27,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api/, /^\/r\//],
+        // Never serve a cached index.html for page loads; stale shells hid shipped fixes.
+        navigateFallback: undefined,
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
       },
     }),
