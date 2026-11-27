@@ -2,10 +2,18 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, Clock, Headset, Mail, MapPin } from "lucide-react";
 import { clsx } from "clsx";
+import { usePageMeta } from "../lib/seo";
 
 const topics = ["Getting started", "Pricing & billing", "Payments & receipts", "Tenant portal", "Something else"];
 
 export function MarketingContactPage() {
+  usePageMeta({
+    title: "Contact — Haven",
+    description:
+      "Questions about onboarding, billing or moving an existing portfolio to Haven? Email support@haven.ng — a person reads every message.",
+    path: "/contact",
+  });
+
   const [form, setForm] = useState({ name: "", email: "", topic: topics[0], message: "" });
   const [sent, setSent] = useState(false);
 

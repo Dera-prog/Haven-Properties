@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Building2, CheckCircle2, HeartHandshake, MapPin, ReceiptText, ShieldCheck } from "lucide-react";
+import { usePageMeta } from "../lib/seo";
 
 const principles = [
   {
@@ -25,6 +26,13 @@ const principles = [
 ];
 
 export function MarketingAboutPage() {
+  usePageMeta({
+    title: "About — Haven",
+    description:
+      "Haven is built in Nigeria for the people who keep rental properties running: owners, agents and caretakers. Naira-first, mobile-first, with proof built into every payment.",
+    path: "/about",
+  });
+
   return (
     <>
       <section className="relative overflow-hidden bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] text-white">

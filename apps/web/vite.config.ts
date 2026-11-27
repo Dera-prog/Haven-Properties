@@ -30,6 +30,7 @@ export default defineConfig({
         // Never serve a cached index.html for page loads; stale shells hid shipped fixes.
         navigateFallback: undefined,
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        globIgnores: ["**/og.png"],
       },
     }),
   ],

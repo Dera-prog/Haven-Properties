@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, Minus, Sparkles } from "lucide-react";
 import { clsx } from "clsx";
+import { usePageMeta } from "../lib/seo";
 
 const plans = [
   {
@@ -14,7 +15,7 @@ const plans = [
   },
   {
     name: "Growth",
-    price: "₦7,500",
+    price: "₦10,000",
     cadence: "per month",
     description: "For a growing portfolio with an agent or two in the mix.",
     cta: { label: "Start free, upgrade later", to: "/login?mode=signup" },
@@ -30,7 +31,7 @@ const plans = [
   },
   {
     name: "Portfolio",
-    price: "₦18,000",
+    price: "₦25,000",
     cadence: "per month",
     description: "For a rental business running several properties at once.",
     cta: { label: "Create a workspace", to: "/login?mode=signup" },
@@ -83,6 +84,13 @@ const billingFaq = [
 ];
 
 export function MarketingPricingPage() {
+  usePageMeta({
+    title: "Pricing — Haven",
+    description:
+      "Start free with one property and five units. Growth is ₦10,000 per month, Portfolio ₦25,000 per month. Billed in naira, no setup fee, no lock-in.",
+    path: "/pricing",
+  });
+
   return (
     <>
       <section className="border-b border-line/70 bg-white">

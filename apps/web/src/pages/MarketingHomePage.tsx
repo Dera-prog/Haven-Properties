@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { usePageMeta } from "../lib/seo";
 import {
   ArrowRight,
   BarChart3,
@@ -92,6 +93,13 @@ const faqs = [
 ];
 
 export function MarketingHomePage() {
+  usePageMeta({
+    title: "Haven — Rent, receipts and repairs for Nigerian landlords",
+    description:
+      "Haven is a naira-first workspace for Nigerian landlords and agents: a live rent board, automatic transfer confirmation, verifiable receipts, repairs and owner statements.",
+    path: "/",
+  });
+
   return (
     <>
       <section className="relative overflow-hidden bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] text-white">

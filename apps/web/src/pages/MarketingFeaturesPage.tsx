@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { usePageMeta } from "../lib/seo";
 import {
   ArrowRight,
   BarChart3,
@@ -122,6 +123,13 @@ const sections = [
 ];
 
 export function MarketingFeaturesPage() {
+  usePageMeta({
+    title: "Features — Haven",
+    description:
+      "Rent board, dedicated virtual accounts, verifiable receipts, tenant portal, repairs, owner statements and portfolio history — everything between rent due and rent received.",
+    path: "/features",
+  });
+
   return (
     <>
       <section className="border-b border-line/70 bg-white">
