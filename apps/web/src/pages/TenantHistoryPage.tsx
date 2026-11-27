@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Award, CalendarDays, ReceiptText, TrendingUp } from "lucide-react";
 import { clsx } from "clsx";
+import { ApiError } from "../lib/api";
 import { useTenantLease } from "../lib/tenant";
 import { dateLabel, naira } from "../lib/format";
 import { EmptyState, Skeleton, StatusBadge } from "../components/ui";
 import { MonthlyRentChart } from "../components/MonthlyRentChart";
+import { TenantNoLease } from "../components/TenantNoLease";
 
 export function TenantHistoryPage() {
   const { data, isLoading, error, refetch } = useTenantLease();
@@ -17,6 +19,16 @@ export function TenantHistoryPage() {
         <Skeleton className="h-[240px] w-full" />
         <Skeleton className="h-[280px] w-full" />
       </div>
+    );
+  }
+
+  if (error instanceof ApiError && error.status === 404) {
+    return (
+      <TenantNoLease
+        eyebrow="Track record"
+        title="Your rent history"
+        description="Your payment history starts once your landlord links this account to a lease. Ask them to use the email and phone number you signed up with."
+      />
     );
   }
 

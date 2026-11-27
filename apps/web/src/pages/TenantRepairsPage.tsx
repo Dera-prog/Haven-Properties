@@ -2,19 +2,30 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Sparkles, Wrench } from "lucide-react";
 import { clsx } from "clsx";
-import { api } from "../lib/api";
+import { ApiError, api } from "../lib/api";
 import type { RepairsData } from "../lib/types";
 import { useTenantLease } from "../lib/tenant";
 import { dateLabel, todayInput } from "../lib/format";
 import { EmptyState, Modal, Skeleton, Spinner, StatusBadge, UrgencyBadge } from "../components/ui";
+import { TenantNoLease } from "../components/TenantNoLease";
 
 export function TenantRepairsPage() {
   const [repairOpen, setRepairOpen] = useState(false);
-  const { data: leaseData } = useTenantLease();
+  const { data: leaseData, error: leaseError } = useTenantLease();
   const repairs = useQuery({
     queryKey: ["my-repairs"],
     queryFn: () => api<RepairsData>("/me/repairs"),
   });
+
+  if (leaseError instanceof ApiError && leaseError.status === 404) {
+    return (
+      <TenantNoLease
+        eyebrow="Repairs"
+        title="Report and follow up"
+        description="Repair requests need a unit. Once your landlord links this account to your lease, you can report problems here."
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">

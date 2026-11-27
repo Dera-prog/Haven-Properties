@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, ReceiptText } from "lucide-react";
+import { ApiError } from "../lib/api";
 import { useTenantLease } from "../lib/tenant";
 import { dateLabel, naira } from "../lib/format";
 import { EmptyState, Skeleton } from "../components/ui";
+import { TenantNoLease } from "../components/TenantNoLease";
 
 export function TenantReceiptsPage() {
   const { data, isLoading, error, refetch } = useTenantLease();
@@ -14,6 +16,16 @@ export function TenantReceiptsPage() {
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-72 w-full" />
       </div>
+    );
+  }
+
+  if (error instanceof ApiError && error.status === 404) {
+    return (
+      <TenantNoLease
+        eyebrow="Receipts"
+        title="Proof of every payment"
+        description="Receipts appear here once your landlord links this account to a lease. Ask them to use the email and phone number you signed up with."
+      />
     );
   }
 
