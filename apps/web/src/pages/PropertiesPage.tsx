@@ -171,16 +171,18 @@ function AddPropertyModal({ open, onClose }: { open: boolean; onClose: () => voi
 
   const create = useMutation({
     mutationFn: async () => {
-      const units = form.rent
-        ? [
-            {
-              label: form.unitLabel.trim() || "Unit 1",
-              rentKobo: Math.round(Number(form.rent) * 100),
-              frequency: form.frequency,
-              bedrooms: 1,
-            },
-          ]
-        : undefined;
+      const rentValue = Number(form.rent.replace(/[^0-9.]/g, ""));
+      const units =
+        form.rent && rentValue > 0
+          ? [
+              {
+                label: form.unitLabel.trim() || "Unit 1",
+                rentKobo: Math.round(rentValue * 100),
+                frequency: form.frequency,
+                bedrooms: 1,
+              },
+            ]
+          : undefined;
       return api("/properties", {
         method: "POST",
         body: JSON.stringify({
