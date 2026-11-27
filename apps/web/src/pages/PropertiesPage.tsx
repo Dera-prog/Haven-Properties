@@ -296,6 +296,52 @@ function AddPropertyModal({ open, onClose }: { open: boolean; onClose: () => voi
           />
         </div>
         <div className="sm:col-span-2">
+          <label className="label" htmlFor="property-photo">
+            Front of the property photo (optional)
+          </label>
+          {form.photo ? (
+            <div className="relative overflow-hidden rounded-xl border border-line">
+              <img src={form.photo} alt="Front of the property" className="h-40 w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => setForm((current) => ({ ...current, photo: "" }))}
+                className="absolute right-2 top-2 rounded-lg bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur"
+              >
+                Remove photo
+              </button>
+              <label
+                htmlFor="property-photo"
+                className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink"
+              >
+                Replace photo
+              </label>
+            </div>
+          ) : (
+            <label
+              htmlFor="property-photo"
+              className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-paper text-center transition hover:border-brand/40 hover:bg-brand/[0.03]"
+            >
+              <ImagePlus size={20} className="text-brand" />
+              <span className="text-[12px] font-semibold text-ink">
+                {photoBusy ? "Preparing photo…" : "Upload a photo"}
+              </span>
+              <span className="text-[11px] text-muted">A clear picture of the front of the building</span>
+            </label>
+          )}
+          <input
+            id="property-photo"
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              void pickPhoto(file);
+            }}
+          />
+          {photoError ? <p className="mt-1.5 text-[12px] text-danger">{photoError}</p> : null}
+        </div>
+        <div className="sm:col-span-2">
           <label className="label" htmlFor="property-address">
             Street address
           </label>
@@ -330,52 +376,6 @@ function AddPropertyModal({ open, onClose }: { open: boolean; onClose: () => voi
             onChange={(event) => setForm({ ...form, state: event.target.value })}
             placeholder="Oyo"
           />
-        </div>
-        <div className="sm:col-span-2">
-          <label className="label" htmlFor="property-photo">
-            Front of the property (optional)
-          </label>
-          {form.photo ? (
-            <div className="relative overflow-hidden rounded-xl border border-line">
-              <img src={form.photo} alt="Front of the property" className="h-40 w-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setForm((current) => ({ ...current, photo: "" }))}
-                className="absolute right-2 top-2 rounded-lg bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur"
-              >
-                Remove photo
-              </button>
-              <label
-                htmlFor="property-photo"
-                className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink"
-              >
-                Replace
-              </label>
-            </div>
-          ) : (
-            <label
-              htmlFor="property-photo"
-              className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-paper text-center transition hover:border-brand/40 hover:bg-brand/[0.03]"
-            >
-              <ImagePlus size={20} className="text-brand" />
-              <span className="text-[12px] font-semibold text-ink">
-                {photoBusy ? "Preparing photo…" : "Upload a photo"}
-              </span>
-              <span className="text-[11px] text-muted">A clear picture of the front of the building</span>
-            </label>
-          )}
-          <input
-            id="property-photo"
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              void pickPhoto(file);
-            }}
-          />
-          {photoError ? <p className="mt-1.5 text-[12px] text-danger">{photoError}</p> : null}
         </div>
         <div className="sm:col-span-2 mt-1 rounded-xl bg-paper p-4">
           <p className="text-[12px] font-semibold text-ink">First unit (optional)</p>
