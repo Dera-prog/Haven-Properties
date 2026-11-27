@@ -9,10 +9,12 @@ import {
   ChevronRight,
   Clock,
   CreditCard,
+  IdCard,
   Plus,
   Send,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   UserRound,
   Users,
   Wrench,
@@ -71,6 +73,12 @@ export function DashboardPage() {
           <p className="mt-1 text-[14px] text-muted">Here is what is happening with your properties today.</p>
         </div>
         <div className="flex items-center gap-2">
+          <Link to="/app/history" className="btn-soft" aria-label="History">
+            <TrendingUp size={15} /> <span className="hidden sm:inline">History</span>
+          </Link>
+          <Link to="/app/account" className="btn-soft" aria-label="Account">
+            <IdCard size={15} /> <span className="hidden sm:inline">Account</span>
+          </Link>
           <span className="hidden h-10 items-center gap-2 rounded-xl border border-line bg-white px-3.5 text-[13px] font-medium text-muted sm:inline-flex">
             <Clock size={14} /> This month
           </span>
