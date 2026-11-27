@@ -14,6 +14,7 @@ import {
   Search,
   Settings,
   UserRound,
+  TrendingUp,
   Wrench,
   X,
 } from "lucide-react";
@@ -43,6 +44,7 @@ export function useShellActions() {
 
 const navItems = [
   { to: "/app", label: "Dashboard", icon: Home, end: true },
+  { to: "/app/history", label: "History", icon: TrendingUp },
   { to: "/app/properties", label: "Properties", icon: Building2 },
   { to: "/app/repairs", label: "Repairs", icon: Wrench },
   { to: "/app/payments", label: "Payments", icon: CreditCard },
@@ -53,6 +55,7 @@ const navItems = [
 
 const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app$/, title: "Dashboard", subtitle: "Your portfolio at a glance" },
+  { match: /^\/app\/history$/, title: "History", subtitle: "Your long-term track record" },
   { match: /^\/app\/properties\/new$/, title: "Add property", subtitle: "Set up the basics and its first unit" },
   { match: /^\/app\/properties\/[^/]+$/, title: "Property", subtitle: "Units, tenants and rent records" },
   { match: /^\/app\/properties$/, title: "Properties", subtitle: "Units, occupancy and rent" },
@@ -314,6 +317,13 @@ export function AppShell() {
                         className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-paper"
                       >
                         <IdCard size={15} /> Account
+                      </Link>
+                      <Link
+                        to="/app/history"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-paper"
+                      >
+                        <TrendingUp size={15} /> History
                       </Link>
                       <Link
                         to="/app/profile"

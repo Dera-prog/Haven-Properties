@@ -8,6 +8,7 @@ import { AccountPage } from "./pages/AccountPage";
 import { AddPropertyPage } from "./pages/AddPropertyPage";
 import { CaretakerPage } from "./pages/CaretakerPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -69,6 +70,7 @@ export function App() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="history" element={<HistoryPage />} />
         <Route path="properties" element={<PropertiesPage />} />
         <Route path="properties/new" element={<AddPropertyPage />} />
         <Route path="properties/:id" element={<PropertyDetailPage />} />

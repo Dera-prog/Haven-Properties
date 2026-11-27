@@ -227,6 +227,64 @@ export type RepairDetailData = {
   team: { id: string; name: string; role: string }[];
 };
 
+export type HistoryData = {
+  today: string;
+  since: string | null;
+  monthsActive: number;
+  lifetime: {
+    collectedKobo: number;
+    paymentCount: number;
+    expectedKobo: number;
+    arrearsKobo: number;
+    rentSettledPct: number;
+    thisYearKobo: number;
+    propertyCount: number;
+    unitCount: number;
+    occupied: number;
+    tenantCount: number;
+    repairs: number;
+    resolvedRepairs: number;
+    openRepairs: number;
+    urgentRepairs: number;
+    avgResolutionDays: number | null;
+  };
+  monthly: {
+    month: string;
+    label: string;
+    collectedKobo: number;
+    chargedKobo: number;
+    paymentCount: number;
+  }[];
+  methods: { method: string; amountKobo: number; count: number }[];
+  properties: {
+    id: string;
+    name: string;
+    city: string;
+    state: string;
+    tone: string;
+    photo: string | null;
+    unitCount: number;
+    occupied: number;
+    monthlyIncomeKobo: number;
+    collectedKobo: number;
+    paymentCount: number;
+    lastPaymentAt: string | null;
+    arrearsKobo: number;
+  }[];
+  records: {
+    firstPaymentAt: string | null;
+    latestPaymentAt: string | null;
+    biggestMonth: { month: string; label: string; collectedKobo: number } | null;
+    biggestPayment: {
+      amountKobo: number;
+      tenantName: string;
+      propertyName: string;
+      paidAt: string;
+      reference: string;
+    } | null;
+  };
+};
+
 export type ReportsData = {
   month: string;
   monthLabel: string;

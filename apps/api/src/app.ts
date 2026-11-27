@@ -3,6 +3,7 @@ import cors from "@fastify/cors";
 import { ZodError } from "zod";
 import { authRoutes } from "./routes/auth.js";
 import { dashboardRoutes } from "./routes/dashboard.js";
+import { historyRoutes } from "./routes/history.js";
 import { propertyRoutes } from "./routes/properties.js";
 import { paymentRoutes } from "./routes/payments.js";
 import { repairRoutes } from "./routes/repairs.js";
@@ -65,6 +66,7 @@ export async function buildApp() {
 
   await app.register(authRoutes, { prefix: "/api" });
   await app.register(dashboardRoutes, { prefix: "/api" });
+  await app.register(historyRoutes, { prefix: "/api" });
   await app.register(propertyRoutes, { prefix: "/api" });
   await app.register(paymentRoutes, { prefix: "/api" });
   await app.register(repairRoutes, { prefix: "/api" });

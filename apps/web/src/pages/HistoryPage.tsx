@@ -1,0 +1,469 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import {
+  Award,
+  Banknote,
+  Building2,
+  CalendarDays,
+  ChevronRight,
+  CreditCard,
+  TrendingUp,
+  Wrench,
+} from "lucide-react";
+import { clsx } from "clsx";
+import { api } from "../lib/api";
+import { dateLabel, naira, timeAgo } from "../lib/format";
+import type { HistoryData } from "../lib/types";
+import { EmptyState, Skeleton } from "../components/ui";
+
+const methodLabels: Record<string, string> = {
+  transfer: "Bank transfer",
+  cash: "Cash",
+  card: "Card",
+};
+
+export function HistoryPage() {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["history"],
+    queryFn: () => api<HistoryData>("/history"),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-5">
+        <Skeleton className="h-16 w-64" />
+        <Skeleton className="h-[190px] w-full" />
+        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-[110px] w-full" />
+          ))}
+        </div>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <Skeleton className="h-[360px] w-full" />
+          <Skeleton className="h-[360px] w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="card flex flex-col items-center px-6 py-10 text-center">
+        <p className="text-[14px] text-muted">Could not load your history right now.</p>
+        <button type="button" className="btn-ghost mt-4" onClick={() => void refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const { lifetime, records } = data;
+  const avgMonthly = lifetime.collectedKobo / Math.max(data.monthsActive, 1);
+  const peakMonth = data.monthly.reduce(
+    (best, entry) => Math.max(best, entry.collectedKobo, entry.chargedKobo),
+    0,
+  );
+  const monthMax = Math.max(peakMonth, 1);
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Track record</p>
+        <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Portfolio history</h1>
+        <p className="mt-1 text-[14px] text-muted">
+          {data.since
+            ? `Everything collected since ${dateLabel(data.since)} — ${data.monthsActive} month${data.monthsActive === 1 ? "" : "s"} on Haven.`
+            : "Your long-term record fills in as payments are recorded."}
+        </p>
+      </header>
+
+      {lifetime.paymentCount === 0 && lifetime.propertyCount === 0 ? (
+        <EmptyState
+          title="No history yet"
+          description="Add a property and record the first rent payment — your track record builds from there."
+          action={
+            <Link to="/app/properties/new" className="btn-primary">
+              Add your first property
+            </Link>
+          }
+        />
+      ) : (
+        <>
+          <section className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] px-5 py-6 text-white shadow-[0_24px_60px_-32px_rgba(16,45,80,0.7)] sm:px-7">
+            <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
+                  <TrendingUp size={13} /> Lifetime rent collected
+                </p>
+                <p className="mt-3 font-display text-[36px] font-bold tracking-[-0.02em] sm:text-[42px]">
+                  {naira(lifetime.collectedKobo)}
+                </p>
+                <p className="mt-1 text-[13px] text-white/70">
+                  Across {lifetime.paymentCount} payment{lifetime.paymentCount === 1 ? "" : "s"} ·{" "}
+                  {lifetime.propertyCount} propert{lifetime.propertyCount === 1 ? "y" : "ies"} ·{" "}
+                  {lifetime.tenantCount} tenant{lifetime.tenantCount === 1 ? "" : "s"}
+                </p>
+              </div>
+              <div className="grid grid-cols-3 gap-2 lg:min-w-[360px]">
+                {[
+                  { label: "This year", value: naira(lifetime.thisYearKobo, { compact: true }) },
+                  { label: "Avg / month", value: naira(avgMonthly, { compact: true }) },
+                  { label: "Rent settled", value: `${lifetime.rentSettledPct}%` },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl bg-white/10 px-2 py-3 text-center">
+                    <p className="font-display text-[18px] font-bold">{item.value}</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-white/60">
+                      {item.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+            <StatCard
+              label="Expected to date"
+              value={naira(lifetime.expectedKobo, { compact: true })}
+              hint={`${lifetime.rentSettledPct}% of due rent settled`}
+              icon={CalendarDays}
+              tone="navy"
+            />
+            <StatCard
+              label="Outstanding"
+              value={naira(lifetime.arrearsKobo, { compact: true })}
+              hint={lifetime.arrearsKobo > 0 ? "Unpaid rent on past due charges" : "No arrears on record"}
+              icon={Banknote}
+              tone={lifetime.arrearsKobo > 0 ? "rose" : "green"}
+            />
+            <StatCard
+              label="Portfolio"
+              value={`${lifetime.occupied}/${lifetime.unitCount}`}
+              hint={`${lifetime.propertyCount} properties · ${lifetime.tenantCount} tenants`}
+              icon={Building2}
+              tone="amber"
+            />
+            <StatCard
+              label="Repairs"
+              value={`${lifetime.resolvedRepairs}/${lifetime.repairs}`}
+              hint={
+                lifetime.avgResolutionDays === null
+                  ? "None resolved yet"
+                  : `Avg ${lifetime.avgResolutionDays} day${lifetime.avgResolutionDays === 1 ? "" : "s"} to fix`
+              }
+              icon={Wrench}
+              tone="green"
+            />
+          </section>
+
+          <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="space-y-4">
+              <section className="card p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-[17px] font-semibold text-ink">Last 12 months</h2>
+                    <p className="text-[12px] text-muted">Rent collected against rent that fell due</p>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] text-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-brand" /> Collected
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[#DCE4DA]" /> Due
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-6 flex h-44 items-end gap-1.5 sm:gap-2">
+                  {data.monthly.map((entry, index) => {
+                    const isCurrent = index === data.monthly.length - 1;
+                    const collectedH = entry.collectedKobo ? Math.max((entry.collectedKobo / monthMax) * 100, 3) : 0;
+                    const dueH = entry.chargedKobo ? Math.max((entry.chargedKobo / monthMax) * 100, 3) : 0;
+                    return (
+                      <div key={entry.month} className="group flex h-full flex-1 flex-col justify-end">
+                        <div
+                          className="relative flex-1"
+                          title={`${entry.label}: ${naira(entry.collectedKobo)} collected · ${naira(entry.chargedKobo)} due`}
+                        >
+                          <div
+                            className="absolute inset-x-0 bottom-0 rounded-t-md bg-[#DCE4DA]"
+                            style={{ height: `${dueH}%` }}
+                          />
+                          <div
+                            className={clsx(
+                              "absolute inset-x-0 bottom-0 rounded-t-md transition-colors",
+                              isCurrent ? "bg-brand" : "bg-[#3E7BC4] group-hover:bg-brand",
+                            )}
+                            style={{ height: `${collectedH}%` }}
+                          />
+                        </div>
+                        <p
+                          className={clsx(
+                            "mt-2 truncate text-center text-[10px] font-semibold uppercase tracking-[0.04em]",
+                            isCurrent ? "text-brand" : "text-faint",
+                          )}
+                        >
+                          {entry.label}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
+                  <p className="text-[12px] text-muted">
+                    {naira(data.monthly.reduce((sum, entry) => sum + entry.collectedKobo, 0))} collected in the last
+                    12 months
+                  </p>
+                  <Link
+                    to="/app/reports"
+                    className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
+                  >
+                    Owner statements <ChevronRight size={14} />
+                  </Link>
+                </div>
+              </section>
+
+              <section className="card overflow-hidden">
+                <div className="flex items-center justify-between px-5 pt-5">
+                  <div>
+                    <h2 className="font-display text-[17px] font-semibold text-ink">Property performance</h2>
+                    <p className="text-[12px] text-muted">Lifetime collected, occupancy and arrears</p>
+                  </div>
+                  <Link
+                    to="/app/properties"
+                    className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
+                  >
+                    Portfolio <ChevronRight size={14} />
+                  </Link>
+                </div>
+
+                <div className="mt-3 hidden grid-cols-[minmax(0,1fr)_64px_104px_104px] gap-3 border-b border-line/70 px-5 pb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-faint sm:grid">
+                  <span>Property</span>
+                  <span className="text-right">Occupied</span>
+                  <span className="text-right">Per month</span>
+                  <span className="text-right">Collected</span>
+                </div>
+
+                <div className="divide-y divide-line/70">
+                  {data.properties.length === 0 ? (
+                    <p className="px-5 py-8 text-center text-[13px] text-muted">No properties yet.</p>
+                  ) : (
+                    data.properties.map((property) => {
+                      const share = lifetime.collectedKobo
+                        ? Math.round((property.collectedKobo / lifetime.collectedKobo) * 100)
+                        : 0;
+                      return (
+                        <Link
+                          key={property.id}
+                          to={`/app/properties/${property.id}`}
+                          className="group flex flex-col gap-2 px-5 py-3.5 transition hover:bg-[#FBFCFA] sm:grid sm:grid-cols-[minmax(0,1fr)_64px_104px_104px] sm:items-center sm:gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] font-semibold text-ink group-hover:text-brand">
+                              {property.name}
+                            </p>
+                            <p className="truncate text-[11px] text-muted">
+                              {property.city}, {property.state} · {property.unitCount} units ·{" "}
+                              {property.paymentCount} payment{property.paymentCount === 1 ? "" : "s"}
+                              {property.arrearsKobo > 0 ? ` · ${naira(property.arrearsKobo)} arrears` : ""}
+                            </p>
+                            <div className="mt-1.5 h-1 w-full max-w-[220px] overflow-hidden rounded-full bg-paper">
+                              <div className="h-full rounded-full bg-brand/70" style={{ width: `${share}%` }} />
+                            </div>
+                          </div>
+                          <p className="text-[12px] font-medium text-ink sm:text-right">
+                            {property.occupied}/{property.unitCount}
+                            <span className="ml-1 text-[10px] text-muted sm:hidden">occupied</span>
+                          </p>
+                          <p className="text-[12px] font-medium text-ink sm:text-right">
+                            {naira(property.monthlyIncomeKobo, { compact: true })}
+                            <span className="ml-1 text-[10px] text-muted sm:hidden">per month</span>
+                          </p>
+                          <p className="text-[12px] font-semibold text-ink sm:text-right">
+                            {naira(property.collectedKobo, { compact: true })}
+                            <span className="ml-1 text-[10px] font-normal text-faint sm:hidden">
+                              collected · {share}% of total
+                            </span>
+                          </p>
+                        </Link>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            </div>
+
+            <div className="space-y-4">
+              <section className="card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-[17px] font-semibold text-ink">Records</h2>
+                    <p className="text-[12px] text-muted">High-water marks for this account</p>
+                  </div>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FBEFDD] text-[#A65F00]">
+                    <Award size={17} />
+                  </span>
+                </div>
+
+                <dl className="mt-4 space-y-2">
+                  <RecordRow
+                    label="First payment"
+                    value={records.firstPaymentAt ? dateLabel(records.firstPaymentAt) : "—"}
+                  />
+                  <RecordRow
+                    label="Latest payment"
+                    value={records.latestPaymentAt ? timeAgo(records.latestPaymentAt) : "—"}
+                  />
+                  <RecordRow
+                    label="Biggest month"
+                    value={records.biggestMonth ? naira(records.biggestMonth.collectedKobo) : "—"}
+                    hint={records.biggestMonth?.label}
+                  />
+                  <RecordRow
+                    label="Biggest payment"
+                    value={records.biggestPayment ? naira(records.biggestPayment.amountKobo) : "—"}
+                    hint={
+                      records.biggestPayment
+                        ? `${records.biggestPayment.tenantName} · ${records.biggestPayment.propertyName}`
+                        : undefined
+                    }
+                  />
+                </dl>
+              </section>
+
+              <section className="card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-[17px] font-semibold text-ink">Payment mix</h2>
+                    <p className="text-[12px] text-muted">How rent arrives, all time</p>
+                  </div>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
+                    <CreditCard size={17} />
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  {data.methods.length === 0 ? (
+                    <p className="text-[12px] text-muted">No payments recorded yet.</p>
+                  ) : (
+                    data.methods.map((entry) => {
+                      const pct = lifetime.collectedKobo
+                        ? Math.round((entry.amountKobo / lifetime.collectedKobo) * 100)
+                        : 0;
+                      return (
+                        <div key={entry.method}>
+                          <div className="flex items-center justify-between text-[12px]">
+                            <span className="font-medium text-ink">
+                              {methodLabels[entry.method] ?? entry.method}
+                            </span>
+                            <span className="text-muted">
+                              {naira(entry.amountKobo, { compact: true })} · {entry.count}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-paper">
+                            <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+                          </div>
+                          <p className="mt-1 text-[10px] text-faint">{pct}% of lifetime rent</p>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+
+              <section className="card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-[17px] font-semibold text-ink">Maintenance</h2>
+                    <p className="text-[12px] text-muted">Repairs raised since day one</p>
+                  </div>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E7F2EC] text-[#2F7D5F]">
+                    <Wrench size={17} />
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  {[
+                    { label: "Resolved", value: lifetime.resolvedRepairs },
+                    { label: "Open", value: lifetime.openRepairs },
+                    { label: "Urgent", value: lifetime.urgentRepairs },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-xl bg-paper px-2 py-3 text-center">
+                      <p className="font-display text-[20px] font-bold text-ink">{item.value}</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+                        {item.label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="mt-3 text-[11px] leading-5 text-muted">
+                  {lifetime.avgResolutionDays === null
+                    ? "Resolution time appears after the first repair is closed."
+                    : `Repairs are closed in ${lifetime.avgResolutionDays} day${
+                        lifetime.avgResolutionDays === 1 ? "" : "s"
+                      } on average.`}
+                </p>
+
+                <Link
+                  to="/app/repairs"
+                  className="mt-3 flex items-center justify-center gap-1 border-t border-line/70 pt-3 text-[12px] font-semibold text-brand hover:underline"
+                >
+                  Open the repair queue <ChevronRight size={13} />
+                </Link>
+              </section>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  icon: typeof CalendarDays;
+  tone: "navy" | "green" | "rose" | "amber";
+}) {
+  const toneClass = {
+    navy: "bg-[#EAF2FB] text-brand",
+    green: "bg-[#E7F2EC] text-[#2F7D5F]",
+    rose: "bg-[#FEECEA] text-danger",
+    amber: "bg-[#FBEFDD] text-[#A65F00]",
+  }[tone];
+
+  return (
+    <div className="card px-4 py-3.5">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted">{label}</p>
+        <span className={clsx("flex h-7 w-7 items-center justify-center rounded-lg", toneClass)}>
+          <Icon size={14} />
+        </span>
+      </div>
+      <p className="mt-1 font-display text-[20px] font-bold text-ink">{value}</p>
+      <p className="text-[11px] text-faint">{hint}</p>
+    </div>
+  );
+}
+
+function RecordRow({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="flex items-start justify-between gap-3 rounded-xl bg-paper px-3 py-2.5">
+      <div className="min-w-0">
+        <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">{label}</dt>
+        {hint ? <dd className="truncate text-[11px] text-muted">{hint}</dd> : null}
+      </div>
+      <dd className="shrink-0 text-right text-[13px] font-semibold text-ink">{value}</dd>
+    </div>
+  );
+}
