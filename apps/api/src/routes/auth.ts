@@ -131,9 +131,11 @@ export async function authRoutes(app: FastifyInstance) {
     const [workspace] = user.workspaceId
       ? await db.select().from(workspaces).where(eq(workspaces.id, user.workspaceId)).limit(1)
       : [];
+    const [row] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, user.id)).limit(1);
     const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, user.id)).limit(1);
     return {
       ...user,
+      phone: row?.phone ?? null,
       workspaceName: workspace?.name ?? null,
       settings: settings ?? { whatsapp: true, sms: true, email: true, reminderDays: 3 },
     };
