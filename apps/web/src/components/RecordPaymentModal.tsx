@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { Plus } from "lucide-react";
 import { api } from "../lib/api";
 import type { DashboardData, BoardEntry } from "../lib/types";
 import { amountInput, naira, todayInput } from "../lib/format";
@@ -75,6 +77,39 @@ export function RecordPaymentModal({
     } finally {
       setSaving(false);
     }
+  }
+
+  const empty = Boolean(data) && entries.length === 0;
+
+  if (empty) {
+    return (
+      <Modal
+        open={open}
+        onClose={onClose}
+        title="Record a payment"
+        subtitle="Log cash or a bank transfer and issue a receipt instantly."
+        footer={
+          <div className="flex justify-end">
+            <button type="button" className="btn-ghost" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        }
+      >
+        <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-paper/60 px-6 py-10 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand">
+            <Plus size={20} />
+          </span>
+          <h3 className="mt-3 text-[15px] font-semibold text-ink">No tenants to record for yet</h3>
+          <p className="mt-1 max-w-sm text-[13px] leading-6 text-muted">
+            Add a property and a tenant first. Payments and receipts appear here as soon as a lease is active.
+          </p>
+          <Link to="/app/properties?new=1" onClick={onClose} className="btn-primary mt-4">
+            <Plus size={16} /> Add a property
+          </Link>
+        </div>
+      </Modal>
+    );
   }
 
   return (

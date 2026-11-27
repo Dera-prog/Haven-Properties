@@ -11,17 +11,23 @@ import {
   CreditCard,
   Plus,
   Send,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+  Users,
   Wrench,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { DashboardData } from "../lib/types";
 import { naira, timeAgo } from "../lib/format";
-import { Avatar, Skeleton, StatusBadge } from "../components/ui";
+import { useAuth } from "../lib/session";
+import { Avatar, HavenMark, Skeleton, StatusBadge } from "../components/ui";
 import type { ShellActions } from "../components/AppShell";
 
 export function DashboardPage() {
   const actions = useOutletContext<ShellActions>();
+  const { user } = useAuth();
   const { data, isLoading, error } = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => api<DashboardData>("/dashboard"),
@@ -35,6 +41,10 @@ export function DashboardPage() {
         <p className="text-[14px] text-muted">Could not load your dashboard. Refresh the page to try again.</p>
       </div>
     );
+
+  if (data.propertyCount === 0) {
+    return <EmptyDashboard greetingName={data.greetingName} workspaceName={user?.workspaceName ?? null} />;
+  }
 
   const { stats, board } = data;
   const rows = board[tab];
@@ -217,15 +227,24 @@ export function DashboardPage() {
                   key={entry.leaseId}
                   className="flex flex-col gap-3 px-5 py-3.5 transition hover:bg-[#FBFCFA] sm:flex-row sm:items-center"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <Link
+                    to={`/app/properties/${entry.propertyId}`}
+                    className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
                     <Avatar name={entry.tenantName} tone={entry.status === "overdue" ? "rose" : "navy"} />
                     <div className="min-w-0">
-                      <p className="truncate text-[14px] font-semibold text-ink">{entry.tenantName}</p>
+                      <p className="truncate text-[14px] font-semibold text-ink group-hover:text-brand">
+                        {entry.tenantName}
+                      </p>
                       <p className="truncate text-[12px] text-muted">
                         {entry.propertyName} · {entry.unitLabel}
                       </p>
                     </div>
-                  </div>
+                    <ChevronRight
+                      size={15}
+                      className="ml-auto shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-brand"
+                    />
+                  </Link>
 
                   <div className="flex items-center justify-between gap-3 sm:justify-end">
                     <StatusBadge status={entry.status} />
@@ -290,30 +309,35 @@ export function DashboardPage() {
                 {index < data.activity.length - 1 ? (
                   <span className="absolute left-[15px] top-8 h-[calc(100%-16px)] w-px bg-line" />
                 ) : null}
-                <span
-                  className={clsx(
-                    "relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-                    item.type === "payment" && "bg-[#E8F3ED] text-[#226B4F]",
-                    item.type === "repair" && "bg-[#FDF3E3] text-[#A65F00]",
-                    item.type === "reminder" && "bg-[#EAF2FB] text-brand",
-                    item.type === "tenant" && "bg-[#EEF1EE] text-[#5C6B65]",
-                  )}
+                <Link
+                  to={activityPath(item.type)}
+                  className="group flex min-w-0 flex-1 items-start gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
-                  {item.type === "payment" ? (
-                    <CreditCard size={14} />
-                  ) : item.type === "repair" ? (
-                    <Wrench size={14} />
-                  ) : item.type === "reminder" ? (
-                    <Send size={14} />
-                  ) : (
-                    <Building2 size={14} />
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-ink">{item.title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-[12px] leading-5 text-muted">{item.subtitle}</p>
-                  <p className="mt-0.5 text-[11px] text-faint">{timeAgo(item.createdAt)}</p>
-                </div>
+                  <span
+                    className={clsx(
+                      "relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+                      item.type === "payment" && "bg-[#E8F3ED] text-[#226B4F]",
+                      item.type === "repair" && "bg-[#FDF3E3] text-[#A65F00]",
+                      item.type === "reminder" && "bg-[#EAF2FB] text-brand",
+                      item.type === "tenant" && "bg-[#EEF1EE] text-[#5C6B65]",
+                    )}
+                  >
+                    {item.type === "payment" ? (
+                      <CreditCard size={14} />
+                    ) : item.type === "repair" ? (
+                      <Wrench size={14} />
+                    ) : item.type === "reminder" ? (
+                      <Send size={14} />
+                    ) : (
+                      <Building2 size={14} />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold text-ink group-hover:text-brand">{item.title}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[12px] leading-5 text-muted">{item.subtitle}</p>
+                    <p className="mt-0.5 text-[11px] text-faint">{timeAgo(item.createdAt)}</p>
+                  </div>
+                </Link>
               </li>
             ))}
           </ol>
@@ -328,6 +352,144 @@ export function DashboardPage() {
       </section>
     </div>
   );
+}
+
+function EmptyDashboard({
+  greetingName,
+  workspaceName,
+}: {
+  greetingName: string;
+  workspaceName: string | null;
+}) {
+  const workspace = workspaceName ?? "your portfolio";
+  const steps = [
+    {
+      icon: Building2,
+      title: "Add your first property",
+      body: "Property name, address and the first unit — takes under a minute.",
+      to: "/app/properties?new=1",
+    },
+    {
+      icon: Users,
+      title: "Add units and tenants",
+      body: "Create rent schedules and give every tenant a portal login.",
+      to: "/app/properties",
+    },
+    {
+      icon: UserRound,
+      title: "Complete your profile",
+      body: "Add your phone number, set a new password and check your workspace.",
+      to: "/app/profile",
+    },
+  ];
+  const preview = [
+    { label: "Rent collected", hint: "Updates with every payment you record" },
+    { label: "Occupancy", hint: "Occupied and vacant units at a glance" },
+    { label: "Open repairs", hint: "Tracked from report to resolved" },
+  ];
+
+  return (
+    <div className="animate-rise space-y-5">
+      <section className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] px-5 py-7 text-white shadow-[0_24px_60px_-32px_rgba(16,45,80,0.7)] sm:px-8 sm:py-9">
+        <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+        <span className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-lime/20 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
+              <Sparkles size={13} /> New workspace
+            </p>
+            <h1 className="mt-3 font-display text-[26px] font-bold leading-tight tracking-[-0.02em] sm:text-[32px]">
+              Welcome, {greetingName}. Let&apos;s get {workspace} set up.
+            </h1>
+            <p className="mt-2 max-w-xl text-[14px] leading-6 text-white/70">
+              Add your first property and Haven builds rent schedules, receipts and owner statements around it.
+            </p>
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Link to="/app/properties?new=1" className="btn-primary bg-white text-navy hover:bg-white/90">
+                <Plus size={16} /> Add your first property
+              </Link>
+              <Link
+                to="/app/profile"
+                className="btn-ghost border-white/25 bg-white/10 text-white hover:border-white/40 hover:bg-white/15"
+              >
+                Set up your profile <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+          <HavenMark className="hidden h-24 w-24 shrink-0 drop-shadow-[0_18px_30px_rgba(0,0,0,0.35)] sm:block lg:h-28 lg:w-28" />
+        </div>
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <article className="card p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-[17px] font-semibold text-ink">Get started in 3 steps</h2>
+              <p className="text-[12px] text-muted">Each step takes about a minute.</p>
+            </div>
+            <span className="chip bg-[#EAF2FB] text-brand">0 of 3 done</span>
+          </div>
+
+          <ol className="mt-4 space-y-2">
+            {steps.map((step, index) => (
+              <li key={step.title}>
+                <Link
+                  to={step.to}
+                  className="group flex items-center gap-3 rounded-xl border border-line/70 p-3 transition hover:border-brand/30 hover:bg-paper sm:p-3.5"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
+                    <step.icon size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-faint">
+                      Step {index + 1}
+                    </span>
+                    <span className="mt-0.5 block text-[14px] font-semibold text-ink">{step.title}</span>
+                    <span className="mt-0.5 block text-[12px] leading-5 text-muted">{step.body}</span>
+                  </span>
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-brand"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </article>
+
+        <article className="card p-5">
+          <h2 className="font-display text-[17px] font-semibold text-ink">What you&apos;ll see here</h2>
+          <p className="text-[12px] text-muted">Your dashboard fills in as soon as you add a property.</p>
+
+          <div className="mt-4 space-y-2">
+            {preview.map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center justify-between gap-3 rounded-xl bg-paper px-3.5 py-3"
+              >
+                <div>
+                  <p className="text-[13px] font-semibold text-ink">{item.label}</p>
+                  <p className="text-[11px] text-muted">{item.hint}</p>
+                </div>
+                <span className="font-display text-[18px] font-bold text-faint">—</span>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-5 text-faint">
+            <ShieldCheck size={13} className="mt-0.5 shrink-0" />
+            Only people in {workspace} can see this data.
+          </p>
+        </article>
+      </section>
+    </div>
+  );
+}
+
+function activityPath(type: string) {
+  if (type === "repair") return "/app/repairs";
+  if (type === "tenant") return "/app/properties";
+  return "/app/payments";
 }
 
 function greeting() {

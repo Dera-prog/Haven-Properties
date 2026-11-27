@@ -13,6 +13,7 @@ type AuthContextValue = {
     password: string;
     workspaceName?: string;
   }) => Promise<SessionUser>;
+  refresh: () => Promise<SessionUser | null>;
   logout: () => void;
 };
 
@@ -78,14 +79,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return result.user;
   }, []);
 
+  const refresh = useCallback(async () => {
+    const token = getToken();
+    if (!token) return null;
+    const profile = await api<SessionUser>("/auth/me");
+    setSession(token, profile);
+    setUser(profile);
+    return profile;
+  }, []);
+
   const logout = useCallback(() => {
     clearSession();
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout }),
-    [user, loading, login, register, logout],
+    () => ({ user, loading, login, register, refresh, logout }),
+    [user, loading, login, register, refresh, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

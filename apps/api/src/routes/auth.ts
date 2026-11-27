@@ -1,8 +1,8 @@
 import type { FastifyInstance } from "fastify";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db/index.js";
-import { userSettings, users, workspaces } from "../db/schema.js";
+import { properties, tenants, userSettings, users, workspaces } from "../db/schema.js";
 import { hashPassword, signToken, verifyPassword, type SessionUser } from "../lib/auth.js";
 import { requireUser } from "../lib/guards.js";
 
@@ -94,5 +94,95 @@ export async function authRoutes(app: FastifyInstance) {
       workspaceName: workspace?.name ?? null,
       settings: settings ?? { whatsapp: true, sms: true, email: true, reminderDays: 3 },
     };
+  });
+
+  app.get("/profile", { preHandler: requireUser }, async (request, reply) => {
+    const [row] = await db.select().from(users).where(eq(users.id, request.user!.id)).limit(1);
+    if (!row) return reply.code(404).send({ error: "not_found", message: "Account not found" });
+    const [workspace] = row.workspaceId
+      ? await db.select().from(workspaces).where(eq(workspaces.id, row.workspaceId)).limit(1)
+      : [];
+    const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, row.id)).limit(1);
+
+    let counts = { properties: 0, tenants: 0, team: 0 };
+    if (row.workspaceId) {
+      const propertyRows = await db
+        .select({ id: properties.id })
+        .from(properties)
+        .where(eq(properties.workspaceId, row.workspaceId));
+      const tenantRows = await db
+        .select({ id: tenants.id })
+        .from(tenants)
+        .where(eq(tenants.workspaceId, row.workspaceId));
+      const teamRows = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.workspaceId, row.workspaceId), inArray(users.role, ["owner", "agent", "caretaker"])));
+      counts = { properties: propertyRows.length, tenants: tenantRows.length, team: teamRows.length };
+    }
+
+    return {
+      user: {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        phone: row.phone,
+        role: row.role,
+        workspaceId: row.workspaceId,
+        createdAt: row.createdAt,
+      },
+      workspace: workspace ? { id: workspace.id, name: workspace.name } : null,
+      settings: settings ?? { whatsapp: true, sms: true, email: true, reminderDays: 3 },
+      counts,
+    };
+  });
+
+  app.patch("/profile", { preHandler: requireUser }, async (request) => {
+    const body = z
+      .object({
+        name: z.string().trim().min(2, "Enter your full name").max(80, "That name is too long"),
+        phone: z.string().trim().min(7, "Enter a valid phone number").max(24, "That phone number is too long"),
+      })
+      .partial()
+      .parse(request.body);
+
+    const patch: { name?: string; phone?: string } = {};
+    if (body.name !== undefined) patch.name = body.name;
+    if (body.phone !== undefined) patch.phone = body.phone;
+    if (Object.keys(patch).length === 0) {
+      throw Object.assign(new Error("Nothing to update"), { statusCode: 400 });
+    }
+
+    const [updated] = await db.update(users).set(patch).where(eq(users.id, request.user!.id)).returning();
+    return {
+      user: {
+        id: updated.id,
+        name: updated.name,
+        email: updated.email,
+        phone: updated.phone,
+        role: updated.role,
+        workspaceId: updated.workspaceId,
+      },
+    };
+  });
+
+  app.post("/profile/password", { preHandler: requireUser }, async (request, reply) => {
+    const body = z
+      .object({
+        currentPassword: z.string().min(1, "Enter your current password"),
+        newPassword: z.string().min(8, "Use at least 8 characters").max(200, "That password is too long"),
+      })
+      .parse(request.body);
+
+    const [row] = await db.select().from(users).where(eq(users.id, request.user!.id)).limit(1);
+    if (!row || !verifyPassword(body.currentPassword, row.passwordHash)) {
+      return reply.code(400).send({ error: "invalid_password", message: "Your current password is incorrect" });
+    }
+    if (verifyPassword(body.newPassword, row.passwordHash)) {
+      return reply.code(400).send({ error: "same_password", message: "Choose a password you have not used before" });
+    }
+
+    await db.update(users).set({ passwordHash: hashPassword(body.newPassword) }).where(eq(users.id, row.id));
+    return { ok: true };
   });
 }

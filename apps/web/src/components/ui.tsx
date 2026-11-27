@@ -3,29 +3,52 @@ import type { ReactNode } from "react";
 import { AlertTriangle, Check, CircleDashed, Clock, X } from "lucide-react";
 import { clsx } from "clsx";
 
-export function Logo({ tone = "light", className }: { tone?: "light" | "dark"; className?: string }) {
+export function HavenMark({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 36 36" className={clsx("shrink-0", className)} aria-hidden="true">
+      <rect width="36" height="36" rx="11" fill="#174F8F" />
+      <g transform="translate(1.75 0.55)">
+        <path
+          d="M6.3 14.5 L10.45 9.2 L14.6 14.5"
+          fill="none"
+          stroke="#B9DCFF"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="miter"
+          strokeMiterlimit="4"
+        />
+        <rect x="8.2" y="16" width="4.5" height="11.8" rx="1.4" fill="#FFFFFF" />
+        <rect x="8.2" y="20" width="12.8" height="4.5" rx="1.4" fill="#FFFFFF" />
+        <rect x="16.5" y="12.6" width="4.5" height="15.2" rx="1.4" fill="#FFFFFF" />
+        <path d="M21 12.6 H23.3 A4.6 4.6 0 0 1 23.3 21.8 H21 Z" fill="#FFFFFF" />
+        <path d="M21 15 H23.3 A2.2 2.2 0 0 1 23.3 19.4 H21 Z" fill="#174F8F" />
+      </g>
+    </svg>
+  );
+}
+
+export function Logo({
+  tone = "light",
+  className,
+  markOnly = false,
+}: {
+  tone?: "light" | "dark";
+  className?: string;
+  markOnly?: boolean;
+}) {
   return (
     <div className={clsx("flex items-center gap-2.5", className)}>
-      <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" aria-hidden="true">
-        <rect width="36" height="36" rx="11" fill={tone === "dark" ? "#174F8F" : "#B9DCFF"} />
-        <rect
-          x="11"
-          y="11"
-          width="14"
-          height="14"
-          rx="2.5"
-          transform="rotate(45 18 18)"
-          fill={tone === "dark" ? "#FFFFFF" : "#174F8F"}
-        />
-      </svg>
-      <span
-        className={clsx(
-          "font-display text-[22px] font-bold tracking-[-0.02em]",
-          tone === "dark" ? "text-white" : "text-navy",
-        )}
-      >
-        Haven
-      </span>
+      <HavenMark className="h-9 w-9" />
+      {markOnly ? null : (
+        <span
+          className={clsx(
+            "font-display text-[22px] font-bold tracking-[-0.02em]",
+            tone === "dark" ? "text-white" : "text-navy",
+          )}
+        >
+          Haven
+        </span>
+      )}
     </div>
   );
 }

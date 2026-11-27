@@ -18,6 +18,21 @@ export type NotificationSettings = {
   reminderDays: number;
 };
 
+export type ProfileData = {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    role: Role;
+    workspaceId: string | null;
+    createdAt: string;
+  };
+  workspace: { id: string; name: string } | null;
+  settings: NotificationSettings;
+  counts: { properties: number; tenants: number; team: number };
+};
+
 export type ChargeStatus = "paid" | "partial" | "due" | "overdue";
 
 export type BoardEntry = {

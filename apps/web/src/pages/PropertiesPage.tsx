@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Building2, MapPin, Plus } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertySummary } from "../lib/types";
 import { naira } from "../lib/format";
-import { Modal, Skeleton, Spinner } from "../components/ui";
+import { HavenMark, Modal, Skeleton, Spinner } from "../components/ui";
 
 const toneStyles: Record<string, string> = {
   forest: "from-[#1D4C3E] via-[#265C4B] to-[#2F7259]",
@@ -15,13 +15,23 @@ const toneStyles: Record<string, string> = {
 };
 
 export function PropertiesPage() {
-  const [addOpen, setAddOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [addOpen, setAddOpen] = useState(() => searchParams.get("new") === "1");
   const { data, isLoading } = useQuery({
     queryKey: ["properties"],
     queryFn: () => api<{ properties: PropertySummary[]; totals: { propertyCount: number; unitCount: number; monthlyIncomeKobo: number; arrearsKobo: number } }>(
       "/properties",
     ),
   });
+
+  function closeAdd() {
+    setAddOpen(false);
+    if (searchParams.has("new")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("new");
+      setSearchParams(next, { replace: true });
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -59,6 +69,17 @@ export function PropertiesPage() {
           {Array.from({ length: 3 }).map((_, index) => (
             <Skeleton key={index} className="h-[320px] w-full" />
           ))}
+        </div>
+      ) : data && data.properties.length === 0 ? (
+        <div className="card flex flex-col items-center px-6 py-12 text-center">
+          <HavenMark className="h-14 w-14" />
+          <h2 className="mt-4 font-display text-[18px] font-semibold text-ink">No properties yet</h2>
+          <p className="mt-1 max-w-sm text-[13px] leading-6 text-muted">
+            Add your first property to track units, tenants and rent in one place.
+          </p>
+          <button type="button" className="btn-primary mt-5" onClick={() => setAddOpen(true)}>
+            <Plus size={16} /> Add your first property
+          </button>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -130,7 +151,7 @@ export function PropertiesPage() {
         </div>
       )}
 
-      <AddPropertyModal open={addOpen} onClose={() => setAddOpen(false)} />
+      <AddPropertyModal open={addOpen} onClose={closeAdd} />
     </div>
   );
 }

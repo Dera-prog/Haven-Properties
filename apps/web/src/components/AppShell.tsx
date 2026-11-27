@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   Settings,
+  UserRound,
   Wrench,
   X,
 } from "lucide-react";
@@ -45,6 +46,7 @@ const navItems = [
   { to: "/app/repairs", label: "Repairs", icon: Wrench },
   { to: "/app/payments", label: "Payments", icon: CreditCard },
   { to: "/app/reports", label: "Reports", icon: BarChart3 },
+  { to: "/app/profile", label: "Profile", icon: UserRound },
 ];
 
 const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
@@ -56,6 +58,7 @@ const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app\/repairs$/, title: "Repairs", subtitle: "Every request has an owner" },
   { match: /^\/app\/reports$/, title: "Reports", subtitle: "Owner statements, ready to share" },
   { match: /^\/app\/settings$/, title: "Settings", subtitle: "Workspace, notifications and team" },
+  { match: /^\/app\/profile$/, title: "Profile", subtitle: "Your account and how you appear" },
 ];
 
 export function AppShell() {
@@ -181,6 +184,12 @@ export function AppShell() {
                   />
                   <div className="absolute bottom-full left-0 z-40 mb-2 w-full rounded-xl border border-white/10 bg-navy-700 p-1.5 shadow-xl">
                     <Link
+                      to="/app/profile"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-white/80 hover:bg-white/10"
+                    >
+                      <UserRound size={15} /> Profile
+                    </Link>
+                    <Link
                       to="/app/settings"
                       className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-white/80 hover:bg-white/10"
                     >
@@ -288,6 +297,13 @@ export function AppShell() {
                       <p className="px-3 py-2 text-[12px] text-muted">
                         Signed in as <span className="font-semibold text-ink">{user?.name}</span>
                       </p>
+                      <Link
+                        to="/app/profile"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-paper"
+                      >
+                        <UserRound size={15} /> Profile
+                      </Link>
                       <Link
                         to="/app/reports"
                         onClick={() => setMenuOpen(false)}
