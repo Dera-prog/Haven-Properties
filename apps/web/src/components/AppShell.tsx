@@ -51,6 +51,7 @@ const navItems = [
 
 const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app$/, title: "Dashboard", subtitle: "Your portfolio at a glance" },
+  { match: /^\/app\/properties\/new$/, title: "Add property", subtitle: "Set up the basics and its first unit" },
   { match: /^\/app\/properties\/[^/]+$/, title: "Property", subtitle: "Units, tenants and rent records" },
   { match: /^\/app\/properties$/, title: "Properties", subtitle: "Units, occupancy and rent" },
   { match: /^\/app\/payments$/, title: "Payments", subtitle: "Every naira in one ledger" },

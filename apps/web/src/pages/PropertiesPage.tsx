@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, ImagePlus, MapPin, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Building2, MapPin, Plus, Trash2 } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertySummary } from "../lib/types";
@@ -14,24 +14,7 @@ const toneStyles: Record<string, string> = {
   amber: "from-[#8A4B12] via-[#A96118] to-[#C07A2B]",
 };
 
-async function compressPhoto(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Image processing is unavailable");
-  context.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.82);
-}
-
 export function PropertiesPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [addOpen, setAddOpen] = useState(() => searchParams.get("new") === "1");
   const [deleteTarget, setDeleteTarget] = useState<PropertySummary | null>(null);
   const { data, isLoading } = useQuery({
     queryKey: ["properties"],
@@ -39,15 +22,6 @@ export function PropertiesPage() {
       "/properties",
     ),
   });
-
-  function closeAdd() {
-    setAddOpen(false);
-    if (searchParams.has("new")) {
-      const next = new URLSearchParams(searchParams);
-      next.delete("new");
-      setSearchParams(next, { replace: true });
-    }
-  }
 
   return (
     <div className="space-y-5">
@@ -59,9 +33,9 @@ export function PropertiesPage() {
           <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Your properties</h1>
           <p className="mt-1 text-[14px] text-muted">Manage units, occupancy, leases and rent schedules.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setAddOpen(true)}>
+        <Link to="/app/properties/new" className="btn-primary">
           <Plus size={16} /> Add property
-        </button>
+        </Link>
       </header>
 
       {data ? (
@@ -93,9 +67,9 @@ export function PropertiesPage() {
           <p className="mt-1 max-w-sm text-[13px] leading-6 text-muted">
             Add your first property to track units, tenants and rent in one place.
           </p>
-          <button type="button" className="btn-primary mt-5" onClick={() => setAddOpen(true)}>
+          <Link to="/app/properties/new" className="btn-primary mt-5">
             <Plus size={16} /> Add your first property
-          </button>
+          </Link>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -197,240 +171,8 @@ export function PropertiesPage() {
         </div>
       )}
 
-      <AddPropertyModal open={addOpen} onClose={closeAdd} />
       <DeletePropertyModal property={deleteTarget} onClose={() => setDeleteTarget(null)} />
     </div>
-  );
-}
-
-function AddPropertyModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const [form, setForm] = useState({
-    name: "",
-    address: "",
-    city: "",
-    state: "",
-    unitLabel: "Flat 1A",
-    rent: "",
-    frequency: "monthly" as "monthly" | "quarterly" | "biannual" | "annual",
-    photo: "",
-  });
-  const [error, setError] = useState<string | null>(null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
-
-  async function pickPhoto(file: File | undefined) {
-    if (!file) return;
-    setPhotoError(null);
-    setPhotoBusy(true);
-    try {
-      const photo = await compressPhoto(file);
-      setForm((current) => ({ ...current, photo }));
-    } catch {
-      setPhotoError("That file could not be read. Choose a JPG or PNG photo.");
-    } finally {
-      setPhotoBusy(false);
-    }
-  }
-
-  const create = useMutation({
-    mutationFn: async () => {
-      const rentValue = Number(form.rent.replace(/[^0-9.]/g, ""));
-      const units =
-        form.rent && rentValue > 0
-          ? [
-              {
-                label: form.unitLabel.trim() || "Unit 1",
-                rentKobo: Math.round(rentValue * 100),
-                frequency: form.frequency,
-                bedrooms: 1,
-              },
-            ]
-          : undefined;
-      return api("/properties", {
-        method: "POST",
-        body: JSON.stringify({
-          name: form.name,
-          address: form.address,
-          city: form.city,
-          state: form.state,
-          photo: form.photo || undefined,
-          units,
-        }),
-      });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries();
-      onClose();
-      setForm({
-        name: "",
-        address: "",
-        city: "",
-        state: "",
-        unitLabel: "Flat 1A",
-        rent: "",
-        frequency: "monthly",
-        photo: "",
-      });
-    },
-    onError: (err: Error) => setError(err.message),
-  });
-
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Add a property"
-      subtitle="Start with the basics. You can add more units anytime."
-      footer={
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn-ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={create.isPending || !form.name || !form.address || !form.city || !form.state}
-            onClick={() => {
-              setError(null);
-              create.mutate();
-            }}
-          >
-            {create.isPending ? <Spinner /> : null} Save property
-          </button>
-        </div>
-      }
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <label className="label" htmlFor="property-name">
-            Property name
-          </label>
-          <input
-            id="property-name"
-            className="field"
-            value={form.name}
-            onChange={(event) => setForm({ ...form, name: event.target.value })}
-            placeholder="e.g. Sunrise Court"
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <label className="label" htmlFor="property-photo">
-            Front of the property photo (optional)
-          </label>
-          {form.photo ? (
-            <div className="relative overflow-hidden rounded-xl border border-line">
-              <img src={form.photo} alt="Front of the property" className="h-40 w-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setForm((current) => ({ ...current, photo: "" }))}
-                className="absolute right-2 top-2 rounded-lg bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur"
-              >
-                Remove photo
-              </button>
-              <label
-                htmlFor="property-photo"
-                className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink"
-              >
-                Replace photo
-              </label>
-            </div>
-          ) : (
-            <label
-              htmlFor="property-photo"
-              className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-paper text-center transition hover:border-brand/40 hover:bg-brand/[0.03]"
-            >
-              <ImagePlus size={20} className="text-brand" />
-              <span className="text-[12px] font-semibold text-ink">
-                {photoBusy ? "Preparing photo…" : "Upload a photo"}
-              </span>
-              <span className="text-[11px] text-muted">A clear picture of the front of the building</span>
-            </label>
-          )}
-          <input
-            id="property-photo"
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              void pickPhoto(file);
-            }}
-          />
-          {photoError ? <p className="mt-1.5 text-[12px] text-danger">{photoError}</p> : null}
-        </div>
-        <div className="sm:col-span-2">
-          <label className="label" htmlFor="property-address">
-            Street address
-          </label>
-          <input
-            id="property-address"
-            className="field"
-            value={form.address}
-            onChange={(event) => setForm({ ...form, address: event.target.value })}
-            placeholder="12 Bodija Road"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="property-city">
-            City
-          </label>
-          <input
-            id="property-city"
-            className="field"
-            value={form.city}
-            onChange={(event) => setForm({ ...form, city: event.target.value })}
-            placeholder="Ibadan"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="property-state">
-            State
-          </label>
-          <input
-            id="property-state"
-            className="field"
-            value={form.state}
-            onChange={(event) => setForm({ ...form, state: event.target.value })}
-            placeholder="Oyo"
-          />
-        </div>
-        <div className="sm:col-span-2 mt-1 rounded-xl bg-paper p-4">
-          <p className="text-[12px] font-semibold text-ink">First unit (optional)</p>
-          <p className="mb-3 text-[12px] text-muted">Add a unit now, or set it up from the property page.</p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <input
-              className="field"
-              value={form.unitLabel}
-              onChange={(event) => setForm({ ...form, unitLabel: event.target.value })}
-              placeholder="Flat 1A"
-              aria-label="Unit label"
-            />
-            <input
-              className="field"
-              inputMode="numeric"
-              value={form.rent}
-              onChange={(event) => setForm({ ...form, rent: event.target.value })}
-              placeholder="Rent (₦)"
-              aria-label="Monthly rent"
-            />
-            <select
-              className="field"
-              value={form.frequency}
-              onChange={(event) => setForm({ ...form, frequency: event.target.value as typeof form.frequency })}
-              aria-label="Payment frequency"
-            >
-              <option value="monthly">Monthly</option>
-              <option value="quarterly">Quarterly</option>
-              <option value="biannual">Every 6 months</option>
-              <option value="annual">Annual</option>
-            </select>
-          </div>
-        </div>
-        {error ? <p className="sm:col-span-2 rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
-      </div>
-    </Modal>
   );
 }
 

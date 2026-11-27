@@ -367,7 +367,7 @@ function EmptyDashboard({
       icon: Building2,
       title: "Add your first property",
       body: "Property name, address and the first unit — takes under a minute.",
-      to: "/app/properties?new=1",
+      to: "/app/properties/new",
     },
     {
       icon: Users,
@@ -405,7 +405,7 @@ function EmptyDashboard({
               Add your first property and Haven builds rent schedules, receipts and owner statements around it.
             </p>
             <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <Link to="/app/properties?new=1" className="btn-primary bg-white text-navy hover:bg-white/90">
+              <Link to="/app/properties/new" className="btn-primary bg-white text-navy hover:bg-white/90">
                 <Plus size={16} /> Add your first property
               </Link>
               <Link

@@ -104,7 +104,7 @@ export function RecordPaymentModal({
           <p className="mt-1 max-w-sm text-[13px] leading-6 text-muted">
             Add a property and a tenant first. Payments and receipts appear here as soon as a lease is active.
           </p>
-          <Link to="/app/properties?new=1" onClick={onClose} className="btn-primary mt-4">
+          <Link to="/app/properties/new" onClick={onClose} className="btn-primary mt-4">
             <Plus size={16} /> Add a property
           </Link>
         </div>

@@ -4,6 +4,7 @@ import { AppShell } from "./components/AppShell";
 import { Logo, Spinner } from "./components/ui";
 import { landingFor, useAuth } from "./lib/session";
 import type { Role } from "./lib/types";
+import { AddPropertyPage } from "./pages/AddPropertyPage";
 import { CaretakerPage } from "./pages/CaretakerPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -67,6 +68,7 @@ export function App() {
       >
         <Route index element={<DashboardPage />} />
         <Route path="properties" element={<PropertiesPage />} />
+        <Route path="properties/new" element={<AddPropertyPage />} />
         <Route path="properties/:id" element={<PropertyDetailPage />} />
         <Route path="repairs" element={<RepairsPage />} />
         <Route path="repairs/:id" element={<RepairDetailPage />} />
