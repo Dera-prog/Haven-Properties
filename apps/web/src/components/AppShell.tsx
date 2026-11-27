@@ -7,6 +7,7 @@ import {
   Building2,
   CreditCard,
   Home,
+  IdCard,
   LifeBuoy,
   LogOut,
   Plus,
@@ -46,6 +47,7 @@ const navItems = [
   { to: "/app/repairs", label: "Repairs", icon: Wrench },
   { to: "/app/payments", label: "Payments", icon: CreditCard },
   { to: "/app/reports", label: "Reports", icon: BarChart3 },
+  { to: "/app/account", label: "Account", icon: IdCard },
   { to: "/app/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -59,6 +61,7 @@ const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app\/repairs\/[^/]+$/, title: "Repair request", subtitle: "Thread, status and next step" },
   { match: /^\/app\/repairs$/, title: "Repairs", subtitle: "Every request has an owner" },
   { match: /^\/app\/reports$/, title: "Reports", subtitle: "Owner statements, ready to share" },
+  { match: /^\/app\/account$/, title: "Account", subtitle: "Your identity, portfolio and history" },
   { match: /^\/app\/settings$/, title: "Settings", subtitle: "Workspace, notifications and team" },
   { match: /^\/app\/profile$/, title: "Profile", subtitle: "Your account and how you appear" },
 ];
@@ -186,6 +189,12 @@ export function AppShell() {
                   />
                   <div className="absolute bottom-full left-0 z-40 mb-2 w-full rounded-xl border border-white/10 bg-navy-700 p-1.5 shadow-xl">
                     <Link
+                      to="/app/account"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-white/80 hover:bg-white/10"
+                    >
+                      <IdCard size={15} /> Account
+                    </Link>
+                    <Link
                       to="/app/profile"
                       className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-white/80 hover:bg-white/10"
                     >
@@ -299,6 +308,13 @@ export function AppShell() {
                       <p className="px-3 py-2 text-[12px] text-muted">
                         Signed in as <span className="font-semibold text-ink">{user?.name}</span>
                       </p>
+                      <Link
+                        to="/app/account"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-paper"
+                      >
+                        <IdCard size={15} /> Account
+                      </Link>
                       <Link
                         to="/app/profile"
                         onClick={() => setMenuOpen(false)}

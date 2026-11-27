@@ -4,6 +4,7 @@ import { AppShell } from "./components/AppShell";
 import { Logo, Spinner } from "./components/ui";
 import { landingFor, useAuth } from "./lib/session";
 import type { Role } from "./lib/types";
+import { AccountPage } from "./pages/AccountPage";
 import { AddPropertyPage } from "./pages/AddPropertyPage";
 import { CaretakerPage } from "./pages/CaretakerPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -77,6 +78,7 @@ export function App() {
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="account" element={<AccountPage />} />
         <Route path="profile" element={<ProfilePage />} />
       </Route>
 
