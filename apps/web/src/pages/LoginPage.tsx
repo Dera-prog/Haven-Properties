@@ -5,13 +5,6 @@ import { clsx } from "clsx";
 import { useAuth, landingFor } from "../lib/session";
 import { Logo, Spinner } from "../components/ui";
 
-const demoAccounts = [
-  { name: "Ngozi", role: "Landlord", email: "ngozi@haven.ng" },
-  { name: "Tunde", role: "Agent", email: "tunde@haven.ng" },
-  { name: "Amaka", role: "Tenant", email: "amaka@haven.ng" },
-  { name: "Musa", role: "Caretaker", email: "musa@haven.ng" },
-];
-
 export function LoginPage() {
   const navigate = useNavigate();
   const { login, register } = useAuth();
@@ -230,33 +223,6 @@ export function LoginPage() {
               {!busy ? <ArrowRight size={16} /> : null}
             </button>
           </form>
-
-          <div className="my-6 flex items-center gap-3">
-            <span className="h-px flex-1 bg-line" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Try a demo</span>
-            <span className="h-px flex-1 bg-line" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            {demoAccounts.map((account) => (
-              <button
-                key={account.email}
-                type="button"
-                disabled={busy}
-                onClick={() => signIn(account.email, "haven2026")}
-                className="group flex items-center justify-between rounded-xl border border-line bg-white px-3.5 py-3 text-left transition hover:border-brand/30 hover:bg-[#FBFCFA] disabled:opacity-60"
-              >
-                <span>
-                  <span className="block text-[13px] font-semibold text-ink">{account.name}</span>
-                  <span className="block text-[11px] text-muted">{account.role}</span>
-                </span>
-                <ArrowRight size={15} className="text-faint transition group-hover:text-brand" />
-              </button>
-            ))}
-          </div>
-          <p className="mt-3 text-center text-[11px] text-faint">
-            Demo accounts use the password <span className="font-semibold text-muted">haven2026</span>
-          </p>
         </div>
       </main>
     </div>
