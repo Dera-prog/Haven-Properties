@@ -21,7 +21,7 @@ import { api } from "../lib/api";
 import { phoneDigits } from "../lib/format";
 import type { ProfileData, SessionUser } from "../lib/types";
 import { useAuth } from "../lib/session";
-import { Skeleton, Spinner } from "../components/ui";
+import { PasswordInput, Skeleton, Spinner } from "../components/ui";
 
 const roleTone: Record<string, string> = {
   owner: "bg-[#EAF2FB] text-[#1F5FA8]",
@@ -298,10 +298,8 @@ export function ProfilePage() {
                   <label className="label" htmlFor="profile-current-password">
                     Current password
                   </label>
-                  <input
+                  <PasswordInput
                     id="profile-current-password"
-                    type="password"
-                    className="field"
                     value={passwords.current}
                     onChange={(event) => {
                       setPasswords({ ...passwords, current: event.target.value });
@@ -315,10 +313,8 @@ export function ProfilePage() {
                   <label className="label" htmlFor="profile-new-password">
                     New password
                   </label>
-                  <input
+                  <PasswordInput
                     id="profile-new-password"
-                    type="password"
-                    className="field"
                     value={passwords.next}
                     onChange={(event) => {
                       setPasswords({ ...passwords, next: event.target.value });
@@ -332,10 +328,9 @@ export function ProfilePage() {
                   <label className="label" htmlFor="profile-confirm-password">
                     Confirm new password
                   </label>
-                  <input
+                  <PasswordInput
                     id="profile-confirm-password"
-                    type="password"
-                    className={clsx("field", mismatch && "border-danger/60 focus:border-danger")}
+                    className={mismatch ? "border-danger/60 focus:border-danger" : undefined}
                     value={passwords.confirm}
                     onChange={(event) => {
                       setPasswords({ ...passwords, confirm: event.target.value });

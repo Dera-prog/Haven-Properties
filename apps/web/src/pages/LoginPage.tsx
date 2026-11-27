@@ -4,7 +4,7 @@ import { ArrowRight, Building2, CheckCircle2, ReceiptText, Sparkles, Wrench } fr
 import { clsx } from "clsx";
 import { useAuth, landingFor } from "../lib/session";
 import { phoneDigits } from "../lib/format";
-import { Logo, Spinner } from "../components/ui";
+import { Logo, PasswordInput, Spinner } from "../components/ui";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -207,10 +207,8 @@ export function LoginPage() {
               <label className="label" htmlFor="login-password">
                 Password
               </label>
-              <input
+              <PasswordInput
                 id="login-password"
-                type="password"
-                className="field"
                 value={form.password}
                 onChange={(event) => setForm({ ...form, password: event.target.value })}
                 placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}

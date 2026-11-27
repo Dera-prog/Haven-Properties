@@ -1,6 +1,6 @@
-import { useEffect } from "react";
-import type { ReactNode } from "react";
-import { AlertTriangle, Check, CircleDashed, Clock, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
+import { AlertTriangle, Check, CircleDashed, Clock, Eye, EyeOff, X } from "lucide-react";
 import { clsx } from "clsx";
 
 export function HavenMark({ className }: { className: string }) {
@@ -24,6 +24,24 @@ export function HavenMark({ className }: { className: string }) {
         <path d="M21 15 H23.3 A2.2 2.2 0 0 1 23.3 19.4 H21 Z" fill="#174F8F" />
       </g>
     </svg>
+  );
+}
+
+export function PasswordInput({ className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input {...props} type={visible ? "text" : "password"} className={clsx("field pr-11", className)} />
+      <button
+        type="button"
+        onClick={() => setVisible((value) => !value)}
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible}
+        className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted transition hover:bg-paper hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
+      >
+        {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+      </button>
+    </div>
   );
 }
 
