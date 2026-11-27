@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
+import { MarketingLayout } from "./components/MarketingLayout";
 import { Logo, Spinner } from "./components/ui";
 import { landingFor, useAuth } from "./lib/session";
 import type { Role } from "./lib/types";
@@ -10,6 +11,11 @@ import { CaretakerPage } from "./pages/CaretakerPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { LoginPage } from "./pages/LoginPage";
+import { MarketingAboutPage } from "./pages/MarketingAboutPage";
+import { MarketingContactPage } from "./pages/MarketingContactPage";
+import { MarketingFeaturesPage } from "./pages/MarketingFeaturesPage";
+import { MarketingHomePage } from "./pages/MarketingHomePage";
+import { MarketingPricingPage } from "./pages/MarketingPricingPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { PropertiesPage } from "./pages/PropertiesPage";
@@ -60,6 +66,14 @@ export function App() {
 
   return (
     <Routes>
+      <Route element={<MarketingLayout />}>
+        <Route path="/" element={<MarketingHomePage />} />
+        <Route path="/features" element={<MarketingFeaturesPage />} />
+        <Route path="/pricing" element={<MarketingPricingPage />} />
+        <Route path="/about" element={<MarketingAboutPage />} />
+        <Route path="/contact" element={<MarketingContactPage />} />
+      </Route>
+
       <Route path="/login" element={<LoginRoute />} />
 
       <Route
@@ -106,7 +120,7 @@ export function App() {
 
       <Route path="/r/:reference" element={<PublicReceiptPage />} />
 
-      <Route path="*" element={<Navigate to={user ? landingFor(user.role) : "/login"} replace />} />
+      <Route path="*" element={<Navigate to={user ? landingFor(user.role) : "/"} replace />} />
     </Routes>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Building2, CheckCircle2, ReceiptText, Sparkles, Wrench } from "lucide-react";
 import { clsx } from "clsx";
 import { useAuth, landingFor } from "../lib/session";
@@ -8,8 +8,11 @@ import { Logo, PasswordInput, Spinner } from "../components/ui";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login, register } = useAuth();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">(
+    searchParams.get("mode") === "signup" ? "signup" : "signin",
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -104,6 +107,12 @@ export function LoginPage() {
 
       <main className="flex items-center justify-center px-5 py-10 sm:px-10">
         <div className="w-full max-w-[420px]">
+          <Link
+            to="/"
+            className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition hover:text-ink"
+          >
+            ← Back to Haven
+          </Link>
           <div className="mb-8 flex justify-center lg:hidden">
             <Logo />
           </div>
