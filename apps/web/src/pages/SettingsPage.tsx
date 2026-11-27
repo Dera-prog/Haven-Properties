@@ -188,8 +188,10 @@ export function SettingsPage() {
               },
               {
                 label: "WhatsApp Business API",
-                desc: "Reminders open a pre-filled WhatsApp chat until templates are approved.",
-                ok: false,
+                desc: data?.integrations.whatsapp
+                  ? "Reminders are sent from Haven's WhatsApp number with delivery tracking."
+                  : "Not connected. Reminders open a pre-filled WhatsApp chat on your phone.",
+                ok: Boolean(data?.integrations.whatsapp),
               },
               {
                 label: "SMS provider",

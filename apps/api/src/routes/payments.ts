@@ -213,41 +213,6 @@ export async function paymentRoutes(app: FastifyInstance) {
     },
   );
 
-  app.post("/reminders", managers, async (request, reply) => {
-    const workspaceId = workspaceOf(request);
-    const body = z.object({ leaseId: z.string().uuid() }).parse(request.body);
-    const [lease] = await db
-      .select({
-        tenantName: tenants.name,
-        tenantPhone: tenants.phone,
-        unitLabel: units.label,
-        propertyName: properties.name,
-      })
-      .from(leases)
-      .innerJoin(units, eq(leases.unitId, units.id))
-      .innerJoin(properties, eq(units.propertyId, properties.id))
-      .innerJoin(tenants, eq(leases.tenantId, tenants.id))
-      .where(and(eq(leases.id, body.leaseId), eq(properties.workspaceId, workspaceId)))
-      .limit(1);
-    if (!lease) return reply.code(404).send({ error: "not_found", message: "Lease not found" });
-
-    await db.insert(activity).values({
-      workspaceId,
-      type: "reminder",
-      title: "Reminder prepared",
-      subtitle: `${lease.tenantName} · ${lease.unitLabel}, ${lease.propertyName}`,
-    });
-
-    return {
-      ok: true,
-      tenantPhone: lease.tenantPhone,
-      channels: {
-        whatsapp: Boolean(process.env.WHATSAPP_TOKEN),
-        sms: Boolean(process.env.TERMII_API_KEY),
-      },
-    };
-  });
-
   app.post(
     "/checkout",
     { preHandler: [requireUser, requireRole("tenant")] },

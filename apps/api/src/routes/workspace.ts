@@ -5,6 +5,7 @@ import { db } from "../db/index.js";
 import { announcements, tenants, userSettings, users, workspaces } from "../db/schema.js";
 import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
 import { initials } from "../lib/money.js";
+import { whatsappConfigured } from "../lib/whatsapp.js";
 
 export async function workspaceRoutes(app: FastifyInstance) {
   app.get("/team", { preHandler: [requireUser, requireRole("owner", "agent")] }, async (request) => {
@@ -45,7 +46,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
       settings: settings ?? { whatsapp: true, sms: true, email: true, reminderDays: 3 },
       integrations: {
         paystack: Boolean(process.env.PAYSTACK_SECRET_KEY),
-        whatsapp: false,
+        whatsapp: whatsappConfigured(),
         sms: false,
       },
     };

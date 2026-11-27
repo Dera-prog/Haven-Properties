@@ -13,6 +13,7 @@ apps/api/dist
 
 .vercel
 .env*
+!.env.example
 
 shots/
 .env.local

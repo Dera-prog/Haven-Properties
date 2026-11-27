@@ -191,3 +191,28 @@ export const announcements = pgTable("announcements", {
   authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const reminders = pgTable(
+  "reminders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    leaseId: uuid("lease_id")
+      .notNull()
+      .references(() => leases.id, { onDelete: "cascade" }),
+    tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "set null" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    channel: text("channel").notNull().default("whatsapp"),
+    mode: text("mode").notNull().default("manual"), // auto | manual
+    status: text("status").notNull().default("queued"), // queued | sent | delivered | read | failed | manual
+    toPhone: text("to_phone").notNull(),
+    body: text("body").notNull(),
+    providerMessageId: text("provider_message_id"),
+    error: text("error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("reminders_workspace_idx").on(t.workspaceId), index("reminders_lease_idx").on(t.leaseId)],
+);

@@ -9,6 +9,8 @@ import { repairRoutes } from "./routes/repairs.js";
 import { reportRoutes } from "./routes/reports.js";
 import { workspaceRoutes } from "./routes/workspace.js";
 import { portalRoutes } from "./routes/portal.js";
+import { reminderRoutes } from "./routes/reminders.js";
+import { whatsappRoutes } from "./routes/whatsapp.js";
 
 export async function buildApp() {
   const app = Fastify({ logger: false, bodyLimit: 6 * 1024 * 1024 });
@@ -27,6 +29,20 @@ export async function buildApp() {
       }
     },
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+  });
+
+  // Keep the raw bytes so the WhatsApp webhook can check Meta's HMAC signature.
+  app.addContentTypeParser("application/json", { parseAs: "buffer" }, (request, body, done) => {
+    const buffer = typeof body === "string" ? Buffer.from(body) : body;
+    request.rawBody = buffer;
+    if (buffer.length === 0) return done(null, undefined);
+    try {
+      done(null, JSON.parse(buffer.toString("utf8")));
+    } catch {
+      const error = new Error("Invalid JSON body") as Error & { statusCode?: number };
+      error.statusCode = 400;
+      done(error, undefined);
+    }
   });
 
   app.setErrorHandler((error, _request, reply) => {
@@ -54,6 +70,8 @@ export async function buildApp() {
   await app.register(reportRoutes, { prefix: "/api" });
   await app.register(workspaceRoutes, { prefix: "/api" });
   await app.register(portalRoutes, { prefix: "/api" });
+  await app.register(reminderRoutes, { prefix: "/api" });
+  await app.register(whatsappRoutes, { prefix: "/api" });
 
   return app;
 }

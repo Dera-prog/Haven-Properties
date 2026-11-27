@@ -59,6 +59,25 @@ export type BoardEntry = {
   dueInDays: number;
 };
 
+export type ReminderResult = {
+  reminderId: string;
+  mode: "auto" | "manual";
+  status: "queued" | "sent" | "delivered" | "read" | "failed" | "manual";
+  body: string;
+  waLink: string;
+  tenantPhone: string;
+  providerMessageId?: string | null;
+  error?: string;
+};
+
+export type ReminderStatus = {
+  id: string;
+  mode: string;
+  status: string;
+  sentAt: string | null;
+  error: string | null;
+};
+
 export type DashboardData = {
   monthLabel: string;
   month: string;
