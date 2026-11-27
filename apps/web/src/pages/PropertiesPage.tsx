@@ -51,12 +51,17 @@ export function PropertiesPage() {
 
   return (
     <div className="space-y-5">
-      <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-          {data ? `${data.totals.propertyCount} properties · ${data.totals.unitCount} units` : "Portfolio"}
-        </p>
-        <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Your properties</h1>
-        <p className="mt-1 text-[14px] text-muted">Manage units, occupancy, leases and rent schedules.</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+            {data ? `${data.totals.propertyCount} properties · ${data.totals.unitCount} units` : "Portfolio"}
+          </p>
+          <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Your properties</h1>
+          <p className="mt-1 text-[14px] text-muted">Manage units, occupancy, leases and rent schedules.</p>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => setAddOpen(true)}>
+          <Plus size={16} /> Add property
+        </button>
       </header>
 
       {data ? (
