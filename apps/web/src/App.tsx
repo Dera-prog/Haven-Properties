@@ -14,6 +14,7 @@ import { PropertiesPage } from "./pages/PropertiesPage";
 import { PropertyDetailPage } from "./pages/PropertyDetailPage";
 import { PublicReceiptPage } from "./pages/PublicReceiptPage";
 import { RepairDetailPage } from "./pages/RepairDetailPage";
+import { RepairComposePage } from "./pages/RepairComposePage";
 import { RepairsPage } from "./pages/RepairsPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -71,6 +72,7 @@ export function App() {
         <Route path="properties/new" element={<AddPropertyPage />} />
         <Route path="properties/:id" element={<PropertyDetailPage />} />
         <Route path="repairs" element={<RepairsPage />} />
+        <Route path="repairs/new" element={<RepairComposePage />} />
         <Route path="repairs/:id" element={<RepairDetailPage />} />
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="reports" element={<ReportsPage />} />

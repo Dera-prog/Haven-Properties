@@ -55,6 +55,7 @@ const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app\/properties\/[^/]+$/, title: "Property", subtitle: "Units, tenants and rent records" },
   { match: /^\/app\/properties$/, title: "Properties", subtitle: "Units, occupancy and rent" },
   { match: /^\/app\/payments$/, title: "Payments", subtitle: "Every naira in one ledger" },
+  { match: /^\/app\/repairs\/new$/, title: "Log a repair", subtitle: "Report what needs fixing" },
   { match: /^\/app\/repairs\/[^/]+$/, title: "Repair request", subtitle: "Thread, status and next step" },
   { match: /^\/app\/repairs$/, title: "Repairs", subtitle: "Every request has an owner" },
   { match: /^\/app\/reports$/, title: "Reports", subtitle: "Owner statements, ready to share" },

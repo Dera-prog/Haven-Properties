@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ChevronRight, ImageIcon, Plus, Wrench } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { RepairsData } from "../lib/types";
 import { timeAgo } from "../lib/format";
-import { Avatar, EmptyState, Modal, Skeleton, Spinner, StatusBadge, UrgencyBadge } from "../components/ui";
+import { Avatar, EmptyState, Skeleton, StatusBadge, UrgencyBadge } from "../components/ui";
 
 const filters = [
   { key: "all", label: "All" },
@@ -18,9 +18,7 @@ const filters = [
 type FilterKey = (typeof filters)[number]["key"];
 
 export function RepairsPage() {
-  const queryClient = useQueryClient();
   const [filter, setFilter] = useState<FilterKey>("all");
-  const [composeOpen, setComposeOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["repairs"],
@@ -43,9 +41,9 @@ export function RepairsPage() {
           <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Repairs</h1>
           <p className="mt-1 text-[14px] text-muted">Every request has an owner, a status and a thread.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setComposeOpen(true)}>
+        <Link to="/app/repairs/new" className="btn-primary">
           <Plus size={16} /> New request
-        </button>
+        </Link>
       </header>
 
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -93,9 +91,9 @@ export function RepairsPage() {
           title="Nothing here"
           description="When a tenant reports a problem it lands in this queue with a status you can track."
           action={
-            <button type="button" className="btn-primary" onClick={() => setComposeOpen(true)}>
+            <Link to="/app/repairs/new" className="btn-primary">
               <Plus size={15} /> Log a request
-            </button>
+            </Link>
           }
         />
       ) : (
@@ -152,160 +150,6 @@ export function RepairsPage() {
           ))}
         </div>
       )}
-
-      <ComposeModal open={composeOpen} onClose={() => setComposeOpen(false)} onSaved={() => queryClient.invalidateQueries()} />
     </div>
-  );
-}
-
-function ComposeModal({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
-  const [form, setForm] = useState({
-    unitId: "",
-    title: "",
-    category: "plumbing" as "plumbing" | "electrical" | "security" | "other",
-    description: "",
-    urgency: "normal" as "normal" | "urgent",
-  });
-  const [error, setError] = useState<string | null>(null);
-
-  const { data: directory } = useQuery({
-    queryKey: ["directory"],
-    queryFn: () => api<{ units: { id: string; label: string; propertyName: string }[] }>("/me/directory"),
-    enabled: open,
-  });
-
-  const create = useMutation({
-    mutationFn: async () =>
-      api("/repairs", {
-        method: "POST",
-        body: JSON.stringify({
-          unitId: form.unitId || undefined,
-          title: form.title,
-          category: form.category,
-          description: form.description,
-          urgency: form.urgency,
-        }),
-      }),
-    onSuccess: () => {
-      onSaved();
-      onClose();
-      setForm({ unitId: "", title: "", category: "plumbing", description: "", urgency: "normal" });
-    },
-    onError: (err: Error) => setError(err.message),
-  });
-
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Log a repair request"
-      subtitle="Give it a clear title so the right person can act on it."
-      footer={
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn-ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={create.isPending || form.title.trim().length < 3}
-            onClick={() => {
-              setError(null);
-              create.mutate();
-            }}
-          >
-            {create.isPending ? <Spinner /> : null} Create request
-          </button>
-        </div>
-      }
-    >
-      <div className="space-y-4">
-        <div>
-          <label className="label" htmlFor="repair-unit">
-            Unit
-          </label>
-          <select
-            id="repair-unit"
-            className="field"
-            value={form.unitId}
-            onChange={(event) => setForm({ ...form, unitId: event.target.value })}
-          >
-            <option value="">Common area / not unit-specific</option>
-            {(directory?.units ?? []).map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {unit.propertyName} · {unit.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="repair-title">
-            What is wrong?
-          </label>
-          <input
-            id="repair-title"
-            className="field"
-            value={form.title}
-            onChange={(event) => setForm({ ...form, title: event.target.value })}
-            placeholder="Leaking kitchen tap"
-          />
-        </div>
-        <div>
-          <p className="label">Category</p>
-          <div className="flex flex-wrap gap-2">
-            {(["plumbing", "electrical", "security", "other"] as const).map((category) => (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setForm({ ...form, category })}
-                className={clsx(
-                  "rounded-full border px-3.5 py-2 text-[13px] font-semibold capitalize transition",
-                  form.category === category
-                    ? "border-brand bg-brand/5 text-brand"
-                    : "border-line text-muted hover:text-ink",
-                )}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label className="label" htmlFor="repair-description">
-            Details
-          </label>
-          <textarea
-            id="repair-description"
-            className="field h-24 resize-none py-3"
-            value={form.description}
-            onChange={(event) => setForm({ ...form, description: event.target.value })}
-            placeholder="Describe the problem, when it started and anything you have tried."
-          />
-        </div>
-        <div>
-          <p className="label">Urgency</p>
-          <div className="flex gap-2">
-            {(["normal", "urgent"] as const).map((urgency) => (
-              <button
-                key={urgency}
-                type="button"
-                onClick={() => setForm({ ...form, urgency })}
-                className={clsx(
-                  "flex-1 rounded-xl border px-3 py-2.5 text-[13px] font-semibold capitalize transition",
-                  form.urgency === urgency
-                    ? urgency === "urgent"
-                      ? "border-danger bg-danger-soft text-danger"
-                      : "border-brand bg-brand/5 text-brand"
-                    : "border-line text-muted hover:text-ink",
-                )}
-              >
-                {urgency}
-              </button>
-            ))}
-          </div>
-        </div>
-        {error ? <p className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
-      </div>
-    </Modal>
   );
 }
