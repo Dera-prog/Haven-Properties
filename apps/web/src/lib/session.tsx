@@ -13,6 +13,12 @@ type AuthContextValue = {
     password: string;
     workspaceName?: string;
   }) => Promise<SessionUser>;
+  registerTenant: (input: {
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+  }) => Promise<SessionUser>;
   refresh: () => Promise<SessionUser | null>;
   logout: () => void;
 };
@@ -79,6 +85,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return result.user;
   }, []);
 
+  const registerTenant = useCallback<AuthContextValue["registerTenant"]>(async (input) => {
+    const result = await api<{ token: string; user: SessionUser }>("/auth/tenant/register", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    setSession(result.token, result.user);
+    setUser(result.user);
+    return result.user;
+  }, []);
+
   const refresh = useCallback(async () => {
     const token = getToken();
     if (!token) return null;
@@ -94,8 +110,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, refresh, logout }),
-    [user, loading, login, register, refresh, logout],
+    () => ({ user, loading, login, register, registerTenant, refresh, logout }),
+    [user, loading, login, register, registerTenant, refresh, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

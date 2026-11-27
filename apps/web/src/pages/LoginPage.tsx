@@ -235,6 +235,13 @@ export function LoginPage() {
               {!busy ? <ArrowRight size={16} /> : null}
             </button>
           </form>
+
+          <p className="mt-6 text-center text-[12px] text-muted">
+            Tenant paying rent?{" "}
+            <Link to="/tenant/login" className="font-semibold text-brand hover:underline">
+              Open your tenant portal
+            </Link>
+          </p>
         </div>
       </main>
     </div>

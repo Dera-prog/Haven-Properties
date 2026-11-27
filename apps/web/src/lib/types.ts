@@ -323,9 +323,17 @@ export type TenantLease = {
     installments: number;
     virtualAccountNumber: string;
     virtualBank: string;
+  } | null;
+  unit: { id: string; label: string; rentKobo: number } | null;
+  property: { id: string; name: string; address: string; city: string; state: string } | null;
+  manager: { name: string; phone: string | null; email: string | null; workspaceName: string | null } | null;
+  tenancy: {
+    since: string;
+    monthsActive: number;
+    leaseCount: number;
+    progressPct: number | null;
+    daysLeft: number | null;
   };
-  unit: { id: string; label: string; rentKobo: number };
-  property: { id: string; name: string; address: string; city: string; state: string };
   currentCharge:
     | {
         id: string;
@@ -346,7 +354,33 @@ export type TenantLease = {
     status: string;
     label: string;
   }[];
-  receipts: { id: string; amountKobo: number; method: string; paidAt: string; reference: string }[];
+  receipts: {
+    id: string;
+    amountKobo: number;
+    method: string;
+    paidAt: string;
+    reference: string;
+    propertyName: string | null;
+    unitLabel: string | null;
+    chargeLabel: string | null;
+  }[];
   repairs: { id: string; title: string; status: string; urgency: string; createdAt: string }[];
   pendingPayment: { reference: string; amountKobo: number; createdAt: string } | null;
+  history: {
+    since: string;
+    monthsActive: number;
+    lifetimePaidKobo: number;
+    paymentCount: number;
+    chargedKobo: number;
+    settledPct: number;
+    onTimePct: number | null;
+    biggestPayment: { amountKobo: number; paidAt: string; reference: string } | null;
+    monthly: {
+      month: string;
+      label: string;
+      collectedKobo: number;
+      chargedKobo: number;
+      paymentCount: number;
+    }[];
+  };
 };

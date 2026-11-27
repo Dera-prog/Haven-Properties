@@ -19,6 +19,13 @@ const registerSchema = z.object({
   workspaceName: z.string().min(2).optional(),
 });
 
+const tenantRegisterSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name"),
+  email: z.string().email("Enter a valid email"),
+  phone: z.string().trim().regex(/^\d{11}$/, "Enter an 11-digit phone number"),
+  password: z.string().min(11, "Use at least 11 characters"),
+});
+
 export async function authRoutes(app: FastifyInstance) {
   app.post("/auth/login", async (request, reply) => {
     const body = loginSchema.parse(request.body);
@@ -80,6 +87,42 @@ export async function authRoutes(app: FastifyInstance) {
     return reply.code(201).send({
       token: signToken(session),
       user: { ...session, phone: user.phone, workspaceName: workspace.name },
+    });
+  });
+
+  app.post("/auth/tenant/register", async (request, reply) => {
+    const body = tenantRegisterSchema.parse(request.body);
+    const email = body.email.trim().toLowerCase();
+    const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+    if (existing) {
+      return reply.code(409).send({
+        error: "email_taken",
+        message: "An account with this email already exists. Sign in instead — your landlord can share the password.",
+      });
+    }
+    const [user] = await db
+      .insert(users)
+      .values({
+        workspaceId: null,
+        name: body.name,
+        email,
+        phone: body.phone.trim(),
+        passwordHash: hashPassword(body.password),
+        role: "tenant",
+      })
+      .returning();
+    await db.insert(userSettings).values({ userId: user.id });
+
+    const session: SessionUser = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: "tenant",
+      workspaceId: null,
+    };
+    return reply.code(201).send({
+      token: signToken(session),
+      user: { ...session, phone: user.phone, workspaceName: null },
     });
   });
 

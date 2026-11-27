@@ -329,18 +329,29 @@ export async function propertyRoutes(app: FastifyInstance) {
       let tenantUserId: string | null = null;
       if (email) {
         const [existing] = await tx
-          .select({ id: users.id, role: users.role, workspaceId: users.workspaceId })
+          .select({ id: users.id, role: users.role, phone: users.phone, workspaceId: users.workspaceId })
           .from(users)
           .where(eq(users.email, email))
           .limit(1);
         if (existing) {
-          if (existing.role !== "tenant" || existing.workspaceId !== workspaceId) {
+          if (existing.role !== "tenant" || (existing.workspaceId && existing.workspaceId !== workspaceId)) {
             throw Object.assign(
               new Error("That email is already used by another account. Use a different email for this tenant."),
               { statusCode: 409 },
             );
           }
+          if ((existing.phone ?? "") !== body.phone.trim()) {
+            throw Object.assign(
+              new Error(
+                "A tenant account with this email uses a different phone number. Match the number they signed up with, or use a different email.",
+              ),
+              { statusCode: 409 },
+            );
+          }
           tenantUserId = existing.id;
+          if (!existing.workspaceId) {
+            await tx.update(users).set({ workspaceId }).where(eq(users.id, existing.id));
+          }
         } else {
           const [created] = await tx
             .insert(users)

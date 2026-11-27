@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { MarketingLayout } from "./components/MarketingLayout";
+import { TenantShell } from "./components/TenantShell";
 import { Logo, Spinner } from "./components/ui";
 import { landingFor, useAuth } from "./lib/session";
 import type { Role } from "./lib/types";
@@ -27,7 +28,14 @@ import { RepairComposePage } from "./pages/RepairComposePage";
 import { RepairsPage } from "./pages/RepairsPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
-import { TenantPortal } from "./pages/TenantPortal";
+import { TenantAuthPage } from "./pages/TenantAuthPage";
+import { TenantHistoryPage } from "./pages/TenantHistoryPage";
+import { TenantLeasePage } from "./pages/TenantLeasePage";
+import { TenantOverviewPage } from "./pages/TenantOverviewPage";
+import { TenantReceiptPage } from "./pages/TenantReceiptPage";
+import { TenantReceiptsPage } from "./pages/TenantReceiptsPage";
+import { TenantRepairsPage } from "./pages/TenantRepairsPage";
+import { TenantUpdatesPage } from "./pages/TenantUpdatesPage";
 
 function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -61,6 +69,19 @@ function LoginRoute() {
   return <LoginPage />;
 }
 
+function TenantAuthRoute() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-paper">
+        <Logo />
+      </div>
+    );
+  }
+  if (user) return <Navigate to={landingFor(user.role)} replace />;
+  return <TenantAuthPage />;
+}
+
 export function App() {
   const { user } = useAuth();
 
@@ -75,6 +96,8 @@ export function App() {
       </Route>
 
       <Route path="/login" element={<LoginRoute />} />
+      <Route path="/tenant/login" element={<TenantAuthRoute />} />
+      <Route path="/tenant/signup" element={<TenantAuthRoute />} />
 
       <Route
         path="/app"
@@ -104,10 +127,18 @@ export function App() {
         path="/portal"
         element={
           <Protected roles={["tenant"]}>
-            <TenantPortal />
+            <TenantShell />
           </Protected>
         }
-      />
+      >
+        <Route index element={<TenantOverviewPage />} />
+        <Route path="history" element={<TenantHistoryPage />} />
+        <Route path="receipts" element={<TenantReceiptsPage />} />
+        <Route path="receipts/:id" element={<TenantReceiptPage />} />
+        <Route path="repairs" element={<TenantRepairsPage />} />
+        <Route path="updates" element={<TenantUpdatesPage />} />
+        <Route path="lease" element={<TenantLeasePage />} />
+      </Route>
 
       <Route
         path="/tasks"

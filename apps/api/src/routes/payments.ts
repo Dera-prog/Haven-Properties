@@ -166,9 +166,18 @@ export async function paymentRoutes(app: FastifyInstance) {
     };
   });
 
-  app.get("/payments/:id", managers, async (request, reply) => {
-    const workspaceId = workspaceOf(request);
+  app.get("/payments/:id", { preHandler: [requireUser] }, async (request, reply) => {
+    const user = request.user!;
     const { id } = request.params as { id: string };
+    const filters = [eq(payments.id, id)];
+    if (user.role === "tenant") {
+      filters.push(eq(tenants.userId, user.id));
+    } else if (user.role === "owner" || user.role === "agent") {
+      filters.push(eq(properties.workspaceId, workspaceOf(request)));
+    } else {
+      return reply.code(403).send({ error: "forbidden", message: "You do not have access to this receipt" });
+    }
+
     const [row] = await db
       .select(receiptSelect)
       .from(payments)
@@ -177,7 +186,7 @@ export async function paymentRoutes(app: FastifyInstance) {
       .innerJoin(properties, eq(units.propertyId, properties.id))
       .innerJoin(tenants, eq(leases.tenantId, tenants.id))
       .leftJoin(charges, eq(payments.chargeId, charges.id))
-      .where(and(eq(payments.id, id), eq(properties.workspaceId, workspaceId)))
+      .where(and(...filters))
       .limit(1);
     if (!row) return reply.code(404).send({ error: "not_found", message: "Receipt not found" });
     return { receipt: shapeReceipt(row) };
