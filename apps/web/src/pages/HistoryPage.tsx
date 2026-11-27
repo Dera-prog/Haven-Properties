@@ -15,6 +15,7 @@ import { api } from "../lib/api";
 import { dateLabel, naira, timeAgo } from "../lib/format";
 import type { HistoryData } from "../lib/types";
 import { EmptyState, Skeleton } from "../components/ui";
+import { MonthlyRentChart } from "../components/MonthlyRentChart";
 
 const methodLabels: Record<string, string> = {
   transfer: "Bank transfer",
@@ -59,11 +60,6 @@ export function HistoryPage() {
 
   const { lifetime, records } = data;
   const avgMonthly = lifetime.collectedKobo / Math.max(data.monthsActive, 1);
-  const peakMonth = data.monthly.reduce(
-    (best, entry) => Math.max(best, entry.collectedKobo, entry.chargedKobo),
-    0,
-  );
-  const monthMax = Math.max(peakMonth, 1);
 
   return (
     <div className="space-y-5">
@@ -160,55 +156,15 @@ export function HistoryPage() {
           <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-4">
               <section className="card p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="font-display text-[17px] font-semibold text-ink">Last 12 months</h2>
                     <p className="text-[12px] text-muted">Rent collected against rent that fell due</p>
                   </div>
-                  <div className="flex items-center gap-3 text-[11px] text-muted">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-brand" /> Collected
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#DCE4DA]" /> Due
-                    </span>
-                  </div>
                 </div>
 
-                <div className="mt-6 flex h-44 items-end gap-1.5 sm:gap-2">
-                  {data.monthly.map((entry, index) => {
-                    const isCurrent = index === data.monthly.length - 1;
-                    const collectedH = entry.collectedKobo ? Math.max((entry.collectedKobo / monthMax) * 100, 3) : 0;
-                    const dueH = entry.chargedKobo ? Math.max((entry.chargedKobo / monthMax) * 100, 3) : 0;
-                    return (
-                      <div key={entry.month} className="group flex h-full flex-1 flex-col justify-end">
-                        <div
-                          className="relative flex-1"
-                          title={`${entry.label}: ${naira(entry.collectedKobo)} collected · ${naira(entry.chargedKobo)} due`}
-                        >
-                          <div
-                            className="absolute inset-x-0 bottom-0 rounded-t-md bg-[#DCE4DA]"
-                            style={{ height: `${dueH}%` }}
-                          />
-                          <div
-                            className={clsx(
-                              "absolute inset-x-0 bottom-0 rounded-t-md transition-colors",
-                              isCurrent ? "bg-brand" : "bg-[#3E7BC4] group-hover:bg-brand",
-                            )}
-                            style={{ height: `${collectedH}%` }}
-                          />
-                        </div>
-                        <p
-                          className={clsx(
-                            "mt-2 truncate text-center text-[10px] font-semibold uppercase tracking-[0.04em]",
-                            isCurrent ? "text-brand" : "text-faint",
-                          )}
-                        >
-                          {entry.label}
-                        </p>
-                      </div>
-                    );
-                  })}
+                <div className="mt-4">
+                  <MonthlyRentChart monthly={data.monthly} heightClass="h-44" />
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">

@@ -19,10 +19,11 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
-import type { DashboardData } from "../lib/types";
+import type { DashboardData, HistoryData } from "../lib/types";
 import { naira, timeAgo } from "../lib/format";
 import { useAuth } from "../lib/session";
 import { Avatar, HavenMark, Skeleton, StatusBadge } from "../components/ui";
+import { MonthlyRentChart } from "../components/MonthlyRentChart";
 import type { ShellActions } from "../components/AppShell";
 
 export function DashboardPage() {
@@ -31,6 +32,10 @@ export function DashboardPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => api<DashboardData>("/dashboard"),
+  });
+  const { data: history } = useQuery({
+    queryKey: ["history"],
+    queryFn: () => api<HistoryData>("/history"),
   });
   const [tab, setTab] = useState<"paid" | "dueSoon" | "overdue">("overdue");
 
@@ -173,6 +178,110 @@ export function DashboardPage() {
           </Link>
         </article>
       </section>
+
+      {history ? (
+        <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <article className="card p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-[17px] font-semibold text-ink">Your track record</h2>
+                <p className="text-[12px] text-muted">
+                  {history.since
+                    ? `Since ${new Date(history.since).toLocaleDateString("en-GB", {
+                        month: "short",
+                        year: "numeric",
+                      })} · ${history.monthsActive} month${history.monthsActive === 1 ? "" : "s"} of rent history`
+                    : "Long-term view of your portfolio"}
+                </p>
+              </div>
+              <Link
+                to="/app/history"
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
+              >
+                Full history <ChevronRight size={14} />
+              </Link>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                {
+                  label: "Lifetime collected",
+                  value: naira(history.lifetime.collectedKobo, { compact: true }),
+                },
+                {
+                  label: "Avg / month",
+                  value: naira(history.lifetime.collectedKobo / Math.max(history.monthsActive, 1), {
+                    compact: true,
+                  }),
+                },
+                { label: "Rent settled", value: `${history.lifetime.rentSettledPct}%` },
+                { label: "Payments", value: String(history.lifetime.paymentCount) },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl bg-paper px-3 py-2.5">
+                  <p className="font-display text-[17px] font-bold text-ink">{item.value}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{item.label}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 border-t border-line/70 pt-4">
+              <MonthlyRentChart monthly={history.monthly} />
+            </div>
+          </article>
+
+          <article className="card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-[17px] font-semibold text-ink">Portfolio performance</h2>
+                <p className="text-[12px] text-muted">Lifetime collected by property</p>
+              </div>
+              <Link to="/app/properties" className="text-muted hover:text-ink" aria-label="All properties">
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {history.properties.map((property) => {
+                const share = history.lifetime.collectedKobo
+                  ? Math.round((property.collectedKobo / history.lifetime.collectedKobo) * 100)
+                  : 0;
+                return (
+                  <Link
+                    key={property.id}
+                    to={`/app/properties/${property.id}`}
+                    className="group block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="truncate text-[13px] font-semibold text-ink group-hover:text-brand">
+                        {property.name}
+                      </p>
+                      <p className="shrink-0 font-display text-[13px] font-semibold text-ink">
+                        {naira(property.collectedKobo, { compact: true })}
+                      </p>
+                    </div>
+                    <p className="truncate text-[11px] text-muted">
+                      {property.city}, {property.state} · {property.occupied}/{property.unitCount} occupied
+                      {property.arrearsKobo > 0
+                        ? ` · ${naira(property.arrearsKobo, { compact: true })} arrears`
+                        : ""}
+                    </p>
+                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-paper">
+                      <div className="h-full rounded-full bg-brand/70" style={{ width: `${share}%` }} />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <Link
+              to="/app/history"
+              className="mt-4 flex items-center justify-center gap-1 border-t border-line/70 pt-3 text-[12px] font-semibold text-brand hover:underline"
+            >
+              See the full record <ChevronRight size={13} />
+            </Link>
+          </article>
+        </section>
+      ) : null}
 
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <article className="card overflow-hidden">
