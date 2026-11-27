@@ -106,6 +106,33 @@ export async function propertyRoutes(app: FastifyInstance) {
     return reply.code(201).send({ property });
   });
 
+  app.delete("/properties/:id", managers, async (request, reply) => {
+    const workspaceId = workspaceOf(request);
+    const { id } = request.params as { id: string };
+    const [property] = await db
+      .select({ id: properties.id })
+      .from(properties)
+      .where(and(eq(properties.id, id), eq(properties.workspaceId, workspaceId)))
+      .limit(1);
+    if (!property) return reply.code(404).send({ error: "not_found", message: "Property not found" });
+
+    const leased = await db
+      .select({ id: leases.id })
+      .from(leases)
+      .innerJoin(units, eq(leases.unitId, units.id))
+      .where(eq(units.propertyId, id))
+      .limit(1);
+    if (leased.length > 0) {
+      return reply.code(409).send({
+        error: "property_has_lease",
+        message: "This property has tenants and rent history, so it can't be deleted.",
+      });
+    }
+
+    await db.delete(properties).where(eq(properties.id, id));
+    return { deleted: true };
+  });
+
   app.get("/properties/:id", managers, async (request, reply) => {
     const workspaceId = workspaceOf(request);
     const { id } = request.params as { id: string };
