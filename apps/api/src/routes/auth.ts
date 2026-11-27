@@ -14,7 +14,7 @@ const loginSchema = z.object({
 const registerSchema = z.object({
   name: z.string().min(2, "Enter your full name"),
   email: z.string().email("Enter a valid email"),
-  phone: z.string().min(7, "Enter a valid phone number"),
+  phone: z.string().trim().regex(/^\d{11}$/, "Enter an 11-digit phone number"),
   password: z.string().min(8, "Use at least 8 characters"),
   workspaceName: z.string().min(2).optional(),
 });
@@ -141,7 +141,7 @@ export async function authRoutes(app: FastifyInstance) {
     const body = z
       .object({
         name: z.string().trim().min(2, "Enter your full name").max(80, "That name is too long"),
-        phone: z.string().trim().min(7, "Enter a valid phone number").max(24, "That phone number is too long"),
+        phone: z.string().trim().regex(/^\d{11}$/, "Enter an 11-digit phone number"),
       })
       .partial()
       .parse(request.body);

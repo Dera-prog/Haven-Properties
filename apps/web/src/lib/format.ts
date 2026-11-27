@@ -86,3 +86,7 @@ export function phoneForWhatsApp(phone: string): string {
   if (digits.startsWith("0")) return `234${digits.slice(1)}`;
   return digits;
 }
+
+export function phoneDigits(value: string): string {
+  return value.replace(/\D/g, "").slice(0, 11);
+}

@@ -5,7 +5,7 @@ import { ArrowLeft, Building2, MapPin, Plus, Receipt, UserPlus, Wallet } from "l
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertyDetail, UnitDetail } from "../lib/types";
-import { dateLabel, naira, parseNairaToKobo, todayInput } from "../lib/format";
+import { dateLabel, naira, parseNairaToKobo, phoneDigits, todayInput } from "../lib/format";
 import { Avatar, Modal, Skeleton, Spinner, StatusBadge } from "../components/ui";
 import type { ShellActions } from "../components/AppShell";
 
@@ -371,7 +371,7 @@ function AddTenantModal({
               disabled={
                 create.isPending ||
                 !form.name ||
-                !form.phone ||
+                form.phone.length !== 11 ||
                 parseNairaToKobo(form.rent) <= 0 ||
                 form.endDate <= form.startDate
               }
@@ -420,9 +420,13 @@ function AddTenantModal({
             <input
               id="tenant-phone"
               className="field"
+              inputMode="numeric"
+              maxLength={11}
+              pattern="[0-9]{11}"
+              title="Enter an 11-digit phone number"
               value={form.phone}
-              onChange={(event) => setForm({ ...form, phone: event.target.value })}
-              placeholder="0805 000 0000"
+              onChange={(event) => setForm({ ...form, phone: phoneDigits(event.target.value) })}
+              placeholder="08050000000"
             />
           </div>
           <div className="sm:col-span-2">

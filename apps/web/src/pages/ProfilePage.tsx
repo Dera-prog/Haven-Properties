@@ -18,6 +18,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
+import { phoneDigits } from "../lib/format";
 import type { ProfileData, SessionUser } from "../lib/types";
 import { useAuth } from "../lib/session";
 import { Skeleton, Spinner } from "../components/ui";
@@ -46,7 +47,7 @@ export function ProfilePage() {
   const [passwordMsg, setPasswordMsg] = useState<Message>(null);
 
   useEffect(() => {
-    if (data?.user) setForm({ name: data.user.name, phone: data.user.phone ?? "" });
+    if (data?.user) setForm({ name: data.user.name, phone: phoneDigits(data.user.phone ?? "") });
   }, [data?.user]);
 
   const saveDetails = useMutation({
@@ -83,7 +84,7 @@ export function ProfilePage() {
   const mismatch = Boolean(passwords.confirm) && passwords.next !== passwords.confirm;
   const passwordReady =
     passwords.current.length > 0 && passwords.next.length >= 8 && passwords.next === passwords.confirm;
-  const detailsReady = form.name.trim().length >= 2 && form.phone.trim().length >= 7;
+  const detailsReady = form.name.trim().length >= 2 && form.phone.length === 11;
 
   const quickLinks = [
     { to: "/app/properties", label: "Properties", icon: Building2 },
@@ -228,15 +229,21 @@ export function ProfilePage() {
                   <input
                     id="profile-phone"
                     className="field"
-                    inputMode="tel"
+                    inputMode="numeric"
+                    maxLength={11}
+                    pattern="[0-9]{11}"
+                    title="Enter an 11-digit phone number"
                     value={form.phone}
                     onChange={(event) => {
-                      setForm({ ...form, phone: event.target.value });
+                      setForm({ ...form, phone: phoneDigits(event.target.value) });
                       setDetailsMsg(null);
                     }}
-                    placeholder="0803 000 0000"
+                    placeholder="08030000000"
                     autoComplete="tel"
                   />
+                  {form.phone.length > 0 && form.phone.length < 11 ? (
+                    <p className="mt-1 text-[11px] text-faint">Phone numbers are 11 digits.</p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="label" htmlFor="profile-email">

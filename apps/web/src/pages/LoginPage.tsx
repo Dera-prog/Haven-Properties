@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, Building2, CheckCircle2, ReceiptText, Sparkles, Wrench } from "lucide-react";
 import { clsx } from "clsx";
 import { useAuth, landingFor } from "../lib/session";
+import { phoneDigits } from "../lib/format";
 import { Logo, Spinner } from "../components/ui";
 
 export function LoginPage() {
@@ -173,10 +174,13 @@ export function LoginPage() {
                   <input
                     id="signup-phone"
                     className="field"
-                    inputMode="tel"
+                    inputMode="numeric"
+                    maxLength={11}
+                    pattern="[0-9]{11}"
+                    title="Enter an 11-digit phone number"
                     value={form.phone}
-                    onChange={(event) => setForm({ ...form, phone: event.target.value })}
-                    placeholder="0803 000 0000"
+                    onChange={(event) => setForm({ ...form, phone: phoneDigits(event.target.value) })}
+                    placeholder="08030000000"
                     autoComplete="tel"
                     required
                   />

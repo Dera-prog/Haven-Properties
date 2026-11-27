@@ -38,7 +38,7 @@ const propertySchema = z.object({
 
 const tenantSchema = z.object({
   name: z.string().min(2, "Enter the tenant's name"),
-  phone: z.string().min(7, "Enter a phone number"),
+  phone: z.string().trim().regex(/^\d{11}$/, "Enter an 11-digit phone number"),
   email: z.string().email().optional().or(z.literal("")),
   rentKobo: z.number().int().positive(),
   frequency: z.enum(["monthly", "quarterly", "biannual", "annual"]).default("monthly"),
