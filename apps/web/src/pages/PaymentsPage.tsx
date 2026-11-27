@@ -19,7 +19,7 @@ export function PaymentsPage() {
   const [month, setMonth] = useState(monthInputValue());
   const [filter, setFilter] = useState("");
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["payments", month],
     queryFn: () => api<PaymentsResponse>(`/payments${queryString({ month })}`),
   });
@@ -52,6 +52,16 @@ export function PaymentsPage() {
         </div>
       </header>
 
+      {error ? (
+        <div className="card p-8 text-center">
+          <p className="text-[14px] font-semibold text-ink">Could not load payments</p>
+          <p className="mt-1 text-[13px] text-muted">{(error as Error).message}</p>
+          <button type="button" className="btn-soft mt-4" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="card col-span-2 flex items-center justify-between bg-navy p-5 text-white lg:col-span-1">
           <div>
@@ -169,6 +179,8 @@ export function PaymentsPage() {
           </>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }

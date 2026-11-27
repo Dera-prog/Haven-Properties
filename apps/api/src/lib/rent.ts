@@ -44,6 +44,21 @@ type LeaseJoinRow = {
   virtualBank: string;
 };
 
+export function pickCurrentCharge<T extends { id: string; dueDate: string; amountKobo: number | string }>(
+  list: T[],
+  paidByCharge: Map<string, number>,
+  thisMonth: string,
+): T | undefined {
+  if (list.length === 0) return undefined;
+  const sorted = list.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const isUnpaid = (c: T) => (paidByCharge.get(c.id) ?? 0) < Number(c.amountKobo);
+  const arrears = sorted.find((c) => isUnpaid(c) && monthKey(c.dueDate) < thisMonth);
+  if (arrears) return arrears;
+  const currentMonth = sorted.find((c) => monthKey(c.dueDate) === thisMonth);
+  if (currentMonth) return currentMonth;
+  return sorted.find(isUnpaid) ?? sorted[sorted.length - 1];
+}
+
 export async function loadLeaseRows(workspaceId: string): Promise<LeaseJoinRow[]> {
   return db
     .select({
@@ -95,11 +110,8 @@ export async function buildBoard(workspaceId: string, at = new Date()) {
 
   const entries: BoardEntry[] = [];
   for (const lease of leaseRows) {
-    const list = (chargesByLease.get(lease.leaseId) ?? []).slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-    const current =
-      list.find((c) => monthKey(c.dueDate) === thisMonth) ??
-      list.find((c) => (paidByCharge.get(c.id) ?? 0) < Number(c.amountKobo)) ??
-      list[list.length - 1];
+    const list = chargesByLease.get(lease.leaseId) ?? [];
+    const current = pickCurrentCharge(list, paidByCharge, thisMonth);
     if (!current) continue;
 
     const amountKobo = Number(current.amountKobo);

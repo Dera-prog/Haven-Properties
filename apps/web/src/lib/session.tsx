@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, cachedUser, clearSession, getToken, setSession } from "./api";
+import { UNAUTHORIZED_EVENT, api, cachedUser, clearSession, getToken, setSession } from "./api";
 import type { SessionUser } from "./types";
 
 type AuthContextValue = {
@@ -50,6 +50,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       alive = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {

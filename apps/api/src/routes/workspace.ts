@@ -7,7 +7,7 @@ import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
 import { initials } from "../lib/money.js";
 
 export async function workspaceRoutes(app: FastifyInstance) {
-  app.get("/team", { preHandler: requireUser }, async (request) => {
+  app.get("/team", { preHandler: [requireUser, requireRole("owner", "agent")] }, async (request) => {
     const workspaceId = workspaceOf(request);
     const members = await db
       .select({
@@ -69,7 +69,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
     return { settings: updated };
   });
 
-  app.get("/announcements", { preHandler: requireUser }, async (request) => {
+  app.get("/announcements", { preHandler: [requireUser, requireRole("owner", "agent")] }, async (request) => {
     const workspaceId = workspaceOf(request);
     const rows = await db
       .select({

@@ -59,6 +59,11 @@ export function SettingsPage() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["settings"] }),
   });
 
+  function update(patch: Partial<NotificationSettings>) {
+    setNotifications((current) => ({ ...current, ...patch }));
+    if (save.isSuccess || save.isError) save.reset();
+  }
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -109,7 +114,7 @@ export function SettingsPage() {
                   role="switch"
                   aria-checked={notifications[item.key]}
                   aria-label={item.label}
-                  onClick={() => setNotifications({ ...notifications, [item.key]: !notifications[item.key] })}
+                  onClick={() => update({ [item.key]: !notifications[item.key] } as Partial<NotificationSettings>)}
                   className={clsx(
                     "relative h-6 w-11 shrink-0 rounded-full transition",
                     notifications[item.key] ? "bg-brand" : "bg-[#D7DCD6]",
@@ -133,7 +138,7 @@ export function SettingsPage() {
               <select
                 className="field h-9 w-[92px] text-[13px]"
                 value={notifications.reminderDays}
-                onChange={(event) => setNotifications({ ...notifications, reminderDays: Number(event.target.value) })}
+                onChange={(event) => update({ reminderDays: Number(event.target.value) })}
                 aria-label="Reminder days"
               >
                 {[1, 2, 3, 5, 7, 10].map((days) => (
@@ -154,6 +159,11 @@ export function SettingsPage() {
             {save.isPending ? <Spinner /> : save.isSuccess ? <Check size={16} /> : null}
             {save.isSuccess ? "Saved" : "Save preferences"}
           </button>
+          {save.isError ? (
+            <p className="mt-2 text-[12px] text-danger">
+              {(save.error as Error).message || "Could not save your preferences."}
+            </p>
+          ) : null}
         </section>
 
         <section className="card p-5">

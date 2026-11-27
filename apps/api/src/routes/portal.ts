@@ -12,8 +12,9 @@ import {
   units,
   users,
 } from "../db/schema.js";
-import { requireUser } from "../lib/guards.js";
+import { requireRole, requireUser } from "../lib/guards.js";
 import { initials, todayISO } from "../lib/money.js";
+import { pickCurrentCharge } from "../lib/rent.js";
 
 export async function portalRoutes(app: FastifyInstance) {
   app.get("/me/lease", { preHandler: requireUser }, async (request, reply) => {
@@ -74,10 +75,7 @@ export async function portalRoutes(app: FastifyInstance) {
       };
     });
 
-    const current =
-      ledger.find((c) => c.dueDate.startsWith(today.slice(0, 7))) ??
-      ledger.find((c) => c.balanceKobo > 0) ??
-      ledger[ledger.length - 1];
+    const current = pickCurrentCharge(ledger, paidByCharge, today.slice(0, 7));
 
     const repairRows = await db
       .select()
@@ -155,7 +153,10 @@ export async function portalRoutes(app: FastifyInstance) {
     return { announcements: rows };
   });
 
-  app.get("/me/directory", { preHandler: requireUser }, async (request) => {
+  app.get(
+    "/me/directory",
+    { preHandler: [requireUser, requireRole("owner", "agent", "caretaker")] },
+    async (request) => {
     const workspaceId = request.user!.workspaceId;
     if (!workspaceId) return { units: [] };
     const rows = await db
@@ -164,6 +165,7 @@ export async function portalRoutes(app: FastifyInstance) {
       .innerJoin(properties, eq(units.propertyId, properties.id))
       .where(and(eq(properties.workspaceId, workspaceId), eq(units.status, "occupied")))
       .orderBy(properties.name, units.label);
-    return { units: rows };
-  });
+      return { units: rows };
+    },
+  );
 }

@@ -5,7 +5,7 @@ import { ArrowLeft, Building2, MapPin, Plus, Receipt, UserPlus, Wallet } from "l
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertyDetail, UnitDetail } from "../lib/types";
-import { dateLabel, naira, todayInput } from "../lib/format";
+import { dateLabel, naira, parseNairaToKobo, todayInput } from "../lib/format";
 import { Avatar, Modal, Skeleton, Spinner, StatusBadge } from "../components/ui";
 import type { ShellActions } from "../components/AppShell";
 
@@ -166,6 +166,7 @@ export function PropertyDetailPage() {
 }
 
 function UnitModal({ unitId, onClose }: { unitId: string | null; onClose: () => void }) {
+  const actions = useOutletContext<ShellActions>();
   const [copied, setCopied] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["unit", unitId],
@@ -262,7 +263,16 @@ function UnitModal({ unitId, onClose }: { unitId: string | null; onClose: () => 
                         <span className="flex items-center gap-1.5 text-muted">
                           <Receipt size={13} /> {dateLabel(payment.paidAt)} · {payment.method}
                         </span>
-                        <span className="font-semibold text-ink">{naira(payment.amountKobo)}</span>
+                        <span className="flex items-center gap-2">
+                          <span className="font-semibold text-ink">{naira(payment.amountKobo)}</span>
+                          <button
+                            type="button"
+                            className="text-[11px] font-semibold text-brand hover:underline"
+                            onClick={() => actions.openReceipt(payment.id)}
+                          >
+                            Receipt
+                          </button>
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -315,7 +325,7 @@ function AddTenantModal({
           name: form.name,
           phone: form.phone,
           email: form.email || undefined,
-          rentKobo: Math.round(Number(form.rent) * 100),
+          rentKobo: parseNairaToKobo(form.rent),
           frequency: form.frequency,
           startDate: form.startDate,
           endDate: form.endDate,
@@ -358,7 +368,13 @@ function AddTenantModal({
             <button
               type="button"
               className="btn-primary"
-              disabled={create.isPending || !form.name || !form.phone || !form.rent}
+              disabled={
+                create.isPending ||
+                !form.name ||
+                !form.phone ||
+                parseNairaToKobo(form.rent) <= 0 ||
+                form.endDate <= form.startDate
+              }
               onClick={() => {
                 setError(null);
                 create.mutate();
@@ -518,7 +534,7 @@ function AddUnitModal({
         method: "POST",
         body: JSON.stringify({
           label: form.label,
-          rentKobo: Math.round(Number(form.rent) * 100),
+          rentKobo: parseNairaToKobo(form.rent),
           frequency: form.frequency,
           bedrooms: 1,
         }),
@@ -546,7 +562,7 @@ function AddUnitModal({
           <button
             type="button"
             className="btn-primary"
-            disabled={create.isPending || !form.label || !form.rent}
+            disabled={create.isPending || !form.label || parseNairaToKobo(form.rent) <= 0}
             onClick={() => {
               setError(null);
               create.mutate();

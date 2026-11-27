@@ -13,7 +13,7 @@ import {
   users,
 } from "../db/schema.js";
 import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
-import { propertySummaries } from "../lib/rent.js";
+import { pickCurrentCharge, propertySummaries } from "../lib/rent.js";
 import { createChargeSchedule, virtualAccount } from "../lib/billing.js";
 import { hashPassword } from "../lib/auth.js";
 import { initials, monthLabel, monthlyEquivalentKobo, todayISO } from "../lib/money.js";
@@ -50,7 +50,7 @@ const tenantSchema = z.object({
 export async function propertyRoutes(app: FastifyInstance) {
   const managers = { preHandler: [requireUser, requireRole("owner", "agent")] };
 
-  app.get("/properties", { preHandler: requireUser }, async (request) => {
+  app.get("/properties", managers, async (request) => {
     const workspaceId = workspaceOf(request);
     const list = await propertySummaries(workspaceId);
     return {
@@ -100,7 +100,7 @@ export async function propertyRoutes(app: FastifyInstance) {
     return reply.code(201).send({ property });
   });
 
-  app.get("/properties/:id", { preHandler: requireUser }, async (request, reply) => {
+  app.get("/properties/:id", managers, async (request, reply) => {
     const workspaceId = workspaceOf(request);
     const { id } = request.params as { id: string };
     const [property] = await db
@@ -147,13 +147,8 @@ export async function propertyRoutes(app: FastifyInstance) {
 
     const unitDetails = unitRows.map((unit) => {
       const lease = leaseRows.find((l) => l.unitId === unit.id);
-      const unitCharges = chargeRows
-        .filter((c) => c.leaseId === lease?.leaseId)
-        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-      const current =
-        unitCharges.find((c) => c.dueDate.startsWith(thisMonth)) ??
-        unitCharges.find((c) => (paidByCharge.get(c.id) ?? 0) < Number(c.amountKobo)) ??
-        unitCharges[unitCharges.length - 1];
+      const unitCharges = chargeRows.filter((c) => c.leaseId === lease?.leaseId);
+      const current = pickCurrentCharge(unitCharges, paidByCharge, thisMonth);
       const paid = current ? paidByCharge.get(current.id) ?? 0 : 0;
       const amount = current ? Number(current.amountKobo) : 0;
       let status = "vacant";
@@ -220,7 +215,7 @@ export async function propertyRoutes(app: FastifyInstance) {
     return reply.code(201).send({ unit });
   });
 
-  app.get("/units/:id", { preHandler: requireUser }, async (request, reply) => {
+  app.get("/units/:id", managers, async (request, reply) => {
     const workspaceId = workspaceOf(request);
     const { id } = request.params as { id: string };
     const [row] = await db
@@ -269,71 +264,94 @@ export async function propertyRoutes(app: FastifyInstance) {
       return reply.code(409).send({ error: "occupied", message: "This unit already has a tenant" });
     }
 
-    const email = body.email?.trim().toLowerCase() || null;
-    let tenantUserId: string | null = null;
-    if (email) {
-      const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-      if (existing) {
-        tenantUserId = existing.id;
-      } else {
-        const [created] = await db
-          .insert(users)
-          .values({
-            workspaceId,
-            name: body.name.trim(),
-            email,
-            phone: body.phone.trim(),
-            passwordHash: hashPassword("haven2026"),
-            role: "tenant",
-          })
-          .returning();
-        tenantUserId = created.id;
-      }
+    if (body.endDate <= body.startDate) {
+      return reply.code(400).send({ error: "invalid_dates", message: "Lease end date must be after the start date" });
     }
 
-    const [tenant] = await db
-      .insert(tenants)
-      .values({
+    const email = body.email?.trim().toLowerCase() || null;
+    const result = await db.transaction(async (tx) => {
+      let tenantUserId: string | null = null;
+      if (email) {
+        const [existing] = await tx
+          .select({ id: users.id, role: users.role, workspaceId: users.workspaceId })
+          .from(users)
+          .where(eq(users.email, email))
+          .limit(1);
+        if (existing) {
+          if (existing.role !== "tenant" || existing.workspaceId !== workspaceId) {
+            throw Object.assign(
+              new Error("That email is already used by another account. Use a different email for this tenant."),
+              { statusCode: 409 },
+            );
+          }
+          tenantUserId = existing.id;
+        } else {
+          const [created] = await tx
+            .insert(users)
+            .values({
+              workspaceId,
+              name: body.name.trim(),
+              email,
+              phone: body.phone.trim(),
+              passwordHash: hashPassword("haven2026"),
+              role: "tenant",
+            })
+            .returning();
+          tenantUserId = created.id;
+        }
+      }
+
+      const [tenant] = await tx
+        .insert(tenants)
+        .values({
+          workspaceId,
+          userId: tenantUserId,
+          name: body.name.trim(),
+          phone: body.phone.trim(),
+          email,
+        })
+        .returning();
+
+      const [lease] = await tx
+        .insert(leases)
+        .values({
+          unitId: id,
+          tenantId: tenant.id,
+          startDate: body.startDate,
+          endDate: body.endDate,
+          rentKobo: body.rentKobo,
+          frequency: body.frequency,
+          installments: body.installments,
+          virtualAccountNumber: virtualAccount(),
+        })
+        .returning();
+
+      await createChargeSchedule(
+        {
+          leaseId: lease.id,
+          startDate: body.startDate,
+          endDate: body.endDate,
+          rentKobo: body.rentKobo,
+          frequency: body.frequency,
+          installments: body.installments,
+        },
+        tx,
+      );
+
+      await tx.update(units).set({ status: "occupied", rentKobo: body.rentKobo, frequency: body.frequency }).where(eq(units.id, id));
+
+      await tx.insert(activity).values({
         workspaceId,
-        userId: tenantUserId,
-        name: body.name.trim(),
-        phone: body.phone.trim(),
-        email,
-      })
-      .returning();
+        type: "tenant",
+        title: "New tenant added",
+        subtitle: `${tenant.name} joined ${row.unit.label} · ${row.property.name}`,
+      });
 
-    const [lease] = await db
-      .insert(leases)
-      .values({
-        unitId: id,
-        tenantId: tenant.id,
-        startDate: body.startDate,
-        endDate: body.endDate,
-        rentKobo: body.rentKobo,
-        frequency: body.frequency,
-        installments: body.installments,
-        virtualAccountNumber: virtualAccount(),
-      })
-      .returning();
-
-    await createChargeSchedule({
-      leaseId: lease.id,
-      startDate: body.startDate,
-      endDate: body.endDate,
-      rentKobo: body.rentKobo,
-      frequency: body.frequency,
-      installments: body.installments,
+      return { tenant, lease };
     });
 
-    await db.update(units).set({ status: "occupied", rentKobo: body.rentKobo, frequency: body.frequency }).where(eq(units.id, id));
-
-    await db.insert(activity).values({
-      workspaceId,
-      type: "tenant",
-      title: "New tenant added",
-      subtitle: `${tenant.name} joined ${row.unit.label} · ${row.property.name}`,
-    });
-
-    return reply.code(201).send({ tenant, lease, loginEmail: email, temporaryPassword: email ? "haven2026" : null });
+    return reply
+      .code(201)
+      .send({ ...result, loginEmail: email, temporaryPassword: email ? "haven2026" : null });
   });
 }

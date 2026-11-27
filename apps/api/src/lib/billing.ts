@@ -16,26 +16,31 @@ type LeaseTerms = {
   installments: number;
 };
 
-export async function createChargeSchedule(terms: LeaseTerms) {
+export async function createChargeSchedule(terms: LeaseTerms, exec: Pick<typeof db, "insert"> = db) {
   const cycles = frequencyMonths(terms.frequency);
   const count = Math.max(1, terms.installments);
   const step = Math.max(1, Math.round(cycles / count));
-  const perCharge = Math.round(terms.rentKobo / count);
+  const base = Math.floor(terms.rentKobo / count);
+  const remainder = terms.rentKobo - base * count;
   const values: { leaseId: string; dueDate: string; amountKobo: number; label: string }[] = [];
 
-  let cursor = terms.startDate;
-  let guard = 0;
-  while (cursor < terms.endDate && guard < 36) {
+  const appendCycle = (cursor: string) => {
     for (let i = 0; i < count; i += 1) {
       const dueDate = addMonthsISO(cursor, i * step);
       if (dueDate >= terms.endDate) break;
       values.push({
         leaseId: terms.leaseId,
         dueDate,
-        amountKobo: perCharge,
+        amountKobo: base + (i < remainder ? 1 : 0),
         label: `${monthLabel(dueDate)} rent`,
       });
     }
+  };
+
+  let cursor = terms.startDate;
+  let guard = 0;
+  while (cursor < terms.endDate && guard < 36) {
+    appendCycle(cursor);
     cursor = addMonthsISO(cursor, cycles);
     guard += 1;
   }
@@ -44,10 +49,10 @@ export async function createChargeSchedule(terms: LeaseTerms) {
     values.push({
       leaseId: terms.leaseId,
       dueDate: terms.startDate,
-      amountKobo: perCharge,
+      amountKobo: terms.rentKobo,
       label: `${monthLabel(terms.startDate)} rent`,
     });
   }
 
-  return db.insert(charges).values(values).returning();
+  return exec.insert(charges).values(values).returning();
 }

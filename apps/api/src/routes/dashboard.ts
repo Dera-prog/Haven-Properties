@@ -3,11 +3,11 @@ import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { activity, maintenanceRequests, properties, units } from "../db/schema.js";
 import { buildBoard } from "../lib/rent.js";
-import { requireUser, workspaceOf } from "../lib/guards.js";
+import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
 import { monthLabel } from "../lib/money.js";
 
 export async function dashboardRoutes(app: FastifyInstance) {
-  app.get("/dashboard", { preHandler: requireUser }, async (request) => {
+  app.get("/dashboard", { preHandler: [requireUser, requireRole("owner", "agent")] }, async (request) => {
     const workspaceId = workspaceOf(request);
     const now = new Date();
     const board = await buildBoard(workspaceId, now);

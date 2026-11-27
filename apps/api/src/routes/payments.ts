@@ -46,7 +46,9 @@ function shapeReceipt<T extends { amountKobo: unknown; rentKobo?: unknown }>(row
 }
 
 export async function paymentRoutes(app: FastifyInstance) {
-  app.get("/payments", { preHandler: requireUser }, async (request) => {
+  const managers = { preHandler: [requireUser, requireRole("owner", "agent")] };
+
+  app.get("/payments", managers, async (request) => {
     const workspaceId = workspaceOf(request);
     const { month } = request.query as { month?: string };
     const filters = [eq(properties.workspaceId, workspaceId)];
@@ -85,7 +87,7 @@ export async function paymentRoutes(app: FastifyInstance) {
     };
   });
 
-  app.get("/payments/:id", { preHandler: requireUser }, async (request, reply) => {
+  app.get("/payments/:id", managers, async (request, reply) => {
     const workspaceId = workspaceOf(request);
     const { id } = request.params as { id: string };
     const [row] = await db
@@ -125,88 +127,93 @@ export async function paymentRoutes(app: FastifyInstance) {
       const workspaceId = workspaceOf(request);
       const body = paymentSchema.parse(request.body);
 
-      const [lease] = await db
-        .select({
-          leaseId: leases.id,
-          unitId: leases.unitId,
-          tenantName: tenants.name,
-          unitLabel: units.label,
-          propertyName: properties.name,
-        })
-        .from(leases)
-        .innerJoin(units, eq(leases.unitId, units.id))
-        .innerJoin(properties, eq(units.propertyId, properties.id))
-        .innerJoin(tenants, eq(leases.tenantId, tenants.id))
-        .where(and(eq(leases.id, body.leaseId), eq(properties.workspaceId, workspaceId)))
-        .limit(1);
-      if (!lease) return reply.code(404).send({ error: "not_found", message: "Lease not found" });
-
-      const chargeRows = await db
-        .select()
-        .from(charges)
-        .where(eq(charges.leaseId, body.leaseId))
-        .orderBy(charges.dueDate);
-      const paidRows = await db
-        .select({ chargeId: payments.chargeId, total: sql<string>`sum(${payments.amountKobo})` })
-        .from(payments)
-        .where(eq(payments.leaseId, body.leaseId))
-        .groupBy(payments.chargeId);
-      const paidByCharge = new Map(paidRows.map((r) => [r.chargeId, Number(r.total)]));
-
-      const paidAt = body.paidAt ? new Date(body.paidAt) : new Date();
-      let remaining = body.amountKobo;
-      const created: { id: string; reference: string; amountKobo: number }[] = [];
-
-      for (const charge of chargeRows) {
-        if (remaining <= 0) break;
-        const balance = Number(charge.amountKobo) - (paidByCharge.get(charge.id) ?? 0);
-        if (balance <= 0) continue;
-        const portion = Math.min(balance, remaining);
-        const [inserted] = await db
-          .insert(payments)
-          .values({
-            chargeId: charge.id,
-            leaseId: body.leaseId,
-            amountKobo: portion,
-            method: body.method,
-            paidAt,
-            reference: receiptReference(),
-            note: body.note,
-            recordedBy: request.user!.id,
+      const result = await db.transaction(async (tx) => {
+        const [lease] = await tx
+          .select({
+            leaseId: leases.id,
+            unitId: leases.unitId,
+            tenantName: tenants.name,
+            unitLabel: units.label,
+            propertyName: properties.name,
           })
-          .returning({ id: payments.id, reference: payments.reference, amountKobo: payments.amountKobo });
-        created.push({ ...inserted, amountKobo: Number(inserted.amountKobo) });
-        remaining -= portion;
-      }
+          .from(leases)
+          .innerJoin(units, eq(leases.unitId, units.id))
+          .innerJoin(properties, eq(units.propertyId, properties.id))
+          .innerJoin(tenants, eq(leases.tenantId, tenants.id))
+          .where(and(eq(leases.id, body.leaseId), eq(properties.workspaceId, workspaceId)))
+          .limit(1);
+        if (!lease) return null;
 
-      if (remaining > 0) {
-        const [inserted] = await db
-          .insert(payments)
-          .values({
-            leaseId: body.leaseId,
-            amountKobo: remaining,
-            method: body.method,
-            paidAt,
-            reference: receiptReference(),
-            note: body.note ? `${body.note} (credit)` : "Credit balance",
-            recordedBy: request.user!.id,
-          })
-          .returning({ id: payments.id, reference: payments.reference, amountKobo: payments.amountKobo });
-        created.push({ ...inserted, amountKobo: Number(inserted.amountKobo) });
-      }
+        const chargeRows = await tx
+          .select()
+          .from(charges)
+          .where(eq(charges.leaseId, body.leaseId))
+          .orderBy(charges.dueDate);
+        const paidRows = await tx
+          .select({ chargeId: payments.chargeId, total: sql<string>`sum(${payments.amountKobo})` })
+          .from(payments)
+          .where(eq(payments.leaseId, body.leaseId))
+          .groupBy(payments.chargeId);
+        const paidByCharge = new Map(paidRows.map((r) => [r.chargeId, Number(r.total)]));
 
-      await db.insert(activity).values({
-        workspaceId,
-        type: "payment",
-        title: "Payment received",
-        subtitle: `${lease.tenantName} · ${lease.unitLabel}, ${lease.propertyName}`,
+        const paidAt = body.paidAt ? new Date(body.paidAt) : new Date();
+        let remaining = body.amountKobo;
+        const created: { id: string; reference: string; amountKobo: number }[] = [];
+
+        for (const charge of chargeRows) {
+          if (remaining <= 0) break;
+          const balance = Number(charge.amountKobo) - (paidByCharge.get(charge.id) ?? 0);
+          if (balance <= 0) continue;
+          const portion = Math.min(balance, remaining);
+          const [inserted] = await tx
+            .insert(payments)
+            .values({
+              chargeId: charge.id,
+              leaseId: body.leaseId,
+              amountKobo: portion,
+              method: body.method,
+              paidAt,
+              reference: receiptReference(),
+              note: body.note,
+              recordedBy: request.user!.id,
+            })
+            .returning({ id: payments.id, reference: payments.reference, amountKobo: payments.amountKobo });
+          created.push({ ...inserted, amountKobo: Number(inserted.amountKobo) });
+          remaining -= portion;
+        }
+
+        if (remaining > 0) {
+          const [inserted] = await tx
+            .insert(payments)
+            .values({
+              leaseId: body.leaseId,
+              amountKobo: remaining,
+              method: body.method,
+              paidAt,
+              reference: receiptReference(),
+              note: body.note ? `${body.note} (credit)` : "Credit balance",
+              recordedBy: request.user!.id,
+            })
+            .returning({ id: payments.id, reference: payments.reference, amountKobo: payments.amountKobo });
+          created.push({ ...inserted, amountKobo: Number(inserted.amountKobo) });
+        }
+
+        await tx.insert(activity).values({
+          workspaceId,
+          type: "payment",
+          title: "Payment received",
+          subtitle: `${lease.tenantName} · ${lease.unitLabel}, ${lease.propertyName}`,
+        });
+
+        return created;
       });
 
-      return reply.code(201).send({ payments: created, today: todayISO() });
+      if (!result) return reply.code(404).send({ error: "not_found", message: "Lease not found" });
+      return reply.code(201).send({ payments: result, today: todayISO() });
     },
   );
 
-  app.post("/reminders", { preHandler: requireUser }, async (request, reply) => {
+  app.post("/reminders", managers, async (request, reply) => {
     const workspaceId = workspaceOf(request);
     const body = z.object({ leaseId: z.string().uuid() }).parse(request.body);
     const [lease] = await db
@@ -253,7 +260,7 @@ export async function paymentRoutes(app: FastifyInstance) {
         });
       }
       const body = z.object({ leaseId: z.string().uuid() }).parse(request.body);
-      const [row] = await db
+      const chargeRows = await db
         .select({
           tenantEmail: tenants.email,
           amountKobo: charges.amountKobo,
@@ -263,20 +270,32 @@ export async function paymentRoutes(app: FastifyInstance) {
         .innerJoin(tenants, eq(leases.tenantId, tenants.id))
         .innerJoin(charges, eq(charges.leaseId, leases.id))
         .where(and(eq(leases.id, body.leaseId), eq(tenants.userId, request.user!.id)))
-        .orderBy(charges.dueDate)
-        .limit(1);
-      if (!row || !row.tenantEmail) {
+        .orderBy(charges.dueDate);
+      if (!chargeRows.length || !chargeRows[0].tenantEmail) {
         return reply.code(400).send({ error: "no_email", message: "Add an email to your account to pay by card" });
       }
+      const paidRows = await db
+        .select({ chargeId: payments.chargeId, total: sql<string>`sum(${payments.amountKobo})` })
+        .from(payments)
+        .where(eq(payments.leaseId, body.leaseId))
+        .groupBy(payments.chargeId);
+      const paidByCharge = new Map(paidRows.map((r) => [r.chargeId, Number(r.total)]));
+      const target = chargeRows.find(
+        (c) => Number(c.amountKobo) - (paidByCharge.get(c.chargeId) ?? 0) > 0,
+      );
+      if (!target) {
+        return reply.code(409).send({ error: "no_balance", message: "You have no outstanding rent to pay right now" });
+      }
+      const outstandingKobo = Number(target.amountKobo) - (paidByCharge.get(target.chargeId) ?? 0);
       const reference = `HVN-CHK-${Date.now()}`;
       const response = await fetch("https://api.paystack.co/transaction/initialize", {
         method: "POST",
         headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: row.tenantEmail,
-          amount: Number(row.amountKobo),
+          email: chargeRows[0].tenantEmail,
+          amount: outstandingKobo,
           reference,
-          metadata: { leaseId: body.leaseId, chargeId: row.chargeId },
+          metadata: { leaseId: body.leaseId, chargeId: target.chargeId },
         }),
       });
       const payload = (await response.json()) as { status?: boolean; data?: { authorization_url?: string }; message?: string };

@@ -12,7 +12,7 @@ export function ReportsPage() {
   const [month, setMonth] = useState(monthInputValue());
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["reports", month],
     queryFn: () => api<ReportsData>(`/reports${queryString({ month })}`),
   });
@@ -40,6 +40,16 @@ export function ReportsPage() {
         />
       </header>
 
+      {error ? (
+        <div className="card p-8 text-center">
+          <p className="text-[14px] font-semibold text-ink">Could not load statements</p>
+          <p className="mt-1 text-[13px] text-muted">{(error as Error).message}</p>
+          <button type="button" className="btn-soft mt-4" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
       <section className="grid gap-3 sm:grid-cols-3">
         <div className="card flex items-center justify-between bg-navy p-5 text-white">
           <div>
@@ -125,6 +135,8 @@ export function ReportsPage() {
           </div>
         )}
       </section>
+        </>
+      )}
 
       <StatementModal statement={openStatement} monthLabel={data?.monthLabel ?? ""} onClose={() => setOpenId(null)} />
     </div>

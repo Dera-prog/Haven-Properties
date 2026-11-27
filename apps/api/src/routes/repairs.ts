@@ -13,14 +13,14 @@ import {
   units,
   users,
 } from "../db/schema.js";
-import { requireUser, workspaceOf } from "../lib/guards.js";
+import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
 import { initials } from "../lib/money.js";
 
 const reporter = alias(users, "reporter");
 const assignee = alias(users, "assignee");
 
 export async function repairRoutes(app: FastifyInstance) {
-  app.get("/repairs", { preHandler: requireUser }, async (request) => {
+  app.get("/repairs", { preHandler: [requireUser, requireRole("owner", "agent")] }, async (request) => {
     const workspaceId = workspaceOf(request);
     const rows = await db
       .select({
@@ -97,6 +97,14 @@ export async function repairRoutes(app: FastifyInstance) {
       .limit(1);
     if (!row) return reply.code(404).send({ error: "not_found", message: "Request not found" });
 
+    const role = request.user!.role;
+    if (role === "tenant" && row.reporterId !== request.user!.id) {
+      return reply.code(403).send({ error: "forbidden", message: "You can only view your own requests" });
+    }
+    if (role === "caretaker" && row.assigneeId !== request.user!.id) {
+      return reply.code(403).send({ error: "forbidden", message: "This request is not assigned to you" });
+    }
+
     const messages = await db
       .select({
         id: maintenanceMessages.id,
@@ -111,10 +119,13 @@ export async function repairRoutes(app: FastifyInstance) {
       .where(eq(maintenanceMessages.requestId, id))
       .orderBy(asc(maintenanceMessages.createdAt));
 
-    const team = await db
-      .select({ id: users.id, name: users.name, role: users.role })
-      .from(users)
-      .where(and(eq(users.workspaceId, workspaceId), inArray(users.role, ["owner", "agent", "caretaker"])));
+    const team =
+      role === "owner" || role === "agent"
+        ? await db
+            .select({ id: users.id, name: users.name, role: users.role })
+            .from(users)
+            .where(and(eq(users.workspaceId, workspaceId), inArray(users.role, ["owner", "agent", "caretaker"])))
+        : [];
 
     return {
       repair: {
@@ -141,7 +152,7 @@ export async function repairRoutes(app: FastifyInstance) {
       .parse(request.body);
 
     let unitId = body.unitId ?? null;
-    if (!unitId && request.user!.role === "tenant") {
+    if (request.user!.role === "tenant") {
       const [row] = await db
         .select({ unitId: leases.unitId })
         .from(leases)
@@ -149,6 +160,16 @@ export async function repairRoutes(app: FastifyInstance) {
         .where(and(eq(tenants.userId, request.user!.id), eq(leases.status, "active")))
         .limit(1);
       unitId = row?.unitId ?? null;
+    } else if (unitId) {
+      const [unitRow] = await db
+        .select({ id: units.id })
+        .from(units)
+        .innerJoin(properties, eq(units.propertyId, properties.id))
+        .where(and(eq(units.id, unitId), eq(properties.workspaceId, workspaceId)))
+        .limit(1);
+      if (!unitRow) {
+        return reply.code(400).send({ error: "invalid_unit", message: "Choose a unit in this workspace" });
+      }
     }
 
     const [repair] = await db
@@ -183,7 +204,10 @@ export async function repairRoutes(app: FastifyInstance) {
     return reply.code(201).send({ repair: { ...repair, ...created } });
   });
 
-  app.patch("/repairs/:id", { preHandler: requireUser }, async (request, reply) => {
+  app.patch(
+    "/repairs/:id",
+    { preHandler: [requireUser, requireRole("owner", "agent", "caretaker")] },
+    async (request, reply) => {
     const workspaceId = workspaceOf(request);
     const { id } = request.params as { id: string };
     const body = z
@@ -200,11 +224,30 @@ export async function repairRoutes(app: FastifyInstance) {
       .limit(1);
     if (!existing) return reply.code(404).send({ error: "not_found", message: "Request not found" });
 
-    if (request.user!.role === "tenant" && existing.reportedBy !== request.user!.id) {
-      return reply.code(403).send({ error: "forbidden", message: "You can only update your own requests" });
+    if (request.user!.role === "caretaker") {
+      if (existing.assigneeId !== request.user!.id) {
+        return reply.code(403).send({ error: "forbidden", message: "This request is not assigned to you" });
+      }
+      if (body.assigneeId !== undefined) {
+        return reply.code(403).send({ error: "forbidden", message: "Only a manager can reassign requests" });
+      }
     }
-    if (request.user!.role === "caretaker" && existing.assigneeId !== request.user!.id) {
-      return reply.code(403).send({ error: "forbidden", message: "This request is not assigned to you" });
+
+    if (body.assigneeId) {
+      const [staff] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(
+          and(
+            eq(users.id, body.assigneeId),
+            eq(users.workspaceId, workspaceId),
+            inArray(users.role, ["owner", "agent", "caretaker"]),
+          ),
+        )
+        .limit(1);
+      if (!staff) {
+        return reply.code(400).send({ error: "invalid_assignee", message: "Pick a team member from this workspace" });
+      }
     }
 
     const patch: Partial<typeof maintenanceRequests.$inferInsert> = {};
@@ -229,18 +272,31 @@ export async function repairRoutes(app: FastifyInstance) {
     }
 
     return { repair: updated };
-  });
+    },
+  );
 
   app.post("/repairs/:id/messages", { preHandler: requireUser }, async (request, reply) => {
     const workspaceId = workspaceOf(request);
     const { id } = request.params as { id: string };
     const body = z.object({ body: z.string().min(1, "Write a message").max(2000) }).parse(request.body);
     const [existing] = await db
-      .select({ id: maintenanceRequests.id })
+      .select({
+        id: maintenanceRequests.id,
+        reportedBy: maintenanceRequests.reportedBy,
+        assigneeId: maintenanceRequests.assigneeId,
+      })
       .from(maintenanceRequests)
       .where(and(eq(maintenanceRequests.id, id), eq(maintenanceRequests.workspaceId, workspaceId)))
       .limit(1);
     if (!existing) return reply.code(404).send({ error: "not_found", message: "Request not found" });
+
+    const role = request.user!.role;
+    if (role === "tenant" && existing.reportedBy !== request.user!.id) {
+      return reply.code(403).send({ error: "forbidden", message: "You can only comment on your own requests" });
+    }
+    if (role === "caretaker" && existing.assigneeId !== request.user!.id) {
+      return reply.code(403).send({ error: "forbidden", message: "This request is not assigned to you" });
+    }
 
     const [message] = await db
       .insert(maintenanceMessages)

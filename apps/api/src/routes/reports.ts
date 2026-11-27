@@ -2,13 +2,13 @@ import type { FastifyInstance } from "fastify";
 import { and, eq, gte, lt } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { leases, payments, properties, tenants, units } from "../db/schema.js";
-import { requireUser, workspaceOf } from "../lib/guards.js";
+import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
 import { monthLabel } from "../lib/money.js";
 
 const AGENT_FEE_RATE = 0.05;
 
 export async function reportRoutes(app: FastifyInstance) {
-  app.get("/reports", { preHandler: requireUser }, async (request) => {
+  app.get("/reports", { preHandler: [requireUser, requireRole("owner", "agent")] }, async (request) => {
     const workspaceId = workspaceOf(request);
     const query = request.query as { month?: string };
     const now = new Date();
@@ -80,7 +80,7 @@ export async function reportRoutes(app: FastifyInstance) {
     return { month, monthLabel: monthLabel(`${month}-01`), statements, totals, agentFeeRate: AGENT_FEE_RATE };
   });
 
-  app.get("/reports/:propertyId", { preHandler: requireUser }, async (request, reply) => {
+  app.get("/reports/:propertyId", { preHandler: [requireUser, requireRole("owner", "agent")] }, async (request, reply) => {
     const workspaceId = workspaceOf(request);
     const { propertyId } = request.params as { propertyId: string };
     const query = request.query as { month?: string };
