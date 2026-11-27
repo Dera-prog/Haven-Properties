@@ -83,7 +83,7 @@ export function ProfilePage() {
     : "—";
   const mismatch = Boolean(passwords.confirm) && passwords.next !== passwords.confirm;
   const passwordReady =
-    passwords.current.length > 0 && passwords.next.length >= 8 && passwords.next === passwords.confirm;
+    passwords.current.length > 0 && passwords.next.length >= 11 && passwords.next === passwords.confirm;
   const detailsReady = form.name.trim().length >= 2 && form.phone.length === 11;
 
   const quickLinks = [
@@ -279,7 +279,7 @@ export function ProfilePage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="font-display text-[17px] font-semibold text-ink">Password</h2>
-                  <p className="text-[12px] text-muted">Use at least 8 characters. A phrase works well.</p>
+                  <p className="text-[12px] text-muted">Use at least 11 characters. A phrase works well.</p>
                 </div>
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E7F2EC] text-[#2F7D5F]">
                   <KeyRound size={17} />
@@ -321,7 +321,7 @@ export function ProfilePage() {
                       setPasswordMsg(null);
                     }}
                     autoComplete="new-password"
-                    placeholder="At least 8 characters"
+                    placeholder="At least 11 characters"
                   />
                 </div>
                 <div>

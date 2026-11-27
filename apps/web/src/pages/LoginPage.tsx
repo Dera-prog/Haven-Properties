@@ -211,7 +211,8 @@ export function LoginPage() {
                 id="login-password"
                 value={form.password}
                 onChange={(event) => setForm({ ...form, password: event.target.value })}
-                placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+                placeholder={mode === "signup" ? "At least 11 characters" : "Your password"}
+                minLength={mode === "signup" ? 11 : undefined}
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 required
               />
