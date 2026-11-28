@@ -471,14 +471,17 @@ export function DashboardPage() {
   );
 }
 
-function EmptyDashboard({
+export function EmptyDashboard({
   greetingName,
   workspaceName,
+  variant = "owner",
 }: {
   greetingName: string;
   workspaceName: string | null;
+  variant?: "owner" | "agent";
 }) {
-  const workspace = workspaceName ?? "your portfolio";
+  const isAgent = variant === "agent";
+  const workspace = workspaceName ?? (isAgent ? "your agency" : "your portfolio");
   const steps = [
     {
       icon: Building2,
@@ -495,7 +498,9 @@ function EmptyDashboard({
     {
       icon: UserRound,
       title: "Complete your profile",
-      body: "Add your phone number, set a new password and check your workspace.",
+      body: isAgent
+        ? "Add your phone number and set a new password so owners can always reach you."
+        : "Add your phone number, set a new password and check your workspace.",
       to: "/app/profile",
     },
   ];

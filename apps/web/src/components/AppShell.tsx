@@ -85,6 +85,8 @@ export function AppShell() {
     title: "Haven",
     subtitle: "Property management",
   };
+  const subtitle =
+    location.pathname === "/app" && user?.role === "agent" ? "Your agency at a glance" : meta.subtitle;
 
   const { data: dashboard } = useQuery({
     queryKey: ["dashboard"],
@@ -229,7 +231,7 @@ export function AppShell() {
           <header className="sticky top-0 z-30 hidden h-[76px] items-center justify-between gap-6 border-b border-line/80 bg-white/85 px-8 backdrop-blur lg:flex">
             <div>
               <h1 className="font-display text-[21px] font-bold tracking-[-0.02em] text-ink">{meta.title}</h1>
-              <p className="text-[12px] text-muted">{meta.subtitle}</p>
+              <p className="text-[12px] text-muted">{subtitle}</p>
             </div>
 
             <div className="flex items-center gap-2.5">

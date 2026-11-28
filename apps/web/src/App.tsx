@@ -8,6 +8,7 @@ import { landingFor, useAuth } from "./lib/session";
 import type { Role } from "./lib/types";
 import { AccountPage } from "./pages/AccountPage";
 import { AddPropertyPage } from "./pages/AddPropertyPage";
+import { AgentDashboardPage } from "./pages/AgentDashboardPage";
 import { CaretakerPage } from "./pages/CaretakerPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { HistoryPage } from "./pages/HistoryPage";
@@ -54,6 +55,11 @@ function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) 
   if (!user) return <Navigate to="/login" replace />;
   if (!roles.includes(user.role)) return <Navigate to={landingFor(user.role)} replace />;
   return <>{children}</>;
+}
+
+function DashboardRoute() {
+  const { user } = useAuth();
+  return user?.role === "agent" ? <AgentDashboardPage /> : <DashboardPage />;
 }
 
 function LoginRoute() {
@@ -107,7 +113,7 @@ export function App() {
           </Protected>
         }
       >
-        <Route index element={<DashboardPage />} />
+        <Route index element={<DashboardRoute />} />
         <Route path="history" element={<HistoryPage />} />
         <Route path="properties" element={<PropertiesPage />} />
         <Route path="properties/new" element={<AddPropertyPage />} />
