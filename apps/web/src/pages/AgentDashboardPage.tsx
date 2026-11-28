@@ -363,7 +363,7 @@ export function AgentDashboardPage() {
                 <div>
                   <h2 className="font-display text-[17px] font-semibold text-ink">Collection trend</h2>
                   <p className="text-[12px] text-muted">
-                    Collected against what was due, last 12 months
+                    Collected against what was due, since February
                     {history.since
                       ? ` · since ${new Date(history.since).toLocaleDateString("en-GB", {
                           month: "short",

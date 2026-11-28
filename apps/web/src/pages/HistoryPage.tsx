@@ -161,7 +161,7 @@ export function HistoryPage() {
               <section className="card p-5">
                 <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-[17px] font-semibold text-ink">Last 12 months</h2>
+                    <h2 className="font-display text-[17px] font-semibold text-ink">Since February</h2>
                     <p className="text-[12px] text-muted">Rent collected against rent that fell due</p>
                   </div>
                 </div>
@@ -172,8 +172,8 @@ export function HistoryPage() {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
                   <p className="text-[12px] text-muted">
-                    {naira(data.monthly.reduce((sum, entry) => sum + entry.collectedKobo, 0))} collected in the last
-                    12 months
+                    {naira(data.monthly.reduce((sum, entry) => sum + entry.collectedKobo, 0))} collected since
+                    February
                   </p>
                   <Link
                     to="/app/reports"
