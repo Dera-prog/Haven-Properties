@@ -79,6 +79,13 @@ export function RemindModal({ entry, onClose }: { entry: BoardEntry | null; onCl
     },
   });
 
+  const { data: settings } = useQuery({
+    queryKey: ["settings"],
+    queryFn: () => api<{ integrations: { whatsapp: boolean } }>("/settings"),
+    enabled: Boolean(entry),
+  });
+  const whatsappConnected = Boolean(settings?.integrations.whatsapp);
+
   const status = live?.status ?? result?.status ?? null;
   const failureText = live?.error ?? result?.error ?? null;
 
@@ -188,7 +195,9 @@ export function RemindModal({ entry, onClose }: { entry: BoardEntry | null; onCl
           <p className="flex items-start gap-2 text-[12px] leading-5 text-muted">
             <Send size={14} className="mt-0.5 shrink-0" />
             {!result
-              ? "Haven sends this from its own WhatsApp number and tracks delivery as it happens."
+              ? whatsappConnected
+                ? "Haven sends this from its own WhatsApp number and tracks delivery as it happens."
+                : "Automatic sending is not connected yet. You'll get the message ready to send in WhatsApp, and Haven still logs the reminder."
               : result.mode === "manual"
                 ? "Automatic sending is not connected yet, so WhatsApp opens with the message ready. Haven still logs the reminder."
                 : result.status === "failed"

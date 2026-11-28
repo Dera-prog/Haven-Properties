@@ -443,7 +443,7 @@ export function AgentDashboardPage() {
             <button
               type="button"
               onClick={() => actions.openRecord()}
-              className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-2 -my-1.5 -mr-2 text-[12px] font-semibold text-brand transition hover:bg-brand/8"
             >
               Record a payment <ArrowUpRight size={13} />
             </button>
