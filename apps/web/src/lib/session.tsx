@@ -18,6 +18,8 @@ type AuthContextValue = {
     email: string;
     phone: string;
     password: string;
+    moveInDate?: string;
+    preferredUnit?: string;
   }) => Promise<SessionUser>;
   refresh: () => Promise<SessionUser | null>;
   logout: () => void;

@@ -8,6 +8,8 @@ export type SessionUser = {
   role: Role;
   workspaceId: string | null;
   workspaceName?: string | null;
+  moveInDate?: string | null;
+  preferredUnit?: string | null;
   settings?: NotificationSettings;
 };
 
@@ -26,6 +28,8 @@ export type ProfileData = {
     phone: string | null;
     role: Role;
     workspaceId: string | null;
+    moveInDate?: string | null;
+    preferredUnit?: string | null;
     createdAt: string;
   };
   workspace: { id: string; name: string } | null;

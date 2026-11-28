@@ -20,14 +20,19 @@ export function TenantLeasePage() {
     queryFn: () => api<ProfileData>("/profile"),
   });
 
-  const [form, setForm] = useState({ name: "", phone: "" });
+  const [form, setForm] = useState({ name: "", phone: "", moveInDate: "", preferredUnit: "" });
   const [detailsMsg, setDetailsMsg] = useState<Message>(null);
   const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
   const [passwordMsg, setPasswordMsg] = useState<Message>(null);
 
   useEffect(() => {
     if (profile.data?.user) {
-      setForm({ name: profile.data.user.name, phone: phoneDigits(profile.data.user.phone ?? "") });
+      setForm({
+        name: profile.data.user.name,
+        phone: phoneDigits(profile.data.user.phone ?? ""),
+        moveInDate: profile.data.user.moveInDate ?? "",
+        preferredUnit: profile.data.user.preferredUnit ?? "",
+      });
     }
   }, [profile.data?.user]);
 
@@ -35,7 +40,12 @@ export function TenantLeasePage() {
     mutationFn: async () =>
       api<{ user: SessionUser }>("/profile", {
         method: "PATCH",
-        body: JSON.stringify({ name: form.name.trim(), phone: form.phone.trim() }),
+        body: JSON.stringify({
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          moveInDate: form.moveInDate || null,
+          preferredUnit: form.preferredUnit.trim() || null,
+        }),
       }),
     onSuccess: async () => {
       await refresh();
@@ -257,6 +267,33 @@ export function TenantLeasePage() {
                     placeholder="08030000000"
                     required
                   />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="label" htmlFor="tenant-account-move-in">
+                      Move-in date <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="tenant-account-move-in"
+                      type="date"
+                      className="field"
+                      value={form.moveInDate}
+                      onChange={(event) => setForm({ ...form, moveInDate: event.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="tenant-account-unit">
+                      Preferred unit <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="tenant-account-unit"
+                      className="field"
+                      maxLength={60}
+                      value={form.preferredUnit}
+                      onChange={(event) => setForm({ ...form, preferredUnit: event.target.value })}
+                      placeholder="Flat 1B or 2-bedroom"
+                    />
+                  </div>
                 </div>
 
                 {detailsMsg ? (

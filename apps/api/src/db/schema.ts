@@ -26,6 +26,8 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   role: text("role").notNull().default("owner"), // owner | agent | caretaker | tenant
   avatarTone: text("avatar_tone").notNull().default("navy"),
+  moveInDate: date("move_in_date"),
+  preferredUnit: text("preferred_unit"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

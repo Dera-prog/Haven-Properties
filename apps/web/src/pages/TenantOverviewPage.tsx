@@ -16,7 +16,6 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  UserRound,
   Wrench,
 } from "lucide-react";
 import { ApiError, api } from "../lib/api";
@@ -126,26 +125,58 @@ export function TenantOverviewPage() {
     const noLease = error instanceof ApiError && error.status === 404;
     if (noLease) {
       const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
-      const details = `${user?.email ?? ""} · ${user?.phone ?? ""}`;
+      const details = [
+        user?.email,
+        user?.phone,
+        user?.moveInDate ? `Move-in ${user.moveInDate}` : null,
+        user?.preferredUnit ? `Unit ${user.preferredUnit}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
       const copyDetails = async () => {
         await navigator.clipboard.writeText(details);
         setCopiedDetails(true);
         setTimeout(() => setCopiedDetails(false), 1800);
       };
-      const steps = [
+      const hasDetails = Boolean(user?.moveInDate || user?.preferredUnit);
+      const doneCount = 1 + (hasDetails ? 1 : 0);
+      type ChecklistItem = {
+        icon: typeof CheckCircle2;
+        title: string;
+        body: string;
+        done: boolean;
+        action: { label: string; to: string } | null;
+        check?: boolean;
+      };
+      const checklist: ChecklistItem[] = [
         {
-          icon: UserRound,
-          title: "Check your details",
-          body: "Your landlord links you with the email and phone on this account, so make sure they are current.",
-          to: "/portal/lease",
-          cta: "Open my details",
+          icon: CheckCircle2,
+          title: "Account created",
+          body: "Your Haven login is ready to use.",
+          done: true,
+          action: null,
+        },
+        {
+          icon: CalendarDays,
+          title: "Add your move-in details",
+          body: hasDetails
+            ? [
+                user?.moveInDate ? `Move-in ${dateLabel(user.moveInDate)}` : null,
+                user?.preferredUnit ? `Unit: ${user.preferredUnit}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "Tell your landlord when you plan to move and which unit you are after.",
+          done: hasDetails,
+          action: { label: hasDetails ? "Edit details" : "Add details", to: "/portal/lease" },
         },
         {
           icon: Link2,
-          title: "Ask your landlord to link you",
-          body: "They add you to your unit from Haven using these exact details — there is no invite code to chase.",
-          to: "/portal/updates",
-          cta: "See updates",
+          title: "Get linked to your lease",
+          body: "Your landlord adds you with this email and phone. This page updates automatically.",
+          done: false,
+          action: null,
+          check: true,
         },
       ];
       const previews = [
@@ -202,26 +233,61 @@ export function TenantOverviewPage() {
             <section className="card p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-[17px] font-semibold text-ink">Two steps to go live</h2>
-                  <p className="text-[12px] text-muted">The second one is on your landlord — this page updates by itself.</p>
+                  <h2 className="font-display text-[17px] font-semibold text-ink">Getting set up</h2>
+                  <p className="text-[12px] text-muted">
+                    The last step is on your landlord — this page updates by itself.
+                  </p>
                 </div>
-                <span className="chip bg-[#EAF2FB] text-brand">0 of 2 done</span>
+                <span className="chip bg-[#EAF2FB] text-brand">{doneCount} of 3 done</span>
               </div>
               <ol className="mt-4 space-y-2">
-                {steps.map((step, index) => (
-                  <li key={step.title} className="rounded-xl border border-line/70 px-3.5 py-3">
+                {checklist.map((step) => (
+                  <li
+                    key={step.title}
+                    className={
+                      step.done
+                        ? "rounded-xl border border-[#BFE3D0] bg-[#F4FAF7] px-3.5 py-3"
+                        : "rounded-xl border border-line/70 px-3.5 py-3"
+                    }
+                  >
                     <div className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
-                        <step.icon size={16} />
+                      <span
+                        className={
+                          step.done
+                            ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F3ED] text-[#226B4F]"
+                            : "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand"
+                        }
+                      >
+                        {step.done ? <CheckCircle2 size={16} /> : <step.icon size={16} />}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-semibold text-ink">
-                          {index + 1}. {step.title}
+                        <p className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink">
+                          {step.title}
+                          {step.done ? (
+                            <span className="rounded-full bg-[#E8F3ED] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#226B4F]">
+                              Done
+                            </span>
+                          ) : null}
                         </p>
                         <p className="mt-0.5 text-[12px] leading-5 text-muted">{step.body}</p>
-                        <Link to={step.to} className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-brand">
-                          {step.cta} <ArrowRight size={13} />
-                        </Link>
+                        {step.action ? (
+                          <Link
+                            to={step.action.to}
+                            className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-brand"
+                          >
+                            {step.action.label} <ArrowRight size={13} />
+                          </Link>
+                        ) : null}
+                        {step.check ? (
+                          <button
+                            type="button"
+                            onClick={() => void refetch()}
+                            disabled={isFetching}
+                            className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-brand disabled:opacity-50"
+                          >
+                            {isFetching ? "Checking…" : "Check for my lease"} <ArrowRight size={13} />
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   </li>
@@ -241,6 +307,18 @@ export function TenantOverviewPage() {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Phone</p>
                   <p className="text-[13px] font-semibold text-ink">{user?.phone ?? "—"}</p>
                 </div>
+                {user?.moveInDate ? (
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Move-in date</p>
+                    <p className="text-[13px] font-semibold text-ink">{dateLabel(user.moveInDate)}</p>
+                  </div>
+                ) : null}
+                {user?.preferredUnit ? (
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Preferred unit</p>
+                    <p className="text-[13px] font-semibold text-ink">{user.preferredUnit}</p>
+                  </div>
+                ) : null}
               </div>
               <button
                 type="button"

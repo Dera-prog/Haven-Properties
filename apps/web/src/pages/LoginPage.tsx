@@ -24,6 +24,8 @@ export function LoginPage() {
     email: "",
     phone: "",
     password: "",
+    moveInDate: "",
+    preferredUnit: "",
   });
 
   async function signIn(email: string, password: string) {
@@ -54,6 +56,8 @@ export function LoginPage() {
           email: form.email.trim(),
           phone: form.phone.trim(),
           password: form.password,
+          moveInDate: form.moveInDate || undefined,
+          preferredUnit: form.preferredUnit.trim() || undefined,
         });
         sessionStorage.setItem("haven.welcome", "1");
         navigate("/portal", { replace: true });
@@ -246,10 +250,39 @@ export function LoginPage() {
                   />
                 </div>
                 {account === "tenant" ? (
-                  <p className="rounded-xl bg-[#EAF2FB] px-3.5 py-2.5 text-[12px] leading-5 text-brand">
-                    Tenant accounts are free. Use the same email and phone your landlord has on file — your rent,
-                    receipts and repairs appear as soon as they link your lease.
-                  </p>
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="label" htmlFor="signup-move-in">
+                          Move-in date <span className="font-normal text-muted">(optional)</span>
+                        </label>
+                        <input
+                          id="signup-move-in"
+                          type="date"
+                          className="field"
+                          value={form.moveInDate}
+                          onChange={(event) => setForm({ ...form, moveInDate: event.target.value })}
+                        />
+                      </div>
+                      <div>
+                        <label className="label" htmlFor="signup-unit">
+                          Preferred unit <span className="font-normal text-muted">(optional)</span>
+                        </label>
+                        <input
+                          id="signup-unit"
+                          className="field"
+                          maxLength={60}
+                          value={form.preferredUnit}
+                          onChange={(event) => setForm({ ...form, preferredUnit: event.target.value })}
+                          placeholder="Flat 1B or 2-bedroom"
+                        />
+                      </div>
+                    </div>
+                    <p className="rounded-xl bg-[#EAF2FB] px-3.5 py-2.5 text-[12px] leading-5 text-brand">
+                      Tenant accounts are free. Use the same email and phone your landlord has on file — your rent,
+                      receipts and repairs appear as soon as they link your lease.
+                    </p>
+                  </>
                 ) : null}
               </>
             ) : null}

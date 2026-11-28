@@ -24,6 +24,8 @@ const tenantRegisterSchema = z.object({
   email: z.string().email("Enter a valid email"),
   phone: z.string().trim().regex(/^\d{11}$/, "Enter an 11-digit phone number"),
   password: z.string().min(11, "Use at least 11 characters"),
+  moveInDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid move-in date").optional(),
+  preferredUnit: z.string().trim().max(60, "Keep the unit description under 60 characters").optional(),
 });
 
 export async function authRoutes(app: FastifyInstance) {
@@ -109,6 +111,8 @@ export async function authRoutes(app: FastifyInstance) {
         phone: body.phone.trim(),
         passwordHash: hashPassword(body.password),
         role: "tenant",
+        moveInDate: body.moveInDate ?? null,
+        preferredUnit: body.preferredUnit || null,
       })
       .returning();
     await db.insert(userSettings).values({ userId: user.id });
@@ -122,7 +126,13 @@ export async function authRoutes(app: FastifyInstance) {
     };
     return reply.code(201).send({
       token: signToken(session),
-      user: { ...session, phone: user.phone, workspaceName: null },
+      user: {
+        ...session,
+        phone: user.phone,
+        workspaceName: null,
+        moveInDate: user.moveInDate,
+        preferredUnit: user.preferredUnit,
+      },
     });
   });
 
@@ -131,11 +141,17 @@ export async function authRoutes(app: FastifyInstance) {
     const [workspace] = user.workspaceId
       ? await db.select().from(workspaces).where(eq(workspaces.id, user.workspaceId)).limit(1)
       : [];
-    const [row] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, user.id)).limit(1);
+    const [row] = await db
+      .select({ phone: users.phone, moveInDate: users.moveInDate, preferredUnit: users.preferredUnit })
+      .from(users)
+      .where(eq(users.id, user.id))
+      .limit(1);
     const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, user.id)).limit(1);
     return {
       ...user,
       phone: row?.phone ?? null,
+      moveInDate: row?.moveInDate ?? null,
+      preferredUnit: row?.preferredUnit ?? null,
       workspaceName: workspace?.name ?? null,
       settings: settings ?? { whatsapp: true, sms: true, email: true, reminderDays: 3 },
     };
@@ -174,6 +190,8 @@ export async function authRoutes(app: FastifyInstance) {
         phone: row.phone,
         role: row.role,
         workspaceId: row.workspaceId,
+        moveInDate: row.moveInDate,
+        preferredUnit: row.preferredUnit,
         createdAt: row.createdAt,
       },
       workspace: workspace ? { id: workspace.id, name: workspace.name } : null,
@@ -187,13 +205,17 @@ export async function authRoutes(app: FastifyInstance) {
       .object({
         name: z.string().trim().min(2, "Enter your full name").max(80, "That name is too long"),
         phone: z.string().trim().regex(/^\d{11}$/, "Enter an 11-digit phone number"),
+        moveInDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid move-in date").nullable(),
+        preferredUnit: z.string().trim().max(60, "Keep the unit description under 60 characters").nullable(),
       })
       .partial()
       .parse(request.body);
 
-    const patch: { name?: string; phone?: string } = {};
+    const patch: { name?: string; phone?: string; moveInDate?: string | null; preferredUnit?: string | null } = {};
     if (body.name !== undefined) patch.name = body.name;
     if (body.phone !== undefined) patch.phone = body.phone;
+    if (body.moveInDate !== undefined) patch.moveInDate = body.moveInDate || null;
+    if (body.preferredUnit !== undefined) patch.preferredUnit = body.preferredUnit || null;
     if (Object.keys(patch).length === 0) {
       throw Object.assign(new Error("Nothing to update"), { statusCode: 400 });
     }
@@ -207,6 +229,8 @@ export async function authRoutes(app: FastifyInstance) {
         phone: updated.phone,
         role: updated.role,
         workspaceId: updated.workspaceId,
+        moveInDate: updated.moveInDate,
+        preferredUnit: updated.preferredUnit,
       },
     };
   });

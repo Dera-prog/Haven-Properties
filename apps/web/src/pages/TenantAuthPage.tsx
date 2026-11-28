@@ -19,7 +19,14 @@ export function TenantAuthPage() {
   const { login, registerTenant } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    password: "",
+    moveInDate: "",
+    preferredUnit: "",
+  });
 
   function switchMode(next: "signin" | "signup") {
     setError(null);
@@ -40,6 +47,8 @@ export function TenantAuthPage() {
               email: form.email.trim(),
               phone: form.phone.trim(),
               password: form.password,
+              moveInDate: form.moveInDate || undefined,
+              preferredUnit: form.preferredUnit.trim() || undefined,
             });
       if (user.role === "tenant") {
         if (mode === "signup") sessionStorage.setItem("haven.welcome", "1");
@@ -169,6 +178,33 @@ export function TenantAuthPage() {
                     autoComplete="tel"
                     required
                   />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="label" htmlFor="tenant-move-in">
+                      Move-in date <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="tenant-move-in"
+                      type="date"
+                      className="field"
+                      value={form.moveInDate}
+                      onChange={(event) => setForm({ ...form, moveInDate: event.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="tenant-unit">
+                      Preferred unit <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="tenant-unit"
+                      className="field"
+                      maxLength={60}
+                      value={form.preferredUnit}
+                      onChange={(event) => setForm({ ...form, preferredUnit: event.target.value })}
+                      placeholder="Flat 1B or 2-bedroom"
+                    />
+                  </div>
                 </div>
               </>
             ) : null}
