@@ -38,8 +38,13 @@ export function HistoryPage() {
       <div className="space-y-5">
         <Skeleton className="h-16 w-64" />
         <Skeleton className="h-[190px] w-full" />
-        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
+        <div
+          className={clsx(
+            "grid grid-cols-2 gap-3.5",
+            user?.role === "agent" ? "md:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4",
+          )}
+        >
+          {Array.from({ length: user?.role === "agent" ? 5 : 4 }).map((_, index) => (
             <Skeleton key={index} className="h-[110px] w-full" />
           ))}
         </div>
@@ -67,6 +72,7 @@ export function HistoryPage() {
   const commission = data.commission;
   const avgMonthly = lifetime.collectedKobo / Math.max(data.monthsActive, 1);
   const commissionAvg = commission.totalKobo / Math.max(data.monthsActive, 1);
+  const availableCount = data.properties.filter((property) => property.listingStatus === "available").length;
   const commissionMonthly = commission.monthly.map((entry) => ({
     month: entry.month,
     label: entry.label,
@@ -129,12 +135,18 @@ export function HistoryPage() {
                   )}
                 </p>
               </div>
-              <div className="grid grid-cols-3 gap-2 lg:min-w-[360px]">
+              <div
+                className={clsx(
+                  "grid gap-2",
+                  isAgent ? "grid-cols-2 sm:grid-cols-4 lg:min-w-[460px]" : "grid-cols-3 lg:min-w-[360px]",
+                )}
+              >
                 {(isAgent
                   ? [
                       { label: "This year", value: naira(commission.totalKobo, { compact: true }) },
                       { label: "Avg / month", value: naira(commissionAvg, { compact: true }) },
                       { label: "Deals closed", value: String(commission.dealCount) },
+                      { label: "Available", value: String(availableCount) },
                     ]
                   : [
                       { label: "This year", value: naira(lifetime.thisYearKobo, { compact: true }) },
@@ -153,23 +165,14 @@ export function HistoryPage() {
             </div>
           </section>
 
-          <section className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+          <section
+            className={clsx(
+              "grid grid-cols-2 gap-3.5",
+              isAgent ? "md:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4",
+            )}
+          >
             {isAgent ? (
               <>
-                <StatCard
-                  label="Commission earned"
-                  value={naira(commission.totalKobo, { compact: true })}
-                  hint={`${commission.dealCount} deals since February`}
-                  icon={Banknote}
-                  tone="green"
-                />
-                <StatCard
-                  label="Avg / month"
-                  value={naira(commissionAvg, { compact: true })}
-                  hint={`Across ${data.monthsActive} month${data.monthsActive === 1 ? "" : "s"}`}
-                  icon={CalendarDays}
-                  tone="navy"
-                />
                 <StatCard
                   label="Sold"
                   value={String(commission.soldCount)}
@@ -183,6 +186,27 @@ export function HistoryPage() {
                   hint="Tenancies placed"
                   icon={Home}
                   tone="amber"
+                />
+                <StatCard
+                  label="Available properties"
+                  value={String(availableCount)}
+                  hint="Not yet sold or rented"
+                  icon={Building2}
+                  tone="navy"
+                />
+                <StatCard
+                  label="Commission earned"
+                  value={naira(commission.totalKobo, { compact: true })}
+                  hint={`${commission.dealCount} deals since February`}
+                  icon={Banknote}
+                  tone="green"
+                />
+                <StatCard
+                  label="Avg / month"
+                  value={naira(commissionAvg, { compact: true })}
+                  hint={`Across ${data.monthsActive} month${data.monthsActive === 1 ? "" : "s"}`}
+                  icon={CalendarDays}
+                  tone="navy"
                 />
               </>
             ) : (
