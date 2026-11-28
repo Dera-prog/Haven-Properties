@@ -91,8 +91,8 @@ export function AgentDashboardPage() {
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <article className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] px-5 py-6 text-white shadow-[0_24px_60px_-32px_rgba(16,45,80,0.7)] sm:px-7">
           <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-          <div className="relative">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
+          <div className="relative flex h-full flex-col">
+            <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
               <TrendingUp size={13} /> {data.monthLabel} collections
             </p>
             <p className="mt-3 font-display text-[38px] font-bold tracking-[-0.02em] sm:text-[44px]">
@@ -118,6 +118,19 @@ export function AgentDashboardPage() {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-white/60">{item.label}</p>
                 </div>
               ))}
+            </div>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4">
+              <p className="text-[12px] text-white/70">
+                {board.overdue.length > 0
+                  ? `${board.overdue.length} overdue · ${naira(stats.outstandingKobo)} still to collect`
+                  : "No arrears right now — every lease is settled"}
+              </p>
+              <Link
+                to="/app/payments"
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-lime hover:underline"
+              >
+                Open chase list <ChevronRight size={13} />
+              </Link>
             </div>
           </div>
         </article>
@@ -320,8 +333,9 @@ export function AgentDashboardPage() {
         </section>
       ) : null}
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <article className="card overflow-hidden">
+      <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-4">
+          <article className="card overflow-hidden">
           <div className="flex items-start justify-between px-5 pt-5">
             <div>
               <h2 className="font-display text-[17px] font-semibold text-ink">Rent board</h2>
@@ -434,7 +448,51 @@ export function AgentDashboardPage() {
               Record a payment <ArrowUpRight size={13} />
             </button>
           </div>
-        </article>
+          </article>
+
+          {history ? (
+            <article className="card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-[17px] font-semibold text-ink">Collection trend</h2>
+                  <p className="text-[12px] text-muted">
+                    Collected against what was due, last 12 months
+                    {history.since
+                      ? ` · since ${new Date(history.since).toLocaleDateString("en-GB", {
+                          month: "short",
+                          year: "numeric",
+                        })}`
+                      : ""}
+                  </p>
+                </div>
+                <Link to="/app/history" className="btn-soft">
+                  <TrendingUp size={15} /> Full history
+                </Link>
+              </div>
+              <div className="mt-4">
+                <MonthlyRentChart monthly={history.monthly} />
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line/70 pt-4 sm:grid-cols-4">
+                {[
+                  { label: "Lifetime collected", value: naira(history.lifetime.collectedKobo, { compact: true }) },
+                  {
+                    label: "Avg / month",
+                    value: naira(history.lifetime.collectedKobo / Math.max(history.monthsActive, 1), {
+                      compact: true,
+                    }),
+                  },
+                  { label: "Tenants", value: String(history.lifetime.tenantCount) },
+                  { label: "Payments", value: String(history.lifetime.paymentCount) },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl bg-paper px-3 py-2.5">
+                    <p className="font-display text-[17px] font-bold text-ink">{item.value}</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{item.label}</p>
+                  </div>
+                ))}
+              </div>
+            </article>
+          ) : null}
+        </div>
 
         <div className="space-y-4">
           <article className="card p-5">
@@ -510,49 +568,6 @@ export function AgentDashboardPage() {
           </article>
         </div>
       </section>
-
-      {history ? (
-        <section className="card p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="font-display text-[17px] font-semibold text-ink">Collection trend</h2>
-              <p className="text-[12px] text-muted">
-                Collected against what was due, last 12 months
-                {history.since
-                  ? ` · since ${new Date(history.since).toLocaleDateString("en-GB", {
-                      month: "short",
-                      year: "numeric",
-                    })}`
-                  : ""}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link to="/app/history" className="btn-soft">
-                <TrendingUp size={15} /> Full history
-              </Link>
-            </div>
-          </div>
-          <div className="mt-4">
-            <MonthlyRentChart monthly={history.monthly} />
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line/70 pt-4 sm:grid-cols-4">
-            {[
-              { label: "Lifetime collected", value: naira(history.lifetime.collectedKobo, { compact: true }) },
-              {
-                label: "Avg / month",
-                value: naira(history.lifetime.collectedKobo / Math.max(history.monthsActive, 1), { compact: true }),
-              },
-              { label: "Tenants", value: String(history.lifetime.tenantCount) },
-              { label: "Payments", value: String(history.lifetime.paymentCount) },
-            ].map((item) => (
-              <div key={item.label} className="rounded-xl bg-paper px-3 py-2.5">
-                <p className="font-display text-[17px] font-bold text-ink">{item.value}</p>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{item.label}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
     </div>
   );
 }
