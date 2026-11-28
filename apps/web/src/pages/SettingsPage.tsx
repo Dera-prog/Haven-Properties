@@ -73,7 +73,7 @@ export function SettingsPage() {
     user?.role === "agent"
       ? [
           { label: "Clients", value: 34 },
-          { label: "Properties currently available", value: 13 },
+          { label: "Properties currently available", value: 7 },
           { label: "Properties sold and rented out", value: 48 },
         ]
       : [
