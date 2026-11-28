@@ -21,6 +21,7 @@ import {
 import { ApiError, api } from "../lib/api";
 import { useTenantLease } from "../lib/tenant";
 import { useAuth } from "../lib/session";
+import { copyText } from "../lib/clipboard";
 import { dateLabel, naira, phoneForWhatsApp } from "../lib/format";
 import { EmptyState, Skeleton, Spinner, StatusBadge } from "../components/ui";
 
@@ -134,7 +135,7 @@ export function TenantOverviewPage() {
         .filter(Boolean)
         .join(" · ");
       const copyDetails = async () => {
-        await navigator.clipboard.writeText(details);
+        if (!(await copyText(details))) return;
         setCopiedDetails(true);
         setTimeout(() => setCopiedDetails(false), 1800);
       };
@@ -403,7 +404,7 @@ export function TenantOverviewPage() {
 
   async function copyAccount() {
     if (!lease) return;
-    await navigator.clipboard.writeText(lease.virtualAccountNumber);
+    if (!(await copyText(lease.virtualAccountNumber))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }

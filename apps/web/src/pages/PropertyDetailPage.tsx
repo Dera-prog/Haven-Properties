@@ -5,6 +5,7 @@ import { ArrowLeft, Building2, MapPin, Plus, Receipt, Trash2, UserPlus, Wallet }
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertyDetail, UnitDetail } from "../lib/types";
+import { copyText } from "../lib/clipboard";
 import { dateLabel, naira, parseNairaToKobo, phoneDigits, todayInput } from "../lib/format";
 import { Avatar, Modal, Skeleton, Spinner, StatusBadge } from "../components/ui";
 import type { ShellActions } from "../components/AppShell";
@@ -272,7 +273,7 @@ function UnitModal({ unitId, onClose }: { unitId: string | null; onClose: () => 
 
   async function copyAccount() {
     if (!data?.lease) return;
-    await navigator.clipboard.writeText(data.lease.virtualAccountNumber);
+    if (!(await copyText(data.lease.virtualAccountNumber))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   }

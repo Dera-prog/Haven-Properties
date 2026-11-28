@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Check, CheckCheck, Clock, Copy, MessageCircle, Send } from "lucide-react";
 import { api } from "../lib/api";
 import type { BoardEntry, ReminderResult, ReminderStatus } from "../lib/types";
+import { copyText } from "../lib/clipboard";
 import { dateLabel, naira } from "../lib/format";
 import { Modal, Spinner } from "./ui";
 
@@ -100,7 +101,8 @@ export function RemindModal({ entry, onClose }: { entry: BoardEntry | null; onCl
   }
 
   async function copyMessage() {
-    await navigator.clipboard.writeText(result?.body ?? message);
+    const copiedOk = await copyText(result?.body ?? message);
+    if (!copiedOk) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   }

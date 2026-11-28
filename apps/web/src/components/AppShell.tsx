@@ -52,6 +52,9 @@ const navItems = [
   { to: "/app/profile", label: "Profile", icon: UserRound },
 ];
 
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+const searchShortcut = isMac ? "⌘ K" : "Ctrl K";
+
 const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app$/, title: "Dashboard", subtitle: "Your portfolio at a glance" },
   { match: /^\/app\/history$/, title: "History", subtitle: "Your long-term track record" },
@@ -243,7 +246,7 @@ export function AppShell() {
                 <Search size={15} />
                 <span className="flex-1">Search anything</span>
                 <span className="rounded-md border border-line px-1.5 py-0.5 text-[10px] font-semibold text-muted">
-                  ⌘ K
+                  {searchShortcut}
                 </span>
               </button>
               <button
@@ -423,6 +426,7 @@ export function AppShell() {
         open={bellOpen}
         onClose={() => setBellOpen(false)}
         activity={dashboard?.activity ?? []}
+        subtitle={user?.role === "agent" ? "Updates from your agency." : "Updates from your portfolio."}
       />
     </ShellContext.Provider>
   );
@@ -536,13 +540,15 @@ function NotificationsModal({
   open,
   onClose,
   activity,
+  subtitle,
 }: {
   open: boolean;
   onClose: () => void;
   activity: DashboardData["activity"];
+  subtitle: string;
 }) {
   return (
-    <Modal open={open} onClose={onClose} title="Notifications" subtitle="Updates from your portfolio." size="sm">
+    <Modal open={open} onClose={onClose} title="Notifications" subtitle={subtitle} size="sm">
       <div className="space-y-3">
         {activity.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-muted">No activity yet.</p>

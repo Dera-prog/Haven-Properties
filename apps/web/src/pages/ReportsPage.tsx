@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, FileText, Printer, Share2 } from "lucide-react";
 import { api, queryString } from "../lib/api";
 import type { ReportsData } from "../lib/types";
+import { copyText } from "../lib/clipboard";
 import { dateLabel, monthInputValue, naira } from "../lib/format";
 import { EmptyState, Modal, Skeleton } from "../components/ui";
 
@@ -167,7 +168,7 @@ function StatementModal({
         return;
       }
     }
-    await navigator.clipboard.writeText(summary);
+    if (!(await copyText(summary))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }

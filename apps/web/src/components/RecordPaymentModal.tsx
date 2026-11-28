@@ -136,6 +136,8 @@ export function RecordPaymentModal({
       }
     >
       <div className="space-y-4">
+        {error ? <p className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
+
         <div>
           <label className="label" htmlFor="payment-tenant">
             Tenant
@@ -228,8 +230,6 @@ export function RecordPaymentModal({
             placeholder="e.g. balance for November rent"
           />
         </div>
-
-        {error ? <p className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
       </div>
     </Modal>
   );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCircle2, Copy, ExternalLink, Printer, Share2 } from "lucide-react";
 import type { Receipt } from "../lib/types";
+import { copyText } from "../lib/clipboard";
 import { dateTimeLabel, naira, phoneForWhatsApp } from "../lib/format";
 import { Logo } from "./ui";
 
@@ -88,7 +89,7 @@ export function ReceiptActions({ receipt }: { receipt: Receipt }) {
   const verifyUrl = receiptVerifyUrl(receipt);
 
   async function copyLink() {
-    await navigator.clipboard.writeText(verifyUrl);
+    if (!(await copyText(verifyUrl))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }

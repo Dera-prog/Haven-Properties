@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { MarketingLayout } from "./components/MarketingLayout";
 import { TenantShell } from "./components/TenantShell";
@@ -37,6 +38,14 @@ import { TenantReceiptPage } from "./pages/TenantReceiptPage";
 import { TenantReceiptsPage } from "./pages/TenantReceiptsPage";
 import { TenantRepairsPage } from "./pages/TenantRepairsPage";
 import { TenantUpdatesPage } from "./pages/TenantUpdatesPage";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
+  return null;
+}
 
 function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -92,7 +101,9 @@ export function App() {
   const { user } = useAuth();
 
   return (
-    <Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
       <Route element={<MarketingLayout />}>
         <Route path="/" element={<MarketingHomePage />} />
         <Route path="/features" element={<MarketingFeaturesPage />} />
@@ -159,5 +170,6 @@ export function App() {
 
       <Route path="*" element={<Navigate to={user ? landingFor(user.role) : "/"} replace />} />
     </Routes>
+    </>
   );
 }
