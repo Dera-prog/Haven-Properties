@@ -106,7 +106,7 @@ export function DashboardPage() {
             <div className="h-full rounded-full bg-lime transition-all" style={{ width: `${stats.collectedPct}%` }} />
           </div>
           <p className="mt-2 text-[11px] text-white/60">
-            {stats.collectedPct}% of {naira(stats.expectedKobo, { compact: true })} expected
+            {stats.collectedPct}% of {naira(stats.expectedKobo)} expected
           </p>
         </article>
 

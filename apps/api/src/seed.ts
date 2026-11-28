@@ -387,7 +387,7 @@ async function main() {
       workspaceId: workspace.id,
       type: "repair",
       title: "New repair request",
-      subtitle: "Leaking kitchen tap · Sunrise Court · 18 min ago",
+      subtitle: "Leaking kitchen tap · Sunrise Court",
       createdAt: minutesAgo(18),
     },
     {

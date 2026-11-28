@@ -99,7 +99,7 @@ export function AgentDashboardPage() {
               {naira(stats.collectedKobo)}
             </p>
             <p className="mt-1 text-[13px] text-white/70">
-              {stats.collectedPct}% of {naira(stats.expectedKobo, { compact: true })} expected ·{" "}
+              {stats.collectedPct}% of {naira(stats.expectedKobo)} expected ·{" "}
               {stats.trendPct === null
                 ? "first collection cycle"
                 : `${stats.trendPct >= 0 ? "+" : ""}${stats.trendPct}% on last month`}
