@@ -134,6 +134,7 @@ export function MarketingLayout() {
             title="Get started"
             links={[
               { to: "/login?mode=signup", label: "Create a workspace" },
+              { to: "/tenant/signup", label: "Create a tenant account" },
               { to: "/login", label: "Sign in" },
               { to: "/tenant/login", label: "Tenant sign in" },
               { to: "/tasks", label: "Caretaker tasks" },

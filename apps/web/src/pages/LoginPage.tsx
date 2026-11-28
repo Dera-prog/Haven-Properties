@@ -9,9 +9,12 @@ import { Logo, PasswordInput, Spinner } from "../components/ui";
 export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, register } = useAuth();
+  const { login, register, registerTenant } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">(
     searchParams.get("mode") === "signup" ? "signup" : "signin",
+  );
+  const [account, setAccount] = useState<"landlord" | "tenant">(
+    searchParams.get("role") === "tenant" ? "tenant" : "landlord",
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +48,16 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
+      if (account === "tenant") {
+        await registerTenant({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          password: form.password,
+        });
+        navigate("/portal?welcome=1", { replace: true });
+        return;
+      }
       const user = await register({
         name: form.name.trim(),
         email: form.email.trim(),
@@ -119,12 +132,18 @@ export function LoginPage() {
 
           <div className="mb-6">
             <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] text-ink">
-              {mode === "signin" ? "Welcome back" : "Create your workspace"}
+              {mode === "signin"
+                ? "Welcome back"
+                : account === "tenant"
+                  ? "Create your tenant account"
+                  : "Create your workspace"}
             </h2>
             <p className="mt-1 text-[13px] text-muted">
               {mode === "signin"
                 ? "Sign in to your portfolio, tenant portal or task list."
-                : "Start with a property. Haven sets up rent schedules for you."}
+                : account === "tenant"
+                  ? "Free for tenants. Use the same email and phone your landlord has on file so your lease links automatically."
+                  : "Start with a property. Haven sets up rent schedules for you."}
             </p>
           </div>
 
@@ -147,6 +166,35 @@ export function LoginPage() {
             ))}
           </div>
 
+          {mode === "signup" ? (
+            <div className="mb-5">
+              <p className="label">I am signing up as</p>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-white p-1 ring-1 ring-line">
+                {(
+                  [
+                    { id: "landlord", label: "Landlord / agent" },
+                    { id: "tenant", label: "Tenant" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setAccount(item.id);
+                      setError(null);
+                    }}
+                    className={clsx(
+                      "h-9 rounded-lg text-[13px] font-semibold transition",
+                      account === item.id ? "bg-brand text-white" : "text-muted hover:text-ink",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <form onSubmit={submit} className="space-y-3.5">
             {mode === "signup" ? (
               <>
@@ -159,23 +207,25 @@ export function LoginPage() {
                     className="field"
                     value={form.name}
                     onChange={(event) => setForm({ ...form, name: event.target.value })}
-                    placeholder="Ngozi Adeyemi"
+                    placeholder={account === "tenant" ? "Emeka Obi" : "Ngozi Adeyemi"}
                     autoComplete="name"
                     required
                   />
                 </div>
-                <div>
-                  <label className="label" htmlFor="signup-workspace">
-                    Workspace name
-                  </label>
-                  <input
-                    id="signup-workspace"
-                    className="field"
-                    value={form.workspaceName}
-                    onChange={(event) => setForm({ ...form, workspaceName: event.target.value })}
-                    placeholder="Adeyemi Properties"
-                  />
-                </div>
+                {account === "landlord" ? (
+                  <div>
+                    <label className="label" htmlFor="signup-workspace">
+                      Workspace name
+                    </label>
+                    <input
+                      id="signup-workspace"
+                      className="field"
+                      value={form.workspaceName}
+                      onChange={(event) => setForm({ ...form, workspaceName: event.target.value })}
+                      placeholder="Adeyemi Properties"
+                    />
+                  </div>
+                ) : null}
                 <div>
                   <label className="label" htmlFor="signup-phone">
                     Phone
@@ -194,6 +244,12 @@ export function LoginPage() {
                     required
                   />
                 </div>
+                {account === "tenant" ? (
+                  <p className="rounded-xl bg-[#EAF2FB] px-3.5 py-2.5 text-[12px] leading-5 text-brand">
+                    Tenant accounts are free. Use the same email and phone your landlord has on file — your rent,
+                    receipts and repairs appear as soon as they link your lease.
+                  </p>
+                ) : null}
               </>
             ) : null}
 
@@ -231,7 +287,11 @@ export function LoginPage() {
 
             <button type="submit" className="btn-primary w-full" disabled={busy}>
               {busy ? <Spinner /> : null}
-              {mode === "signin" ? "Sign in" : "Create workspace"}
+              {mode === "signin"
+                ? "Sign in"
+                : account === "tenant"
+                  ? "Create tenant account"
+                  : "Create workspace"}
               {!busy ? <ArrowRight size={16} /> : null}
             </button>
           </form>
