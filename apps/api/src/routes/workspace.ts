@@ -70,6 +70,29 @@ export async function workspaceRoutes(app: FastifyInstance) {
     return { settings: updated };
   });
 
+  app.patch(
+    "/workspace",
+    { preHandler: [requireUser, requireRole("owner", "agent")] },
+    async (request) => {
+      const workspaceId = workspaceOf(request);
+      const body = z
+        .object({
+          name: z
+            .string()
+            .trim()
+            .min(2, "Enter a workspace name")
+            .max(60, "Keep the workspace name under 60 characters"),
+        })
+        .parse(request.body);
+      const [updated] = await db
+        .update(workspaces)
+        .set({ name: body.name })
+        .where(eq(workspaces.id, workspaceId))
+        .returning();
+      return { workspace: { id: updated.id, name: updated.name } };
+    },
+  );
+
   app.get("/announcements", { preHandler: [requireUser, requireRole("owner", "agent")] }, async (request) => {
     const workspaceId = workspaceOf(request);
     const rows = await db

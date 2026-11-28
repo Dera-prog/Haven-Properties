@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -10,6 +11,7 @@ import {
   CreditCard,
   IdCard,
   Mail,
+  Pencil,
   Phone,
   Send,
   Settings,
@@ -29,7 +31,7 @@ import {
 } from "../lib/format";
 import type { DashboardData, ProfileData, PropertySummary, Receipt, RepairsData } from "../lib/types";
 import { useAuth } from "../lib/session";
-import { Avatar, Skeleton, StatusBadge, UrgencyBadge } from "../components/ui";
+import { Avatar, Skeleton, Spinner, StatusBadge, UrgencyBadge } from "../components/ui";
 
 type PropertiesResponse = {
   properties: PropertySummary[];
@@ -52,8 +54,9 @@ const roleTone: Record<string, string> = {
 };
 
 export function AccountPage() {
-  const { logout } = useAuth();
+  const { logout, refresh } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const month = monthInputValue();
 
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: () => api<ProfileData>("/profile") });
@@ -65,6 +68,29 @@ export function AccountPage() {
   });
   const repairsQuery = useQuery({ queryKey: ["repairs"], queryFn: () => api<RepairsData>("/repairs") });
   const teamQuery = useQuery({ queryKey: ["team"], queryFn: () => api<TeamResponse>("/team") });
+
+  const [renamingWorkspace, setRenamingWorkspace] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState("");
+  const [workspaceMsg, setWorkspaceMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+
+  const renameWorkspace = useMutation({
+    mutationFn: async () =>
+      api<{ workspace: { id: string; name: string } }>("/workspace", {
+        method: "PATCH",
+        body: JSON.stringify({ name: workspaceName.trim() }),
+      }),
+    onSuccess: async () => {
+      setRenamingWorkspace(false);
+      setWorkspaceMsg({ tone: "ok", text: "Workspace name updated." });
+      await refresh();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["profile"] }),
+        queryClient.invalidateQueries({ queryKey: ["team"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
+    },
+    onError: (err: Error) => setWorkspaceMsg({ tone: "err", text: err.message }),
+  });
 
   const profile = profileQuery.data;
   const dashboard = dashboardQuery.data;
@@ -433,13 +459,94 @@ export function AccountPage() {
                   <DetailRow icon={Mail} label="Sign-in email" value={profile.user.email} />
                   <DetailRow icon={Phone} label="Phone" value={profile.user.phone || "Not added yet"} muted={!profile.user.phone} />
                   <DetailRow icon={ShieldCheck} label="Role" value={profile.user.role} capitalize />
-                  <DetailRow icon={Building2} label="Workspace" value={profile.workspace?.name ?? "Not linked"} />
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-paper text-muted">
+                      <Building2 size={15} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">Workspace</dt>
+                      {renamingWorkspace ? (
+                        <dd className="mt-1.5">
+                          <form
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              if (workspaceName.trim().length < 2) return;
+                              setWorkspaceMsg(null);
+                              renameWorkspace.mutate();
+                            }}
+                          >
+                          <label className="sr-only" htmlFor="account-workspace-name">
+                            Workspace name
+                          </label>
+                          <input
+                            id="account-workspace-name"
+                            className="field h-9 text-[13px]"
+                            value={workspaceName}
+                            onChange={(event) => setWorkspaceName(event.target.value)}
+                            minLength={2}
+                            maxLength={60}
+                            autoFocus
+                            required
+                          />
+                          <div className="mt-1.5 flex gap-1.5">
+                            <button
+                              type="submit"
+                              className="btn-primary h-8 px-3 text-[12px]"
+                              disabled={renameWorkspace.isPending || workspaceName.trim().length < 2}
+                            >
+                              {renameWorkspace.isPending ? <Spinner /> : null} Save
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-ghost h-8 px-3 text-[12px]"
+                              onClick={() => {
+                                setRenamingWorkspace(false);
+                                setWorkspaceMsg(null);
+                              }}
+                              disabled={renameWorkspace.isPending}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                          </form>
+                        </dd>
+                      ) : (
+                        <dd className="truncate text-[13px] font-medium text-ink">
+                          {profile.workspace?.name ?? "Not linked"}
+                        </dd>
+                      )}
+                    </div>
+                    {profile.workspace && !renamingWorkspace ? (
+                      <button
+                        type="button"
+                        className="btn-soft h-8 shrink-0 gap-1 px-2.5 text-[11px]"
+                        onClick={() => {
+                          setWorkspaceName(profile.workspace?.name ?? "");
+                          setWorkspaceMsg(null);
+                          setRenamingWorkspace(true);
+                        }}
+                      >
+                        <Pencil size={12} /> Rename
+                      </button>
+                    ) : null}
+                  </div>
                   <DetailRow
                     icon={CalendarDays}
                     label="Member since"
                     value={profile.user.createdAt ? dateLabel(profile.user.createdAt) : "—"}
                   />
                 </dl>
+
+                {workspaceMsg ? (
+                  <p
+                    className={clsx(
+                      "mt-2 rounded-lg px-3 py-2 text-[12px] font-medium",
+                      workspaceMsg.tone === "ok" ? "bg-[#E8F3ED] text-[#226B4F]" : "bg-danger-soft text-danger",
+                    )}
+                  >
+                    {workspaceMsg.text}
+                  </p>
+                ) : null}
 
                 <Link
                   to="/app/profile"
