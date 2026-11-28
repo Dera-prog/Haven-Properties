@@ -54,7 +54,8 @@ const roleTone: Record<string, string> = {
 };
 
 export function AccountPage() {
-  const { logout, refresh } = useAuth();
+  const { logout, refresh, user } = useAuth();
+  const isAgent = user?.role === "agent";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const month = monthInputValue();
@@ -102,6 +103,7 @@ export function AccountPage() {
   const stats = dashboard?.stats;
   const recentPayments = payments?.payments.slice(0, 5) ?? [];
   const recentRepairs = repairs?.repairs.slice(0, 4) ?? [];
+  const accountActivity = (dashboard?.activity ?? []).filter((item) => !isAgent || item.type !== "repair");
   const board = dashboard?.board;
   const boardTotal = board ? board.paid.length + board.dueSoon.length + board.overdue.length : 0;
 
@@ -325,6 +327,7 @@ export function AccountPage() {
                 </div>
               </section>
 
+              {!isAgent ? (
               <section className="card overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
                   <div>
@@ -382,6 +385,7 @@ export function AccountPage() {
                   )}
                 </div>
               </section>
+            ) : null}
 
               <section className="card overflow-hidden">
                 <div className="flex items-center justify-between px-5 pt-5">
@@ -601,6 +605,7 @@ export function AccountPage() {
                 </Link>
               </section>
 
+              {!isAgent ? (
               <section className="card p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -645,6 +650,7 @@ export function AccountPage() {
                   Change notification settings <ChevronRight size={13} />
                 </Link>
               </section>
+            ) : null}
 
               <section className="card p-5">
                 <div className="flex items-start justify-between">
@@ -658,9 +664,9 @@ export function AccountPage() {
                 </div>
 
                 <ol className="mt-4 space-y-0">
-                  {(dashboard?.activity ?? []).slice(0, 6).map((item, index) => (
+                  {(accountActivity ?? []).slice(0, 6).map((item, index) => (
                     <li key={item.id} className="relative flex gap-3 pb-4">
-                      {index < Math.min(dashboard?.activity.length ?? 0, 6) - 1 ? (
+                      {index < Math.min(accountActivity.length, 6) - 1 ? (
                         <span className="absolute left-[15px] top-8 h-[calc(100%-16px)] w-px bg-line" />
                       ) : null}
                       <span
@@ -691,7 +697,7 @@ export function AccountPage() {
                   ))}
                 </ol>
 
-                {!dashboardQuery.isLoading && (dashboard?.activity.length ?? 0) === 0 ? (
+                {!dashboardQuery.isLoading && accountActivity.length === 0 ? (
                   <p className="text-[12px] text-muted">Nothing has happened yet.</p>
                 ) : null}
               </section>
