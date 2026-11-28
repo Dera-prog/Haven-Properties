@@ -20,7 +20,7 @@ import { api } from "../lib/api";
 import type { DashboardData, HistoryData } from "../lib/types";
 import { naira, timeAgo } from "../lib/format";
 import { useAuth } from "../lib/session";
-import { Avatar, ListingOverlay, Skeleton } from "../components/ui";
+import { ListingOverlay, Skeleton } from "../components/ui";
 import { MonthlyRentChart } from "../components/MonthlyRentChart";
 import { EmptyDashboard } from "./DashboardPage";
 import type { ShellActions } from "../components/AppShell";
@@ -57,7 +57,6 @@ export function AgentDashboardPage() {
   }
 
   const { stats, board } = data;
-  const chase = [...board.overdue, ...board.dueSoon].slice(0, 4);
   const leaseCount = board.paid.length + board.dueSoon.length + board.overdue.length;
 
   return (
@@ -85,7 +84,7 @@ export function AgentDashboardPage() {
         </div>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <section className="grid gap-4">
         <article className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] px-5 py-6 text-white shadow-[0_24px_60px_-32px_rgba(16,45,80,0.7)] sm:px-7">
           <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
           <div className="relative flex h-full flex-col">
@@ -126,67 +125,12 @@ export function AgentDashboardPage() {
                 to="/app/payments"
                 className="inline-flex h-8 items-center gap-1 rounded-lg px-2 -my-1 -mr-2 text-[12px] font-semibold text-lime transition hover:bg-white/10"
               >
-                Open chase list <ChevronRight size={13} />
+                Open payments <ChevronRight size={13} />
               </Link>
             </div>
           </div>
         </article>
 
-        <article className="card overflow-hidden">
-          <div className="flex items-start justify-between px-5 pt-5">
-            <div>
-              <h2 className="font-display text-[17px] font-semibold text-ink">Chase list</h2>
-              <p className="text-[12px] text-muted">
-                {board.overdue.length > 0
-                  ? `${board.overdue.length} overdue · ${board.dueSoon.length} due soon`
-                  : "Nothing overdue right now"}
-              </p>
-            </div>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEECEA] text-danger">
-              <Clock size={17} />
-            </span>
-          </div>
-
-          <div className="mt-3 divide-y divide-line/70">
-            {chase.length === 0 ? (
-              <p className="px-5 py-8 text-center text-[13px] text-muted">
-                Every unit is settled. New arrears will show up here.
-              </p>
-            ) : (
-              chase.map((entry) => (
-                <div key={entry.leaseId} className="flex items-center gap-3 px-5 py-3">
-                  <Avatar name={entry.tenantName} tone={entry.status === "overdue" ? "rose" : "navy"} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-ink">{entry.tenantName}</p>
-                    <p className="truncate text-[11px] text-muted">
-                      {entry.propertyName} · {entry.unitLabel} ·{" "}
-                      {entry.status === "overdue"
-                        ? `${entry.daysLate} day${entry.daysLate === 1 ? "" : "s"} late`
-                        : `due in ${entry.dueInDays} day${entry.dueInDays === 1 ? "" : "s"}`}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-display text-[13px] font-semibold text-ink">{naira(entry.balanceKobo)}</p>
-                    <button
-                      type="button"
-                      className="mt-1 inline-flex h-8 items-center gap-1 rounded-lg px-2 -mr-2 text-[11px] font-semibold text-brand transition hover:bg-brand/8"
-                      onClick={() => actions.openRemind(entry)}
-                    >
-                      <Send size={11} /> Remind
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <Link
-            to="/app/payments"
-            className="flex items-center justify-center gap-1 border-t border-line/70 px-5 py-3 text-[12px] font-semibold text-brand hover:underline"
-          >
-            Open payments <ChevronRight size={13} />
-          </Link>
-        </article>
       </section>
 
       <section className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -553,8 +497,7 @@ function AgentSkeleton() {
   return (
     <div className="space-y-5">
       <Skeleton className="h-16 w-64" />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Skeleton className="h-[248px] w-full" />
+      <div className="grid gap-4">
         <Skeleton className="h-[248px] w-full" />
       </div>
       <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
