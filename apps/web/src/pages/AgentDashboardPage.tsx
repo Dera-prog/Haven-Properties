@@ -303,7 +303,7 @@ export function AgentDashboardPage() {
                   to={`/app/properties/${property.id}`}
                   className={clsx(
                     "group overflow-hidden rounded-xl border border-line/70 transition hover:border-brand/30",
-                    closed ? "opacity-75 grayscale-[0.25]" : "hover:bg-paper",
+                    closed ? "" : "hover:bg-paper",
                   )}
                 >
                   <div
@@ -337,7 +337,7 @@ export function AgentDashboardPage() {
                     </div>
                   </div>
 
-                  <div className="p-4">
+                  <div className={clsx("p-4", closed && "opacity-70")}>
                     <div className="flex items-start justify-between gap-2">
                       {closed ? (
                         <p className="min-w-0 text-[12px] font-semibold text-danger">

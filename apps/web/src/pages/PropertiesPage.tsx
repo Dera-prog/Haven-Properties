@@ -83,7 +83,6 @@ export function PropertiesPage() {
               key={property.id}
               className={clsx(
                 "card group relative overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-30px_rgba(16,45,80,0.5)]",
-                closed && "opacity-75 grayscale-[0.25]",
               )}
             >
               <Link
@@ -123,7 +122,7 @@ export function PropertiesPage() {
                   </div>
                 </div>
 
-                <div className="p-5">
+                <div className={clsx("p-5", closed && "opacity-70")}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="truncate font-display text-[18px] font-semibold text-ink">{property.name}</h2>

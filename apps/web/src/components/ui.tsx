@@ -50,8 +50,8 @@ const listingLabels: Record<string, string> = { rented: "Rented out", sold: "Sol
 export function ListingOverlay({ status }: { status: string }) {
   if (status !== "rented" && status !== "sold") return null;
   return (
-    <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/55">
-      <span className="rounded-md bg-black/25 px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#FF6B6B] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+    <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/50">
+      <span className="rounded-md bg-black/30 px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#FF5347] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
         {listingLabels[status]}
       </span>
     </span>
