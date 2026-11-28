@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   Tag,
   TrendingUp,
-  Wrench,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
@@ -88,20 +87,15 @@ export function AgentDashboardPage() {
           <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
           <div className="relative flex h-full flex-col">
             <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
-              <TrendingUp size={13} /> {data.monthLabel} collections
+              <TrendingUp size={13} /> Commission since February
             </p>
             <p className="mt-3 font-display text-[38px] font-bold tracking-[-0.02em] sm:text-[44px]">
-              {naira(stats.collectedKobo)}
+              {naira(data.commission.totalKobo)}
             </p>
             <p className="mt-1 text-[13px] text-white/70">
-              {stats.collectedPct}% of {naira(stats.expectedKobo)} expected ·{" "}
-              {stats.trendPct === null
-                ? "first collection cycle"
-                : `${stats.trendPct >= 0 ? "+" : ""}${stats.trendPct}% on last month`}
+              {data.commission.dealCount} deals closed · {data.commission.soldCount} sold ·{" "}
+              {data.commission.rentedCount} rented for your landlords
             </p>
-            <div className="mt-4 h-1.5 w-full max-w-[320px] overflow-hidden rounded-full bg-white/15">
-              <div className="h-full rounded-full bg-lime" style={{ width: `${stats.collectedPct}%` }} />
-            </div>
             <div className="mt-5 grid grid-cols-3 gap-2 sm:max-w-[420px]">
               {[
                 { label: "Units managed", value: String(stats.totalUnits) },
@@ -116,15 +110,13 @@ export function AgentDashboardPage() {
             </div>
             <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4">
               <p className="text-[12px] text-white/70">
-                {board.overdue.length > 0
-                  ? `${board.overdue.length} overdue · ${naira(stats.outstandingKobo)} still to collect`
-                  : "No arrears right now — every lease is settled"}
+                The fee each landlord pays you when a property is rented out or sold.
               </p>
               <Link
-                to="/app/payments"
+                to="/app/reports"
                 className="inline-flex h-8 items-center gap-1 rounded-lg px-2 -my-1 -mr-2 text-[12px] font-semibold text-lime transition hover:bg-white/10"
               >
-                Open payments <ChevronRight size={13} />
+                Agent reports <ChevronRight size={13} />
               </Link>
             </div>
           </div>
@@ -190,20 +182,22 @@ export function AgentDashboardPage() {
 
         <article className="card p-5">
           <div className="flex items-start justify-between">
-            <p className="text-[13px] font-medium text-muted">Open repairs</p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
-              <Wrench size={17} />
+            <p className="text-[13px] font-medium text-muted">Deals closed</p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F3ED] text-[#226B4F]">
+              <Tag size={17} />
             </span>
           </div>
-          <p className="mt-3 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">{stats.openRepairs}</p>
+          <p className="mt-3 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">
+            {data.commission.dealCount}
+          </p>
           <p className="mt-1 text-[12px] text-muted">
-            {stats.urgentRepairs > 0 ? `${stats.urgentRepairs} urgent needs attention` : "Nothing urgent right now"}
+            {data.commission.soldCount} sold · {data.commission.rentedCount} rented since February
           </p>
           <Link
-            to="/app/repairs"
+            to="/app/history"
             className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
           >
-            Repair queue <ChevronRight size={13} />
+            Deal history <ChevronRight size={13} />
           </Link>
         </article>
       </section>
@@ -224,7 +218,7 @@ export function AgentDashboardPage() {
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {history.properties.slice(0, 13).map((property) => {
+            {history.properties.slice(0, 3).map((property) => {
               const occupiedPct = property.unitCount
                 ? Math.round((property.occupied / property.unitCount) * 100)
                 : 0;
@@ -435,7 +429,7 @@ export function AgentDashboardPage() {
             </div>
 
             <div className="-mr-1 max-h-[560px] overflow-y-auto pr-1">
-              <ActivityFeed items={data.activity} />
+              <ActivityFeed items={data.activity.filter((item) => item.type !== "repair")} />
             </div>
           </article>
         </div>

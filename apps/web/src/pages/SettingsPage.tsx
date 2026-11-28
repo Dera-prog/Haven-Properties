@@ -96,8 +96,9 @@ export function SettingsPage() {
       </header>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <section className="card p-5">
-          <div className="flex items-start justify-between">
+        {user?.role !== "agent" ? (
+          <section className="card p-5">
+            <div className="flex items-start justify-between">
             <div>
               <h2 className="font-display text-[17px] font-semibold text-ink">Notifications</h2>
               <p className="text-[12px] text-muted">How you and your tenants hear from Haven.</p>
@@ -177,7 +178,8 @@ export function SettingsPage() {
               {(save.error as Error).message || "Could not save your preferences."}
             </p>
           ) : null}
-        </section>
+          </section>
+        ) : null}
 
         <section className="card p-5">
           <div className="flex items-start justify-between">

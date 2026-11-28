@@ -48,6 +48,21 @@ export async function dashboardRoutes(app: FastifyInstance) {
       .orderBy(desc(activity.createdAt))
       .limit(30);
 
+    const commissionRows = await db
+      .select({ meta: activity.meta })
+      .from(activity)
+      .where(and(eq(activity.workspaceId, workspaceId), gte(activity.createdAt, activitySince)));
+    const commissionEvents = commissionRows
+      .map((row) => row.meta)
+      .filter((meta) => meta.kind === "deal");
+    const commission = {
+      totalKobo: commissionEvents.reduce((sum, meta) => sum + Number(meta.feeKobo ?? 0), 0),
+      dealCount: commissionEvents.length,
+      soldCount: commissionEvents.filter((meta) => meta.listingStatus === "sold").length,
+      rentedCount: commissionEvents.filter((meta) => meta.listingStatus === "rented").length,
+      since: activitySince.toISOString(),
+    };
+
     const occupied = allUnits.filter((u) => u.status === "occupied").length;
 
     const deals = propertyRows
@@ -91,6 +106,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
       activity: activityRows,
       propertyCount: propertyRows.length,
       deals,
+      commission,
     };
   });
 }

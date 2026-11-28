@@ -120,6 +120,13 @@ export type DashboardData = {
   }[];
   propertyCount: number;
   deals: DealSummary[];
+  commission: {
+    totalKobo: number;
+    dealCount: number;
+    soldCount: number;
+    rentedCount: number;
+    since: string;
+  };
 };
 
 export type DealSummary = {
@@ -333,6 +340,13 @@ export type HistoryData = {
       paidAt: string;
       reference: string;
     } | null;
+  };
+  commission: {
+    totalKobo: number;
+    dealCount: number;
+    soldCount: number;
+    rentedCount: number;
+    since: string;
   };
 };
 

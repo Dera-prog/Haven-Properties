@@ -41,7 +41,7 @@ export function useShellActions() {
   return context;
 }
 
-const navItems = [
+const baseNavItems = [
   { to: "/app", label: "Dashboard", icon: Home, end: true },
   { to: "/app/history", label: "History", icon: TrendingUp },
   { to: "/app/properties", label: "Properties", icon: Building2 },
@@ -132,6 +132,8 @@ export function AppShell() {
   }, [location.pathname]);
 
   const initials = user?.name ?? "Haven";
+  const navItems =
+    user?.role === "agent" ? baseNavItems.filter((item) => item.to !== "/app/repairs") : baseNavItems;
 
   return (
     <ShellContext.Provider value={actions}>
@@ -386,7 +388,9 @@ export function AppShell() {
                 { to: "/app", label: "Home", icon: Home, end: true },
                 { to: "/app/properties", label: "Properties", icon: Building2 },
                 { to: "/app/payments", label: "Payments", icon: CreditCard },
-                { to: "/app/repairs", label: "Repairs", icon: Wrench },
+                user?.role === "agent"
+                  ? { to: "/app/reports", label: "Reports", icon: BarChart3 }
+                  : { to: "/app/repairs", label: "Repairs", icon: Wrench },
               ].map((item) => (
                 <NavLink
                   key={item.to}
@@ -434,7 +438,9 @@ export function AppShell() {
       <NotificationsModal
         open={bellOpen}
         onClose={() => setBellOpen(false)}
-        activity={dashboard?.activity ?? []}
+        activity={(user?.role === "agent"
+          ? (dashboard?.activity ?? []).filter((item) => item.type !== "repair")
+          : dashboard?.activity ?? [])}
         subtitle={user?.role === "agent" ? "Updates from your agency." : "Updates from your portfolio."}
       />
     </ShellContext.Provider>
@@ -497,6 +503,7 @@ function SearchPalette({
   board?: DashboardData["board"];
 }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -508,7 +515,10 @@ function SearchPalette({
   }, [open]);
 
   const entries = board ? [...board.overdue, ...board.dueSoon, ...board.paid] : [];
-  const filteredNav = navItems.filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
+  const filteredNav = (user?.role === "agent"
+    ? baseNavItems.filter((item) => item.to !== "/app/repairs")
+    : baseNavItems
+  ).filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
   const filteredEntries = entries.filter((entry) =>
     `${entry.tenantName} ${entry.propertyName} ${entry.unitLabel}`.toLowerCase().includes(query.toLowerCase()),
   );

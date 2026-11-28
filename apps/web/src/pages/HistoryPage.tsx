@@ -7,6 +7,8 @@ import {
   CalendarDays,
   ChevronRight,
   CreditCard,
+  Home,
+  Tag,
   TrendingUp,
   Wrench,
 } from "lucide-react";
@@ -61,7 +63,10 @@ export function HistoryPage() {
   }
 
   const { lifetime, records } = data;
+  const isAgent = user?.role === "agent";
+  const commission = data.commission;
   const avgMonthly = lifetime.collectedKobo / Math.max(data.monthsActive, 1);
+  const commissionAvg = commission.totalKobo / Math.max(data.monthsActive, 1);
   const deals = data.properties
     .filter((property) => property.listingStatus !== "available")
     .sort((a, b) => (b.closedAt ?? "").localeCompare(a.closedAt ?? ""));
@@ -72,9 +77,11 @@ export function HistoryPage() {
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Track record</p>
         <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Portfolio history</h1>
         <p className="mt-1 text-[14px] text-muted">
-          {data.since
-            ? `Everything collected since ${dateLabel(data.since)} — ${data.monthsActive} month${data.monthsActive === 1 ? "" : "s"} on Haven.`
-            : "Your long-term record fills in as payments are recorded."}
+          {isAgent
+            ? `Commission from ${dateLabel(commission.since)} — ${data.monthsActive} month${data.monthsActive === 1 ? "" : "s"} on Haven.`
+            : data.since
+              ? `Everything collected since ${dateLabel(data.since)} — ${data.monthsActive} month${data.monthsActive === 1 ? "" : "s"} on Haven.`
+              : "Your long-term record fills in as payments are recorded."}
         </p>
       </header>
 
@@ -95,23 +102,39 @@ export function HistoryPage() {
             <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
-                  <TrendingUp size={13} /> Lifetime rent collected
+                  <TrendingUp size={13} /> {isAgent ? "Lifetime commission earned" : "Lifetime rent collected"}
                 </p>
                 <p className="mt-3 font-display text-[36px] font-bold tracking-[-0.02em] sm:text-[42px]">
-                  {naira(lifetime.collectedKobo)}
+                  {naira(isAgent ? commission.totalKobo : lifetime.collectedKobo)}
                 </p>
                 <p className="mt-1 text-[13px] text-white/70">
-                  Across {lifetime.paymentCount} payment{lifetime.paymentCount === 1 ? "" : "s"} ·{" "}
-                  {lifetime.propertyCount} propert{lifetime.propertyCount === 1 ? "y" : "ies"} ·{" "}
-                  {lifetime.tenantCount} tenant{lifetime.tenantCount === 1 ? "" : "s"}
+                  {isAgent ? (
+                    <>
+                      Across {commission.dealCount} deals · {commission.soldCount} sold ·{" "}
+                      {commission.rentedCount} rented since {dateLabel(commission.since)}
+                    </>
+                  ) : (
+                    <>
+                      Across {lifetime.paymentCount} payment{lifetime.paymentCount === 1 ? "" : "s"} ·{" "}
+                      {lifetime.propertyCount} propert{lifetime.propertyCount === 1 ? "y" : "ies"} ·{" "}
+                      {lifetime.tenantCount} tenant{lifetime.tenantCount === 1 ? "" : "s"}
+                    </>
+                  )}
                 </p>
               </div>
               <div className="grid grid-cols-3 gap-2 lg:min-w-[360px]">
-                {[
-                  { label: "This year", value: naira(lifetime.thisYearKobo, { compact: true }) },
-                  { label: "Avg / month", value: naira(avgMonthly, { compact: true }) },
-                  { label: "Rent settled", value: `${lifetime.rentSettledPct}%` },
-                ].map((item) => (
+                {(isAgent
+                  ? [
+                      { label: "This year", value: naira(commission.totalKobo, { compact: true }) },
+                      { label: "Avg / month", value: naira(commissionAvg, { compact: true }) },
+                      { label: "Deals closed", value: String(commission.dealCount) },
+                    ]
+                  : [
+                      { label: "This year", value: naira(lifetime.thisYearKobo, { compact: true }) },
+                      { label: "Avg / month", value: naira(avgMonthly, { compact: true }) },
+                      { label: "Rent settled", value: `${lifetime.rentSettledPct}%` },
+                    ]
+                ).map((item) => (
                   <div key={item.label} className="rounded-xl bg-white/10 px-2 py-3 text-center">
                     <p className="font-display text-[18px] font-bold">{item.value}</p>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-white/60">
@@ -124,38 +147,73 @@ export function HistoryPage() {
           </section>
 
           <section className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-            <StatCard
-              label="Expected to date"
-              value={naira(lifetime.expectedKobo, { compact: true })}
-              hint={`${lifetime.rentSettledPct}% of due rent settled`}
-              icon={CalendarDays}
-              tone="navy"
-            />
-            <StatCard
-              label="Outstanding"
-              value={naira(lifetime.arrearsKobo, { compact: true })}
-              hint={lifetime.arrearsKobo > 0 ? "Unpaid rent on past due charges" : "No arrears on record"}
-              icon={Banknote}
-              tone={lifetime.arrearsKobo > 0 ? "rose" : "green"}
-            />
-            <StatCard
-              label="Portfolio"
-              value={`${lifetime.occupied}/${lifetime.unitCount}`}
-              hint={`${lifetime.propertyCount} properties · ${lifetime.tenantCount} tenants`}
-              icon={Building2}
-              tone="amber"
-            />
-            <StatCard
-              label="Repairs"
-              value={`${lifetime.resolvedRepairs}/${lifetime.repairs}`}
-              hint={
-                lifetime.avgResolutionDays === null
-                  ? "None resolved yet"
-                  : `Avg ${lifetime.avgResolutionDays} day${lifetime.avgResolutionDays === 1 ? "" : "s"} to fix`
-              }
-              icon={Wrench}
-              tone="green"
-            />
+            {isAgent ? (
+              <>
+                <StatCard
+                  label="Commission earned"
+                  value={naira(commission.totalKobo, { compact: true })}
+                  hint={`${commission.dealCount} deals since February`}
+                  icon={Banknote}
+                  tone="green"
+                />
+                <StatCard
+                  label="Avg / month"
+                  value={naira(commissionAvg, { compact: true })}
+                  hint={`Across ${data.monthsActive} month${data.monthsActive === 1 ? "" : "s"}`}
+                  icon={CalendarDays}
+                  tone="navy"
+                />
+                <StatCard
+                  label="Sold"
+                  value={String(commission.soldCount)}
+                  hint="Sales closed for landlords"
+                  icon={Tag}
+                  tone="rose"
+                />
+                <StatCard
+                  label="Rented out"
+                  value={String(commission.rentedCount)}
+                  hint="Tenancies placed"
+                  icon={Home}
+                  tone="amber"
+                />
+              </>
+            ) : (
+              <>
+                <StatCard
+                  label="Expected to date"
+                  value={naira(lifetime.expectedKobo, { compact: true })}
+                  hint={`${lifetime.rentSettledPct}% of due rent settled`}
+                  icon={CalendarDays}
+                  tone="navy"
+                />
+                <StatCard
+                  label="Outstanding"
+                  value={naira(lifetime.arrearsKobo, { compact: true })}
+                  hint={lifetime.arrearsKobo > 0 ? "Unpaid rent on past due charges" : "No arrears on record"}
+                  icon={Banknote}
+                  tone={lifetime.arrearsKobo > 0 ? "rose" : "green"}
+                />
+                <StatCard
+                  label="Portfolio"
+                  value={`${lifetime.occupied}/${lifetime.unitCount}`}
+                  hint={`${lifetime.propertyCount} properties · ${lifetime.tenantCount} tenants`}
+                  icon={Building2}
+                  tone="amber"
+                />
+                <StatCard
+                  label="Repairs"
+                  value={`${lifetime.resolvedRepairs}/${lifetime.repairs}`}
+                  hint={
+                    lifetime.avgResolutionDays === null
+                      ? "None resolved yet"
+                      : `Avg ${lifetime.avgResolutionDays} day${lifetime.avgResolutionDays === 1 ? "" : "s"} to fix`
+                  }
+                  icon={Wrench}
+                  tone="green"
+                />
+              </>
+            )}
           </section>
 
           <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -335,10 +393,11 @@ export function HistoryPage() {
                 </div>
               </section>
 
-              <section className="card p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="font-display text-[17px] font-semibold text-ink">Maintenance</h2>
+              {!isAgent ? (
+                <section className="card p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-[17px] font-semibold text-ink">Maintenance</h2>
                     <p className="text-[12px] text-muted">Repairs raised since day one</p>
                   </div>
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E7F2EC] text-[#2F7D5F]">
@@ -375,7 +434,8 @@ export function HistoryPage() {
                 >
                   Open the repair queue <ChevronRight size={13} />
                 </Link>
-              </section>
+                </section>
+              ) : null}
             </div>
           </section>
 
