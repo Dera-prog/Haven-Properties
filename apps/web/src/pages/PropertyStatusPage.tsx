@@ -29,6 +29,7 @@ export function PropertyStatusPage() {
 
   const [status, setStatus] = useState<Status>("available");
   const [partyName, setPartyName] = useState("");
+  const [dealAmount, setDealAmount] = useState("");
   const [fee, setFee] = useState("");
   const [closedDate, setClosedDate] = useState(todayInput());
   const [landlordName, setLandlordName] = useState("");
@@ -39,6 +40,7 @@ export function PropertyStatusPage() {
     if (!data) return;
     setStatus(data.property.listingStatus);
     setPartyName(data.property.partyName ?? "");
+    setDealAmount(data.property.dealAmountKobo ? String(data.property.dealAmountKobo / 100) : "");
     setFee(data.property.agentFeeKobo ? String(data.property.agentFeeKobo / 100) : "");
     setClosedDate(data.property.closedAt ? data.property.closedAt.slice(0, 10) : todayInput());
     setLandlordName(data.property.landlordName ?? "");
@@ -53,6 +55,7 @@ export function PropertyStatusPage() {
           status,
           partyName: status === "available" ? undefined : partyName,
           agentFeeKobo: status === "available" ? 0 : parseNairaToKobo(fee),
+          dealAmountKobo: status === "available" ? 0 : parseNairaToKobo(dealAmount),
           closedAt: status === "available" ? undefined : closedDate,
           landlordName,
           landlordPhone,
@@ -91,7 +94,7 @@ export function PropertyStatusPage() {
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Close a deal</p>
         <h1 className="mt-1 font-display text-[22px] font-semibold text-ink">{data.property.name}</h1>
         <p className="mt-1 text-[13px] text-muted">
-          Record when the property is rented out or sold, who took it, and the agent fee the landlord paid you.
+          Record when the property is rented out or sold, who took it, what it went for, and the agent fee the landlord paid you.
         </p>
 
         <div className="mt-6 grid gap-2 sm:grid-cols-3">
@@ -123,8 +126,8 @@ export function PropertyStatusPage() {
         </div>
 
         {needsParty ? (
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-3">
               <label className="label" htmlFor="deal-party">
                 {status === "sold" ? "Buyer's name" : "Tenant's name"}
               </label>
@@ -135,6 +138,22 @@ export function PropertyStatusPage() {
                 onChange={(event) => setPartyName(event.target.value)}
                 placeholder={status === "sold" ? "e.g. Chiamaka Obi" : "e.g. Bola Adewale"}
               />
+            </div>
+            <div>
+              <label className="label" htmlFor="deal-amount">
+                {status === "sold" ? "Sale price (₦)" : "Annual rent (₦)"}
+              </label>
+              <input
+                id="deal-amount"
+                className="field"
+                inputMode="numeric"
+                value={dealAmount}
+                onChange={(event) => setDealAmount(event.target.value)}
+                placeholder={status === "sold" ? "13000000" : "1800000"}
+              />
+              {dealAmount ? (
+                <p className="mt-1 text-[11px] text-muted">{naira(parseNairaToKobo(dealAmount))}</p>
+              ) : null}
             </div>
             <div>
               <label className="label" htmlFor="deal-fee">

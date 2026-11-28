@@ -5,11 +5,9 @@ import {
   Building2,
   ChevronRight,
   Clock,
-  CreditCard,
   FileText,
   Home,
   Plus,
-  Send,
   ShieldCheck,
   Tag,
   TrendingUp,
@@ -18,10 +16,11 @@ import {
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { DashboardData, HistoryData } from "../lib/types";
-import { naira, timeAgo } from "../lib/format";
+import { naira } from "../lib/format";
 import { useAuth } from "../lib/session";
 import { ListingOverlay, Skeleton } from "../components/ui";
 import { MonthlyRentChart } from "../components/MonthlyRentChart";
+import { ActivityFeed } from "../components/ActivityFeed";
 import { EmptyDashboard } from "./DashboardPage";
 import type { ShellActions } from "../components/AppShell";
 
@@ -435,44 +434,7 @@ export function AgentDashboardPage() {
               </Link>
             </div>
 
-            <ol className="mt-4 space-y-0">
-              {data.activity.map((item, index) => (
-                <li key={item.id} className="relative flex gap-3 pb-4">
-                  {index < data.activity.length - 1 ? (
-                    <span className="absolute left-[15px] top-8 h-[calc(100%-16px)] w-px bg-line" />
-                  ) : null}
-                  <Link
-                    to={activityPath(item.type)}
-                    className="group flex min-w-0 flex-1 items-start gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                  >
-                    <span
-                      className={clsx(
-                        "relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-                        item.type === "payment" && "bg-[#E8F3ED] text-[#226B4F]",
-                        item.type === "repair" && "bg-[#FDF3E3] text-[#A65F00]",
-                        item.type === "reminder" && "bg-[#EAF2FB] text-brand",
-                        item.type === "tenant" && "bg-[#EEF1EE] text-[#5C6B65]",
-                      )}
-                    >
-                      {item.type === "payment" ? (
-                        <CreditCard size={14} />
-                      ) : item.type === "repair" ? (
-                        <Wrench size={14} />
-                      ) : item.type === "reminder" ? (
-                        <Send size={14} />
-                      ) : (
-                        <Building2 size={14} />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-ink group-hover:text-brand">{item.title}</p>
-                      <p className="mt-0.5 line-clamp-2 text-[12px] leading-5 text-muted">{item.subtitle}</p>
-                      <p className="mt-0.5 text-[11px] text-faint">{timeAgo(item.createdAt)}</p>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ol>
+            <ActivityFeed items={data.activity} />
           </article>
         </div>
       </section>
@@ -480,11 +442,6 @@ export function AgentDashboardPage() {
   );
 }
 
-function activityPath(type: string) {
-  if (type === "repair") return "/app/repairs";
-  if (type === "tenant") return "/app/properties";
-  return "/app/payments";
-}
 
 function greeting() {
   const hour = new Date().getHours();

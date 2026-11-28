@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { activity, maintenanceRequests, properties, units } from "../db/schema.js";
 import { buildBoard } from "../lib/rent.js";
@@ -39,12 +39,14 @@ export async function dashboardRoutes(app: FastifyInstance) {
         and(eq(maintenanceRequests.workspaceId, workspaceId), ne(maintenanceRequests.status, "resolved")),
       );
 
+    const febStartYear = now.getUTCMonth() < 1 ? now.getUTCFullYear() - 1 : now.getUTCFullYear();
+    const activitySince = new Date(Date.UTC(febStartYear, 1, 1));
     const activityRows = await db
       .select()
       .from(activity)
-      .where(eq(activity.workspaceId, workspaceId))
+      .where(and(eq(activity.workspaceId, workspaceId), gte(activity.createdAt, activitySince)))
       .orderBy(desc(activity.createdAt))
-      .limit(6);
+      .limit(30);
 
     const occupied = allUnits.filter((u) => u.status === "occupied").length;
 
@@ -60,6 +62,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
         partyName: property.partyName,
         landlordName: property.landlordName,
         agentFeeKobo: Number(property.agentFeeKobo),
+        dealAmountKobo: Number(property.dealAmountKobo),
         closedAt: property.closedAt?.toISOString() ?? null,
       }));
 

@@ -105,6 +105,17 @@ export type DashboardData = {
     type: string;
     title: string;
     subtitle: string | null;
+    meta: {
+      kind?: string;
+      listingStatus?: "rented" | "sold";
+      propertyId?: string;
+      propertyName?: string;
+      city?: string;
+      state?: string;
+      partyName?: string | null;
+      amountKobo?: number;
+      feeKobo?: number;
+    } | null;
     createdAt: string;
   }[];
   propertyCount: number;
@@ -120,6 +131,7 @@ export type DealSummary = {
   partyName: string | null;
   landlordName: string | null;
   agentFeeKobo: number;
+  dealAmountKobo: number;
   closedAt: string | null;
 };
 
@@ -138,6 +150,7 @@ export type PropertySummary = {
   listingStatus: ListingStatus;
   partyName: string | null;
   agentFeeKobo: number;
+  dealAmountKobo: number;
   closedAt: string | null;
   unitCount: number;
   occupied: number;
@@ -162,6 +175,7 @@ export type PropertyDetail = {
     listingStatus: ListingStatus;
     partyName: string | null;
     agentFeeKobo: number;
+    dealAmountKobo: number;
     closedAt: string | null;
   };
   units: {
@@ -298,6 +312,7 @@ export type HistoryData = {
     listingStatus: ListingStatus;
     partyName: string | null;
     agentFeeKobo: number;
+    dealAmountKobo: number;
     closedAt: string | null;
     unitCount: number;
     occupied: number;

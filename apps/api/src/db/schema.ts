@@ -57,6 +57,7 @@ export const properties = pgTable("properties", {
   listingStatus: text("listing_status").notNull().default("available"), // available | rented | sold
   partyName: text("party_name"),
   agentFeeKobo: bigint("agent_fee_kobo", { mode: "number" }).notNull().default(0),
+  dealAmountKobo: bigint("deal_amount_kobo", { mode: "number" }).notNull().default(0),
   closedAt: timestamp("closed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -204,6 +205,7 @@ export const activity = pgTable(
     type: text("type").notNull(), // payment | repair | reminder | tenant
     title: text("title").notNull(),
     subtitle: text("subtitle"),
+    meta: jsonb("meta").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("activity_workspace_idx").on(t.workspaceId)],

@@ -110,7 +110,8 @@ export function PropertyDetailPage() {
             </p>
             <p className="text-[12px] text-muted">
               {data.property.closedAt ? `Closed ${dateLabel(data.property.closedAt)} · ` : ""}
-              Agent fee {naira(data.property.agentFeeKobo)}
+              {data.property.listingStatus === "sold" ? "Sold for" : "Annual rent"}{" "}
+              {naira(data.property.dealAmountKobo)} · Agent fee {naira(data.property.agentFeeKobo)}
               {data.property.landlordName ? ` · paid by ${data.property.landlordName}` : ""}
             </p>
           </div>

@@ -236,6 +236,7 @@ export async function propertyRoutes(app: FastifyInstance) {
         status: z.enum(["available", "rented", "sold"]),
         partyName: z.string().trim().max(120).optional(),
         agentFeeKobo: z.number().int().min(0).max(1_000_000_000).optional(),
+        dealAmountKobo: z.number().int().min(0).max(100_000_000_000).optional(),
         closedAt: z
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date the deal closed")
@@ -266,6 +267,7 @@ export async function propertyRoutes(app: FastifyInstance) {
         listingStatus: body.status,
         partyName: closed ? body.partyName!.trim() : null,
         agentFeeKobo: closed ? body.agentFeeKobo ?? 0 : 0,
+        dealAmountKobo: closed ? body.dealAmountKobo ?? 0 : 0,
         closedAt: closed ? new Date(`${body.closedAt ?? todayISO()}T00:00:00.000Z`) : null,
         landlordName: body.landlordName !== undefined ? body.landlordName || null : property.landlordName,
         landlordPhone: body.landlordPhone !== undefined ? body.landlordPhone || null : property.landlordPhone,
@@ -274,6 +276,7 @@ export async function propertyRoutes(app: FastifyInstance) {
       .returning();
 
     const fee = Number(updated.agentFeeKobo);
+    const dealAmount = Number(updated.dealAmountKobo);
     await db.insert(activity).values({
       workspaceId,
       type: closed ? "sale" : "tenant",
@@ -285,6 +288,19 @@ export async function propertyRoutes(app: FastifyInstance) {
       subtitle: closed
         ? `${updated.name} · ${updated.partyName} · fee ₦${(fee / 100).toLocaleString("en-NG")}`
         : updated.name,
+      meta: closed
+        ? {
+            kind: "deal",
+            listingStatus: body.status,
+            propertyId: updated.id,
+            propertyName: updated.name,
+            city: updated.city,
+            state: updated.state,
+            partyName: updated.partyName,
+            amountKobo: dealAmount,
+            feeKobo: fee,
+          }
+        : {},
     });
 
     return { property: updated };

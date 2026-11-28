@@ -42,6 +42,7 @@ const portfolio: {
   listingStatus?: "rented" | "sold";
   partyName?: string;
   agentFeeKobo?: number;
+  dealAmountKobo?: number;
   closedDaysAgo?: number;
   units: UnitSeed[];
 }[] = [
@@ -75,6 +76,7 @@ const portfolio: {
     listingStatus: "rented",
     partyName: "Bola Adewale",
     agentFeeKobo: 15_000_000,
+    dealAmountKobo: 180_000_000,
     closedDaysAgo: 43,
     units: [
       { label: "Flat 1A", rentKobo: 16_000_000, tenant: "Grace Uche", phone: "0811 450 2231", email: "grace.uche@haven.ng", dueDay: 5 },
@@ -96,6 +98,7 @@ const portfolio: {
     listingStatus: "sold",
     partyName: "Chiamaka Obi",
     agentFeeKobo: 45_000_000,
+    dealAmountKobo: 4_500_000_000,
     closedDaysAgo: 26,
     units: [
       { label: "Flat 3A", rentKobo: 24_000_000, tenant: "Ifeoma Nwosu", phone: "0802 334 5510", email: "ifeoma.nwosu@haven.ng", dueDay: 6 },
@@ -193,6 +196,7 @@ async function main() {
         listingStatus: spec.listingStatus ?? "available",
         partyName: spec.partyName ?? null,
         agentFeeKobo: spec.agentFeeKobo ?? 0,
+        dealAmountKobo: spec.dealAmountKobo ?? 0,
         closedAt: spec.closedDaysAgo ? new Date(`${isoPlusDays(new Date().toISOString().slice(0, 10), -spec.closedDaysAgo)}T00:00:00Z`) : null,
       })
       .returning();
