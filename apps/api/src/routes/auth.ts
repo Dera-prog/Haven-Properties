@@ -16,6 +16,7 @@ const registerSchema = z.object({
   email: z.string().email("Enter a valid email"),
   phone: z.string().trim().regex(/^\d{11}$/, "Enter an 11-digit phone number"),
   password: z.string().min(11, "Use at least 11 characters"),
+  role: z.enum(["owner", "agent"]).optional(),
   workspaceName: z.string().min(2).optional(),
 });
 
@@ -62,9 +63,11 @@ export async function authRoutes(app: FastifyInstance) {
     if (existing) {
       return reply.code(409).send({ error: "email_taken", message: "An account with this email already exists" });
     }
+    const role = body.role ?? "owner";
+    const firstName = body.name.trim().split(" ")[0];
     const [workspace] = await db
       .insert(workspaces)
-      .values({ name: body.workspaceName?.trim() || `${body.name.split(" ")[0]}'s portfolio` })
+      .values({ name: body.workspaceName?.trim() || `${firstName}'s ${role === "agent" ? "agency" : "portfolio"}` })
       .returning();
     const [user] = await db
       .insert(users)
@@ -74,7 +77,7 @@ export async function authRoutes(app: FastifyInstance) {
         email,
         phone: body.phone.trim(),
         passwordHash: hashPassword(body.password),
-        role: "owner",
+        role,
       })
       .returning();
     await db.insert(userSettings).values({ userId: user.id });
@@ -83,7 +86,7 @@ export async function authRoutes(app: FastifyInstance) {
       id: user.id,
       name: user.name,
       email: user.email,
-      role: "owner",
+      role,
       workspaceId: workspace.id,
     };
     return reply.code(201).send({

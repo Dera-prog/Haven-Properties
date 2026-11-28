@@ -1,10 +1,33 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, CheckCircle2, ReceiptText, Sparkles, Wrench } from "lucide-react";
+import { ArrowRight, Building2, CheckCircle2, ChevronDown, ReceiptText, Sparkles, Wrench } from "lucide-react";
 import { clsx } from "clsx";
 import { useAuth, landingFor } from "../lib/session";
 import { phoneDigits } from "../lib/format";
 import { Logo, PasswordInput, Spinner } from "../components/ui";
+
+type AccountType = "landlord" | "tenant" | "agent";
+
+const accountCopy: Record<AccountType, { hint: string; title: string; subtitle: string; cta: string }> = {
+  landlord: {
+    hint: "You'll manage your own properties.",
+    title: "Create your workspace",
+    subtitle: "Start with a property. Haven sets up rent schedules for you.",
+    cta: "Create workspace",
+  },
+  tenant: {
+    hint: "Free account — links to your lease by email and phone.",
+    title: "Create your tenant account",
+    subtitle: "Free for tenants. Use the same email and phone your landlord has on file so your lease links automatically.",
+    cta: "Create tenant account",
+  },
+  agent: {
+    hint: "You'll manage properties for owners.",
+    title: "Create your agent account",
+    subtitle: "Run properties for owners. Haven keeps rent, receipts and repairs in one place.",
+    cta: "Create agent account",
+  },
+};
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -13,14 +36,14 @@ export function LoginPage() {
   const [mode, setMode] = useState<"signin" | "signup">(
     searchParams.get("mode") === "signup" ? "signup" : "signin",
   );
-  const [account, setAccount] = useState<"landlord" | "tenant">(
-    searchParams.get("role") === "tenant" ? "tenant" : "landlord",
-  );
+  const [account, setAccount] = useState<AccountType>(() => {
+    const requested = searchParams.get("role");
+    return requested === "tenant" || requested === "agent" ? requested : "landlord";
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: "",
-    workspaceName: "",
     email: "",
     phone: "",
     password: "",
@@ -68,7 +91,7 @@ export function LoginPage() {
         email: form.email.trim(),
         phone: form.phone.trim(),
         password: form.password,
-        workspaceName: form.workspaceName.trim() || undefined,
+        role: account === "agent" ? "agent" : "owner",
       });
       navigate(landingFor(user.role), { replace: true });
     } catch (err) {
@@ -137,18 +160,12 @@ export function LoginPage() {
 
           <div className="mb-6">
             <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] text-ink">
-              {mode === "signin"
-                ? "Welcome back"
-                : account === "tenant"
-                  ? "Create your tenant account"
-                  : "Create your workspace"}
+              {mode === "signin" ? "Welcome back" : accountCopy[account].title}
             </h2>
             <p className="mt-1 text-[13px] text-muted">
               {mode === "signin"
                 ? "Sign in to your portfolio, tenant portal or task list."
-                : account === "tenant"
-                  ? "Free for tenants. Use the same email and phone your landlord has on file so your lease links automatically."
-                  : "Start with a property. Haven sets up rent schedules for you."}
+                : accountCopy[account].subtitle}
             </p>
           </div>
 
@@ -173,30 +190,29 @@ export function LoginPage() {
 
           {mode === "signup" ? (
             <div className="mb-5">
-              <p className="label">I am signing up as</p>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-white p-1 ring-1 ring-line">
-                {(
-                  [
-                    { id: "landlord", label: "Landlord / agent" },
-                    { id: "tenant", label: "Tenant" },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setAccount(item.id);
-                      setError(null);
-                    }}
-                    className={clsx(
-                      "h-9 rounded-lg text-[13px] font-semibold transition",
-                      account === item.id ? "bg-brand text-white" : "text-muted hover:text-ink",
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+              <label className="label" htmlFor="signup-account">
+                I am signing up as
+              </label>
+              <div className="relative">
+                <select
+                  id="signup-account"
+                  className="field appearance-none pr-10"
+                  value={account}
+                  onChange={(event) => {
+                    setAccount(event.target.value as AccountType);
+                    setError(null);
+                  }}
+                >
+                  <option value="landlord">Landlord</option>
+                  <option value="tenant">Tenant</option>
+                  <option value="agent">Agent</option>
+                </select>
+                <ChevronDown
+                  size={16}
+                  className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted"
+                />
               </div>
+              <p className="mt-1.5 text-[12px] text-muted">{accountCopy[account].hint}</p>
             </div>
           ) : null}
 
@@ -217,20 +233,6 @@ export function LoginPage() {
                     required
                   />
                 </div>
-                {account === "landlord" ? (
-                  <div>
-                    <label className="label" htmlFor="signup-workspace">
-                      Workspace name
-                    </label>
-                    <input
-                      id="signup-workspace"
-                      className="field"
-                      value={form.workspaceName}
-                      onChange={(event) => setForm({ ...form, workspaceName: event.target.value })}
-                      placeholder="Adeyemi Properties"
-                    />
-                  </div>
-                ) : null}
                 <div>
                   <label className="label" htmlFor="signup-phone">
                     Phone
@@ -321,11 +323,7 @@ export function LoginPage() {
 
             <button type="submit" className="btn-primary w-full" disabled={busy}>
               {busy ? <Spinner /> : null}
-              {mode === "signin"
-                ? "Sign in"
-                : account === "tenant"
-                  ? "Create tenant account"
-                  : "Create workspace"}
+              {mode === "signin" ? "Sign in" : accountCopy[account].cta}
               {!busy ? <ArrowRight size={16} /> : null}
             </button>
           </form>

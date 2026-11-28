@@ -11,6 +11,7 @@ type AuthContextValue = {
     email: string;
     phone: string;
     password: string;
+    role?: "owner" | "agent";
     workspaceName?: string;
   }) => Promise<SessionUser>;
   registerTenant: (input: {
