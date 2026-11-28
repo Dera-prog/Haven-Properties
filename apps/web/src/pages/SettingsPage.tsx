@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing, Check, Megaphone, MessageCircle, Plug, Send, ShieldCheck, Users } from "lucide-react";
+import { BellRing, Check, Plug, Users } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
-import type { NotificationSettings, SessionUser } from "../lib/types";
-import { timeAgo } from "../lib/format";
-import { Avatar, EmptyState, Skeleton, Spinner } from "../components/ui";
+import type { NotificationSettings, ProfileData, SessionUser } from "../lib/types";
+import { useAuth } from "../lib/session";
+import { Avatar, Skeleton, Spinner } from "../components/ui";
 
 type SettingsResponse = {
   user: SessionUser;
@@ -19,10 +19,6 @@ type TeamResponse = {
   tenants: { id: string; name: string; phone: string; email: string | null; initials: string }[];
 };
 
-type AnnouncementsResponse = {
-  announcements: { id: string; title: string; body: string; createdAt: string; authorName: string | null }[];
-};
-
 const roleTone: Record<string, string> = {
   owner: "bg-[#EAF2FB] text-[#1F5FA8]",
   agent: "bg-[#E7F2EC] text-[#2F7D5F]",
@@ -32,15 +28,13 @@ const roleTone: Record<string, string> = {
 
 export function SettingsPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const { data, isLoading } = useQuery({
     queryKey: ["settings"],
     queryFn: () => api<SettingsResponse>("/settings"),
   });
   const { data: team } = useQuery({ queryKey: ["team"], queryFn: () => api<TeamResponse>("/team") });
-  const { data: announcements } = useQuery({
-    queryKey: ["announcements"],
-    queryFn: () => api<AnnouncementsResponse>("/announcements"),
-  });
+  const { data: profile } = useQuery({ queryKey: ["profile"], queryFn: () => api<ProfileData>("/profile") });
 
   const [notifications, setNotifications] = useState<NotificationSettings>({
     whatsapp: true,
@@ -73,6 +67,23 @@ export function SettingsPage() {
       </div>
     );
   }
+
+  // The agency demo shows a curated snapshot; landlord workspaces get their live figures.
+  const snapshot =
+    user?.role === "agent"
+      ? [
+          { label: "Clients", value: 34 },
+          { label: "Properties currently available", value: 13 },
+          { label: "Properties sold and rented out", value: 48 },
+        ]
+      : [
+          { label: "Clients", value: profile?.counts.tenants ?? team?.tenants.length ?? 0 },
+          { label: "Properties currently available", value: profile?.counts.properties ?? 0 },
+          {
+            label: "Properties sold and rented out",
+            value: (profile?.counts.sold ?? 0) + (profile?.counts.rented ?? 0),
+          },
+        ];
 
   return (
     <div className="space-y-5">
@@ -246,113 +257,20 @@ export function SettingsPage() {
               </div>
             ))}
           </div>
-          <div className="mt-3 flex items-center justify-between rounded-xl bg-paper px-3.5 py-3">
-            <p className="text-[12px] text-muted">Tenants on portal</p>
-            <p className="text-[13px] font-semibold text-ink">{team?.tenants.length ?? 0}</p>
+          <div className="mt-3 space-y-2">
+            {snapshot.map((row) => (
+              <div
+                key={row.label}
+                className="flex items-center justify-between gap-3 rounded-xl bg-paper px-3.5 py-3"
+              >
+                <p className="text-[12px] text-muted">{row.label}</p>
+                <p className="text-[13px] font-semibold text-ink">{row.value}</p>
+              </div>
+            ))}
           </div>
         </section>
-
-        <AnnouncementsCard
-          announcements={announcements?.announcements ?? []}
-          onPosted={() => void queryClient.invalidateQueries({ queryKey: ["announcements"] })}
-        />
       </div>
     </div>
   );
 }
 
-function AnnouncementsCard({
-  announcements,
-  onPosted,
-}: {
-  announcements: AnnouncementsResponse["announcements"];
-  onPosted: () => void;
-}) {
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const post = useMutation({
-    mutationFn: async () => api("/announcements", { method: "POST", body: JSON.stringify({ title, body }) }),
-    onSuccess: () => {
-      setTitle("");
-      setBody("");
-      onPosted();
-    },
-    onError: (err: Error) => setError(err.message),
-  });
-
-  return (
-    <section className="card p-5">
-      <div className="flex items-start justify-between">
-        <div>
-          <h2 className="font-display text-[17px] font-semibold text-ink">Announcements</h2>
-          <p className="text-[12px] text-muted">Notes that reach every tenant in the portal.</p>
-        </div>
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
-          <Megaphone size={17} />
-        </span>
-      </div>
-
-      <div className="mt-4 space-y-2">
-        <input
-          className="field"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="Title, e.g. Water maintenance on Saturday"
-          aria-label="Announcement title"
-        />
-        <div className="flex gap-2">
-          <textarea
-            className="field h-20 resize-none py-2.5"
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            placeholder="Short message for tenants"
-            aria-label="Announcement body"
-          />
-          <button
-            type="button"
-            className="btn-primary h-auto w-[52px] shrink-0"
-            disabled={post.isPending || title.trim().length < 3 || body.trim().length < 3}
-            onClick={() => {
-              setError(null);
-              post.mutate();
-            }}
-            aria-label="Post announcement"
-          >
-            {post.isPending ? <Spinner /> : <Send size={16} />}
-          </button>
-        </div>
-        {error ? <p className="text-[12px] text-danger">{error}</p> : null}
-      </div>
-
-      <div className="mt-4 space-y-2">
-        {announcements.length === 0 ? (
-          <EmptyState title="No announcements yet" description="Post one and it appears instantly in the tenant portal." />
-        ) : (
-          announcements.slice(0, 6).map((item) => (
-            <div key={item.id} className="rounded-xl border border-line/70 px-3.5 py-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[13px] font-semibold text-ink">{item.title}</p>
-                <span className="text-[10px] text-faint">{timeAgo(item.createdAt)}</span>
-              </div>
-              <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted">{item.body}</p>
-              <p className="mt-1 flex items-center gap-1 text-[10px] text-faint">
-                <ShieldCheck size={11} /> {item.authorName ?? "Haven"}
-              </p>
-            </div>
-          ))
-        )}
-      </div>
-      <CardIconNote />
-    </section>
-  );
-}
-
-function CardIconNote() {
-  return (
-    <p className="flex items-center gap-1.5 pt-1 text-[11px] text-faint">
-      <MessageCircle size={12} /> Tenants see announcements under Updates in their portal.
-    </p>
-  );
-}
