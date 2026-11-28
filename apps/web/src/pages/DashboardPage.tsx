@@ -415,7 +415,7 @@ export function DashboardPage() {
               <h2 className="font-display text-[17px] font-semibold text-ink">Recent activity</h2>
               <p className="text-[12px] text-muted">Updates from your portfolio</p>
             </div>
-            <Link to="/app/payments" className="text-muted hover:text-ink" aria-label="Open payments">
+            <Link to="/app/payments" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted -mr-1.5 transition hover:bg-paper hover:text-ink" aria-label="Open payments">
               <ArrowRight size={16} />
             </Link>
           </div>

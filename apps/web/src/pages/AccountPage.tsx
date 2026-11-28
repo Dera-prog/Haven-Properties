@@ -191,21 +191,21 @@ export function AccountPage() {
           <section className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
             <StatCard
               label="Expected this month"
-              value={stats ? naira(stats.expectedKobo, { compact: true }) : "—"}
+              value={stats ? naira(stats.expectedKobo) : "—"}
               hint={dashboard?.monthLabel ?? "This month"}
               icon={CalendarDays}
               tone="navy"
             />
             <StatCard
               label="Collected"
-              value={stats ? naira(stats.collectedKobo, { compact: true }) : "—"}
+              value={stats ? naira(stats.collectedKobo) : "—"}
               hint={stats ? `${stats.collectedPct}% of expected rent` : "No data yet"}
               icon={CreditCard}
               tone="green"
             />
             <StatCard
               label="Outstanding"
-              value={stats ? naira(stats.outstandingKobo, { compact: true }) : "—"}
+              value={stats ? naira(stats.outstandingKobo) : "—"}
               hint={stats ? `${stats.overdueCount} overdue` : "No data yet"}
               icon={Banknote}
               tone="rose"

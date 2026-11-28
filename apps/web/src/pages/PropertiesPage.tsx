@@ -132,7 +132,7 @@ export function PropertiesPage() {
                         type="button"
                         aria-label={`Delete ${property.name}`}
                         title="Delete property"
-                        className="pointer-events-auto relative z-10 rounded-lg p-2 text-muted transition hover:bg-danger-soft hover:text-danger"
+                        className="pointer-events-auto relative z-10 rounded-lg p-2.5 text-muted transition hover:bg-danger-soft hover:text-danger"
                         onClick={() => setDeleteTarget(property)}
                       >
                         <Trash2 size={15} />

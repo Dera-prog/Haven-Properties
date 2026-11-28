@@ -127,7 +127,7 @@ export function AgentDashboardPage() {
               </p>
               <Link
                 to="/app/payments"
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-lime hover:underline"
+                className="inline-flex h-8 items-center gap-1 rounded-lg px-2 -my-1 -mr-2 text-[12px] font-semibold text-lime transition hover:bg-white/10"
               >
                 Open chase list <ChevronRight size={13} />
               </Link>
@@ -522,7 +522,7 @@ export function AgentDashboardPage() {
                 <h2 className="font-display text-[17px] font-semibold text-ink">Recent activity</h2>
                 <p className="text-[12px] text-muted">Updates from your properties</p>
               </div>
-              <Link to="/app/payments" className="text-muted hover:text-ink" aria-label="Open payments">
+              <Link to="/app/payments" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted -mr-1.5 transition hover:bg-paper hover:text-ink" aria-label="Open payments">
                 <ArrowRight size={16} />
               </Link>
             </div>
