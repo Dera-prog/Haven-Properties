@@ -21,7 +21,7 @@ import {
 import { ApiError, api } from "../lib/api";
 import { useTenantLease } from "../lib/tenant";
 import { useAuth } from "../lib/session";
-import { copyText } from "../lib/clipboard";
+import { copyLabel, useCopyFeedback } from "../lib/clipboard";
 import { dateLabel, naira, phoneForWhatsApp } from "../lib/format";
 import { EmptyState, Skeleton, Spinner, StatusBadge } from "../components/ui";
 
@@ -39,8 +39,8 @@ export function TenantOverviewPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [paidNotice, setPaidNotice] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [copiedDetails, setCopiedDetails] = useState(false);
+  const detailsCopy = useCopyFeedback();
+  const accountCopy = useCopyFeedback();
   const [welcome] = useState(() => {
     const flagged = sessionStorage.getItem("haven.welcome") === "1";
     if (flagged) sessionStorage.removeItem("haven.welcome");
@@ -135,9 +135,7 @@ export function TenantOverviewPage() {
         .filter(Boolean)
         .join(" · ");
       const copyDetails = async () => {
-        if (!(await copyText(details))) return;
-        setCopiedDetails(true);
-        setTimeout(() => setCopiedDetails(false), 1800);
+        await detailsCopy.copy(details);
       };
       const hasDetails = Boolean(user?.moveInDate || user?.preferredUnit);
       const doneCount = 1 + (hasDetails ? 1 : 0);
@@ -327,7 +325,7 @@ export function TenantOverviewPage() {
                 className="btn-ghost mt-3 w-full"
                 disabled={!user?.email}
               >
-                <Copy size={15} /> {copiedDetails ? "Copied" : "Copy my details"}
+                <Copy size={15} /> {copyLabel(detailsCopy.status, "Copy my details")}
               </button>
             </section>
           </div>
@@ -404,9 +402,7 @@ export function TenantOverviewPage() {
 
   async function copyAccount() {
     if (!lease) return;
-    if (!(await copyText(lease.virtualAccountNumber))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    await accountCopy.copy(lease.virtualAccountNumber);
   }
 
   return (
@@ -605,7 +601,7 @@ export function TenantOverviewPage() {
                     onClick={copyAccount}
                     className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-brand transition hover:bg-brand/5"
                   >
-                    <Copy size={13} /> {copied ? "Copied" : "Copy"}
+                    <Copy size={13} /> {copyLabel(accountCopy.status, "Copy")}
                   </button>
                 </div>
               </div>

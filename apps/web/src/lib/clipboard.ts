@@ -1,3 +1,5 @@
+import { useCallback, useState } from "react";
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -22,4 +24,21 @@ export async function copyText(text: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export function useCopyFeedback(resetMs = 1800) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const copy = useCallback(
+    async (text: string) => {
+      const copiedOk = await copyText(text);
+      setStatus(copiedOk ? "copied" : "failed");
+      window.setTimeout(() => setStatus("idle"), resetMs);
+    },
+    [resetMs],
+  );
+  return { status, copy };
+}
+
+export function copyLabel(status: "idle" | "copied" | "failed", idleLabel: string) {
+  return status === "copied" ? "Copied" : status === "failed" ? "Copy failed" : idleLabel;
 }

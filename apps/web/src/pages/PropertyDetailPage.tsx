@@ -5,7 +5,7 @@ import { ArrowLeft, Building2, MapPin, Plus, Receipt, Trash2, UserPlus, Wallet }
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertyDetail, UnitDetail } from "../lib/types";
-import { copyText } from "../lib/clipboard";
+import { copyLabel, useCopyFeedback } from "../lib/clipboard";
 import { dateLabel, naira, parseNairaToKobo, phoneDigits, todayInput } from "../lib/format";
 import { Avatar, Modal, Skeleton, Spinner, StatusBadge } from "../components/ui";
 import type { ShellActions } from "../components/AppShell";
@@ -264,7 +264,7 @@ function DeleteUnitModal({
 
 function UnitModal({ unitId, onClose }: { unitId: string | null; onClose: () => void }) {
   const actions = useOutletContext<ShellActions>();
-  const [copied, setCopied] = useState(false);
+  const { status: copyStatus, copy } = useCopyFeedback(1600);
   const { data, isLoading } = useQuery({
     queryKey: ["unit", unitId],
     queryFn: () => api<UnitDetail>(`/units/${unitId}`),
@@ -273,9 +273,7 @@ function UnitModal({ unitId, onClose }: { unitId: string | null; onClose: () => 
 
   async function copyAccount() {
     if (!data?.lease) return;
-    if (!(await copyText(data.lease.virtualAccountNumber))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    await copy(data.lease.virtualAccountNumber);
   }
 
   return (
@@ -310,7 +308,7 @@ function UnitModal({ unitId, onClose }: { unitId: string | null; onClose: () => 
                   <div className="flex items-center justify-between">
                     <p className="label mb-1">Virtual account</p>
                     <button type="button" onClick={copyAccount} className="text-[11px] font-semibold text-brand">
-                      {copied ? "Copied" : "Copy"}
+                      {copyLabel(copyStatus, "Copy")}
                     </button>
                   </div>
                   <p className="text-[14px] font-semibold tracking-wide text-ink">{data.lease.virtualAccountNumber}</p>

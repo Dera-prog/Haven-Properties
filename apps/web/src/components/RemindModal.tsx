@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Check, CheckCheck, Clock, Copy, MessageCircle, Send } from "lucide-react";
 import { api } from "../lib/api";
 import type { BoardEntry, ReminderResult, ReminderStatus } from "../lib/types";
-import { copyText } from "../lib/clipboard";
+import { copyLabel, useCopyFeedback } from "../lib/clipboard";
 import { dateLabel, naira } from "../lib/format";
 import { Modal, Spinner } from "./ui";
 
@@ -54,13 +54,12 @@ function StatusChip({ status }: { status: string }) {
 export function RemindModal({ entry, onClose }: { entry: BoardEntry | null; onClose: () => void }) {
   const [result, setResult] = useState<ReminderResult | null>(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { status: copyStatus, copy } = useCopyFeedback(1600);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setResult(null);
     setBusy(false);
-    setCopied(false);
     setError(null);
   }, [entry?.leaseId]);
 
@@ -101,10 +100,7 @@ export function RemindModal({ entry, onClose }: { entry: BoardEntry | null; onCl
   }
 
   async function copyMessage() {
-    const copiedOk = await copyText(result?.body ?? message);
-    if (!copiedOk) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    await copy(result?.body ?? message);
   }
 
   const canOpenWhatsApp = Boolean(result && (result.mode === "manual" || result.status === "failed"));
@@ -120,7 +116,7 @@ export function RemindModal({ entry, onClose }: { entry: BoardEntry | null; onCl
         canOpenWhatsApp ? (
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" className="btn-ghost flex-1" onClick={copyMessage}>
-              <Copy size={16} /> {copied ? "Copied" : "Copy message"}
+              <Copy size={16} /> {copyLabel(copyStatus, "Copy message")}
             </button>
             <a href={result!.waLink} target="_blank" rel="noreferrer" className="btn-primary flex-1">
               <MessageCircle size={16} /> Open WhatsApp
@@ -129,7 +125,7 @@ export function RemindModal({ entry, onClose }: { entry: BoardEntry | null; onCl
         ) : result ? (
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" className="btn-ghost flex-1" onClick={copyMessage}>
-              <Copy size={16} /> {copied ? "Copied" : "Copy message"}
+              <Copy size={16} /> {copyLabel(copyStatus, "Copy message")}
             </button>
             <button type="button" className="btn-primary flex-1" onClick={onClose}>
               Done
@@ -138,7 +134,7 @@ export function RemindModal({ entry, onClose }: { entry: BoardEntry | null; onCl
         ) : (
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" className="btn-ghost flex-1" onClick={copyMessage}>
-              <Copy size={16} /> {copied ? "Copied" : "Copy message"}
+              <Copy size={16} /> {copyLabel(copyStatus, "Copy message")}
             </button>
             <button type="button" className="btn-primary flex-1" onClick={sendReminder} disabled={busy}>
               {busy ? <Spinner /> : <Send size={16} />} Send reminder

@@ -1,7 +1,6 @@
-import { useState } from "react";
 import { CheckCircle2, Copy, ExternalLink, Printer, Share2 } from "lucide-react";
 import type { Receipt } from "../lib/types";
-import { copyText } from "../lib/clipboard";
+import { copyLabel, useCopyFeedback } from "../lib/clipboard";
 import { dateTimeLabel, naira, phoneForWhatsApp } from "../lib/format";
 import { Logo } from "./ui";
 
@@ -85,13 +84,11 @@ export function ReceiptCard({ receipt }: { receipt: Receipt }) {
 }
 
 export function ReceiptActions({ receipt }: { receipt: Receipt }) {
-  const [copied, setCopied] = useState(false);
+  const { status, copy } = useCopyFeedback();
   const verifyUrl = receiptVerifyUrl(receipt);
 
   async function copyLink() {
-    if (!(await copyText(verifyUrl))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    await copy(verifyUrl);
   }
 
   function shareWhatsApp() {
@@ -105,7 +102,7 @@ export function ReceiptActions({ receipt }: { receipt: Receipt }) {
         <Printer size={16} /> Print
       </button>
       <button type="button" className="btn-ghost flex-1 whitespace-nowrap" onClick={copyLink}>
-        <Copy size={16} /> {copied ? "Copied" : "Copy"}
+        <Copy size={16} /> {copyLabel(status, "Copy")}
       </button>
       <button type="button" className="btn-primary flex-1 whitespace-nowrap" onClick={shareWhatsApp}>
         <Share2 size={16} /> WhatsApp

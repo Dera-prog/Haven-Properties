@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, FileText, Printer, Share2 } from "lucide-react";
 import { api, queryString } from "../lib/api";
 import type { ReportsData } from "../lib/types";
-import { copyText } from "../lib/clipboard";
+import { copyLabel, useCopyFeedback } from "../lib/clipboard";
 import { dateLabel, monthInputValue, naira } from "../lib/format";
 import { EmptyState, Modal, Skeleton } from "../components/ui";
 
@@ -153,7 +153,7 @@ function StatementModal({
   monthLabel: string;
   onClose: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
+  const { status: copyStatus, copy } = useCopyFeedback();
 
   async function share() {
     if (!statement) return;
@@ -168,9 +168,7 @@ function StatementModal({
         return;
       }
     }
-    if (!(await copyText(summary))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    await copy(summary);
   }
 
   return (
@@ -183,7 +181,7 @@ function StatementModal({
       footer={
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={share}>
-            <Share2 size={15} /> {copied ? "Copied" : "Share"}
+            <Share2 size={15} /> {copyLabel(copyStatus, "Share")}
           </button>
           <button type="button" className="btn-primary" onClick={() => window.print()}>
             <Printer size={15} /> Print / save PDF
