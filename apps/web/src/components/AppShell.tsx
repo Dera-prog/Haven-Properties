@@ -90,7 +90,11 @@ export function AppShell() {
     subtitle: "Property management",
   };
   const subtitle =
-    location.pathname === "/app" && user?.role === "agent" ? "Your agency at a glance" : meta.subtitle;
+    user?.role === "agent" && location.pathname === "/app"
+      ? "Your agency at a glance"
+      : user?.role === "agent" && location.pathname === "/app/reports"
+        ? "Commission statements from February"
+        : meta.subtitle;
 
   const { data: dashboard } = useQuery({
     queryKey: ["dashboard"],
