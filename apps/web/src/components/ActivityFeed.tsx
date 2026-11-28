@@ -59,11 +59,11 @@ function DealCard({ item, deal }: { item: ActivityItem; deal: DealMeta }) {
         {amount > 0 ? (
           <span className="text-muted">
             {sold ? "Sold for" : "Annual rent"}{" "}
-            <span className="font-semibold text-ink">{naira(amount, { compact: true })}</span>
+            <span className="font-semibold text-ink">{naira(amount)}</span>
           </span>
         ) : null}
         <span className="text-muted">
-          Commission <span className="font-semibold text-ink">{naira(fee, { compact: true })}</span>
+          Commission <span className="font-semibold text-ink">{naira(fee)}</span>
         </span>
       </div>
       <p className="mt-1.5 text-[11px] text-faint">{dateLabel(item.createdAt)}</p>
