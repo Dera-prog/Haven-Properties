@@ -12,6 +12,7 @@ import { AddPropertyPage } from "./pages/AddPropertyPage";
 import { AgentDashboardPage } from "./pages/AgentDashboardPage";
 import { CaretakerPage } from "./pages/CaretakerPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DealDocumentPage, DealRecordPage } from "./pages/DealPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MarketingAboutPage } from "./pages/MarketingAboutPage";
@@ -127,6 +128,8 @@ export function App() {
       >
         <Route index element={<DashboardRoute />} />
         <Route path="history" element={<HistoryPage />} />
+        <Route path="deals/:id" element={<DealRecordPage />} />
+        <Route path="deals/:id/document/:kind" element={<DealDocumentPage />} />
         <Route path="properties" element={<PropertiesPage />} />
         <Route path="properties/new" element={<AddPropertyPage />} />
         <Route path="properties/:id" element={<PropertyDetailPage />} />

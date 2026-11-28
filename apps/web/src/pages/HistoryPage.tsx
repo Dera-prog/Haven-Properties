@@ -279,11 +279,12 @@ export function HistoryPage() {
                     </Link>
                   </div>
 
-                  <div className="mt-3 hidden grid-cols-[minmax(0,1fr)_84px_110px_96px] gap-3 border-b border-line/70 px-5 pb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-faint sm:grid">
+                  <div className="mt-3 hidden grid-cols-[minmax(0,1fr)_84px_110px_96px_14px] gap-3 border-b border-line/70 px-5 pb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-faint sm:grid">
                     <span>Property</span>
                     <span>Deal</span>
                     <span className="text-right">Fee earned</span>
                     <span className="text-right">Closed</span>
+                    <span />
                   </div>
 
                   <div className="divide-y divide-line/70">
@@ -293,12 +294,15 @@ export function HistoryPage() {
                       </p>
                     ) : (
                       commission.deals.map((deal, index) => (
-                        <div
+                        <Link
                           key={`${deal.propertyName}-${deal.closedAt}-${index}`}
-                          className="flex flex-col gap-2 px-5 py-3.5 sm:grid sm:grid-cols-[minmax(0,1fr)_84px_110px_96px] sm:items-center sm:gap-3"
+                          to={`/app/deals/${deal.id}`}
+                          className="group flex flex-col gap-2 px-5 py-3.5 transition hover:bg-[#FBFCFA] sm:grid sm:grid-cols-[minmax(0,1fr)_84px_110px_96px_14px] sm:items-center sm:gap-3"
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-[13px] font-semibold text-ink">{deal.propertyName}</p>
+                            <p className="truncate text-[13px] font-semibold text-ink group-hover:text-brand">
+                              {deal.propertyName}
+                            </p>
                             <p className="truncate text-[11px] text-muted">
                               {deal.listingStatus === "sold" ? "Sold to" : "Rented to"}{" "}
                               {deal.partyName ?? (deal.listingStatus === "sold" ? "a buyer" : "a tenant")}
@@ -322,7 +326,8 @@ export function HistoryPage() {
                           <p className="text-[12px] font-medium text-muted sm:text-right">
                             {dateLabel(deal.closedAt)}
                           </p>
-                        </div>
+                          <ChevronRight size={14} className="hidden shrink-0 text-faint sm:block" />
+                        </Link>
                       ))
                     )}
                   </div>

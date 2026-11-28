@@ -199,7 +199,7 @@ export function PropertiesPage() {
                   </dl>
 
                   <div className="mt-4 flex items-center justify-between text-[12px] font-semibold text-brand">
-                    View {property.unitCount} units
+                    {isAgent && closed ? "View deal record" : `View ${property.unitCount} units`}
                     <ArrowRight size={15} className="transition group-hover:translate-x-0.5" />
                   </div>
                 </div>

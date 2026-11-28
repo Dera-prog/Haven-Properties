@@ -58,6 +58,8 @@ const searchShortcut = isMac ? "⌘ K" : "Ctrl K";
 const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app$/, title: "Dashboard", subtitle: "Your portfolio at a glance" },
   { match: /^\/app\/history$/, title: "History", subtitle: "Your long-term track record" },
+  { match: /^\/app\/deals\/[^/]+\/document\/[^/]+$/, title: "Deal document", subtitle: "Signed copy and invoice on file" },
+  { match: /^\/app\/deals\/[^/]+$/, title: "Deal record", subtitle: "What was sold or rented, and the fee earned" },
   { match: /^\/app\/properties\/new$/, title: "Add property", subtitle: "Set up the basics and its first unit" },
   { match: /^\/app\/properties\/[^/]+\/status$/, title: "Close a deal", subtitle: "Rented out or sold — buyer, price and the landlord's fee" },
   { match: /^\/app\/properties\/[^/]+$/, title: "Property", subtitle: "Units, tenants and rent records" },

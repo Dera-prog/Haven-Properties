@@ -131,6 +131,7 @@ export type CommissionData = {
   since: string;
   monthly: { month: string; label: string; feeKobo: number; dealCount: number }[];
   deals: {
+    id: string;
     propertyName: string;
     city: string | null;
     state: string | null;
@@ -213,6 +214,31 @@ export type PropertyDetail = {
     status: ChargeStatus | "vacant";
   }[];
   totals: { occupied: number; vacant: number; monthlyIncomeKobo: number; arrearsKobo: number };
+  dealId: string | null;
+};
+
+export type DealRecord = {
+  deal: {
+    id: string;
+    propertyName: string;
+    city: string | null;
+    state: string | null;
+    partyName: string | null;
+    listingStatus: "sold" | "rented";
+    amountKobo: number;
+    feeKobo: number;
+    closedAt: string;
+  };
+  property: {
+    id: string;
+    name: string;
+    address: string;
+    city: string;
+    state: string;
+    landlordName: string | null;
+    landlordPhone: string | null;
+  } | null;
+  issuerName: string;
 };
 
 export type UnitDetail = {

@@ -214,6 +214,22 @@ export async function propertyRoutes(app: FastifyInstance) {
       };
     });
 
+    let dealId: string | null = null;
+    if (property.listingStatus !== "available") {
+      const dealRows = await db
+        .select({ id: activity.id, meta: activity.meta })
+        .from(activity)
+        .where(eq(activity.workspaceId, workspaceId))
+        .orderBy(desc(activity.createdAt));
+      const match = dealRows.find(
+        (row) =>
+          row.meta.kind === "deal" &&
+          ((typeof row.meta.propertyId === "string" && row.meta.propertyId === property.id) ||
+            row.meta.propertyName === property.name),
+      );
+      dealId = match?.id ?? null;
+    }
+
     return {
       property,
       units: unitDetails,
@@ -225,6 +241,7 @@ export async function propertyRoutes(app: FastifyInstance) {
           .reduce((s, u) => s + monthlyEquivalentKobo(u.rentKobo, u.frequency), 0),
         arrearsKobo: unitDetails.reduce((s, u) => s + u.balanceKobo, 0),
       },
+      dealId,
     };
   });
 

@@ -3,6 +3,7 @@ import { db } from "../db/index.js";
 import { activity } from "../db/schema.js";
 
 export type CommissionDeal = {
+  id: string;
   propertyName: string;
   city: string | null;
   state: string | null;
@@ -28,7 +29,7 @@ export async function buildCommission(workspaceId: string, now: Date): Promise<C
   const since = new Date(Date.UTC(seasonStartYear, 1, 1));
 
   const rows = await db
-    .select({ meta: activity.meta, createdAt: activity.createdAt })
+    .select({ id: activity.id, meta: activity.meta, createdAt: activity.createdAt })
     .from(activity)
     .where(and(eq(activity.workspaceId, workspaceId), gte(activity.createdAt, since)));
   const events = rows.filter((row) => row.meta.kind === "deal");
@@ -53,6 +54,7 @@ export async function buildCommission(workspaceId: string, now: Date): Promise<C
 
   const deals: CommissionDeal[] = events
     .map((event) => ({
+      id: event.id,
       propertyName: String(event.meta.propertyName ?? "Property"),
       city: typeof event.meta.city === "string" ? event.meta.city : null,
       state: typeof event.meta.state === "string" ? event.meta.state : null,

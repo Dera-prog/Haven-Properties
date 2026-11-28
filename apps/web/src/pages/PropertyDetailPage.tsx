@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
 import { ArrowLeft, Building2, MapPin, Plus, Receipt, Tag, Trash2, UserPlus, Wallet } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/session";
 import type { PropertyDetail, UnitDetail } from "../lib/types";
 import { copyLabel, useCopyFeedback } from "../lib/clipboard";
 import { dateLabel, naira, parseNairaToKobo, phoneDigits, todayInput } from "../lib/format";
@@ -20,6 +21,7 @@ export function PropertyDetailPage() {
   const { id = "" } = useParams();
   const actions = useOutletContext<ShellActions>();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [unitOpen, setUnitOpen] = useState<string | null>(null);
   const [tenantUnit, setTenantUnit] = useState<string | null>(null);
   const [addUnitOpen, setAddUnitOpen] = useState(false);
@@ -40,6 +42,11 @@ export function PropertyDetailPage() {
     );
   }
   if (!data) return <p className="text-[14px] text-muted">Property not found.</p>;
+
+  if (user?.role === "agent" && data.property.listingStatus !== "available") {
+    if (data.dealId) return <Navigate to={`/app/deals/${data.dealId}`} replace />;
+    return <ClosedDealSummary property={data.property} />;
+  }
 
   return (
     <div className="space-y-5">
@@ -226,6 +233,55 @@ export function PropertyDetailPage() {
         propertyName={data.property.name}
         onClose={() => setDeleteUnit(null)}
       />
+    </div>
+  );
+}
+
+function ClosedDealSummary({ property }: { property: PropertyDetail["property"] }) {
+  const sold = property.listingStatus === "sold";
+  return (
+    <div className="space-y-5">
+      <Link to="/app/properties" className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted hover:text-ink">
+        <ArrowLeft size={14} /> All properties
+      </Link>
+
+      <section className="card p-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Deal record</p>
+        <h1 className="mt-1 font-display text-[26px] font-bold tracking-[-0.02em] text-ink">{property.name}</h1>
+        <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">
+          <MapPin size={14} /> {property.address}, {property.city}, {property.state}
+        </p>
+        <span className="chip mt-3 inline-flex bg-danger-soft text-danger">
+          {sold ? "Sold" : "Rented out"}
+        </span>
+
+        <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3">
+          <div>
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+              {sold ? "Sale price" : "Annual rent"}
+            </dt>
+            <dd className="mt-0.5 font-display text-[17px] font-semibold text-ink">{naira(property.dealAmountKobo)}</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">Agency fee</dt>
+            <dd className="mt-0.5 font-display text-[17px] font-semibold text-ink">{naira(property.agentFeeKobo)}</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">Closed</dt>
+            <dd className="mt-0.5 font-display text-[17px] font-semibold text-ink">
+              {property.closedAt ? dateLabel(property.closedAt) : "—"}
+            </dd>
+          </div>
+        </dl>
+
+        <p className="mt-4 text-[13px] text-ink">
+          {sold ? "Sold to" : "Rented to"} <span className="font-semibold">{property.partyName}</span>
+          {property.landlordName ? <span className="text-muted"> · landlord {property.landlordName}</span> : null}
+        </p>
+        <p className="mt-3 rounded-xl bg-paper px-3.5 py-2.5 text-[12px] text-muted">
+          The signed agreement and commission invoice for this deal weren’t found in your deal records.
+        </p>
+      </section>
     </div>
   );
 }
