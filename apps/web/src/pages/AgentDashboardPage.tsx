@@ -224,7 +224,7 @@ export function AgentDashboardPage() {
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {history.properties.map((property) => {
+            {history.properties.slice(0, 13).map((property) => {
               const occupiedPct = property.unitCount
                 ? Math.round((property.occupied / property.unitCount) * 100)
                 : 0;
