@@ -43,12 +43,26 @@ export function PropertiesPage() {
 
       {data ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            { label: "Monthly income", value: naira(data.totals.monthlyIncomeKobo) },
-            { label: "Arrears", value: naira(data.totals.arrearsKobo) },
-            { label: "Units", value: String(data.totals.unitCount) },
-            { label: "Occupied", value: String(data.properties.reduce((s, p) => s + p.occupied, 0)) },
-          ].map((item) => (
+          {(isAgent
+            ? [
+                { label: "Monthly income", value: naira(data.totals.monthlyIncomeKobo) },
+                { label: "Units", value: String(data.totals.unitCount) },
+                { label: "Occupied", value: String(data.properties.reduce((s, p) => s + p.occupied, 0)) },
+                {
+                  label: "Landlords",
+                  value: String(
+                    new Set(data.properties.map((p) => p.landlordName).filter((name): name is string => Boolean(name)))
+                      .size,
+                  ),
+                },
+              ]
+            : [
+                { label: "Monthly income", value: naira(data.totals.monthlyIncomeKobo) },
+                { label: "Arrears", value: naira(data.totals.arrearsKobo) },
+                { label: "Units", value: String(data.totals.unitCount) },
+                { label: "Occupied", value: String(data.properties.reduce((s, p) => s + p.occupied, 0)) },
+              ]
+          ).map((item) => (
             <div key={item.label} className="card px-4 py-3.5">
               <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted">{item.label}</p>
               <p className="mt-1 font-display text-[20px] font-bold text-ink">{item.value}</p>
@@ -136,7 +150,7 @@ export function PropertiesPage() {
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       <ListingChip status={property.listingStatus} />
-                      {!closed && (property.overdueCount > 0 ? (
+                      {!isAgent && !closed && (property.overdueCount > 0 ? (
                         <span className="chip bg-danger-soft text-danger">{property.overdueCount} overdue</span>
                       ) : (
                         <span className="chip bg-[#E8F3ED] text-[#226B4F]">On track</span>
@@ -168,14 +182,18 @@ export function PropertiesPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] uppercase tracking-[0.1em] text-muted">Arrears</dt>
+                      <dt className="text-[11px] uppercase tracking-[0.1em] text-muted">
+                        {isAgent ? "Occupied" : "Arrears"}
+                      </dt>
                       <dd
                         className={clsx(
                           "mt-0.5 font-display text-[15px] font-semibold",
-                          property.arrearsKobo > 0 ? "text-danger" : "text-ink",
+                          !isAgent && property.arrearsKobo > 0 ? "text-danger" : "text-ink",
                         )}
                       >
-                        {naira(property.arrearsKobo, { compact: true })}
+                        {isAgent
+                          ? `${property.occupied}/${property.unitCount}`
+                          : naira(property.arrearsKobo, { compact: true })}
                       </dd>
                     </div>
                   </dl>

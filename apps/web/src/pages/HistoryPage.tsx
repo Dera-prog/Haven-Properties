@@ -262,6 +262,86 @@ export function HistoryPage() {
                 </div>
               </section>
 
+              {isAgent ? (
+                <section className="card overflow-hidden">
+                  <div className="flex items-center justify-between px-5 pt-5">
+                    <div>
+                      <h2 className="font-display text-[17px] font-semibold text-ink">Deal performance</h2>
+                      <p className="text-[12px] text-muted">
+                        Properties you sold or rented out for the landlords you manage
+                      </p>
+                    </div>
+                    <Link
+                      to="/app/properties"
+                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
+                    >
+                      Properties <ChevronRight size={14} />
+                    </Link>
+                  </div>
+
+                  <div className="mt-3 hidden grid-cols-[minmax(0,1fr)_84px_110px_96px] gap-3 border-b border-line/70 px-5 pb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-faint sm:grid">
+                    <span>Property</span>
+                    <span>Deal</span>
+                    <span className="text-right">Fee earned</span>
+                    <span className="text-right">Closed</span>
+                  </div>
+
+                  <div className="divide-y divide-line/70">
+                    {deals.length === 0 ? (
+                      <p className="px-5 py-8 text-center text-[13px] text-muted">
+                        No deals closed yet. Mark a property rented out or sold from its page and it will appear here.
+                      </p>
+                    ) : (
+                      deals.map((deal) => (
+                        <Link
+                          key={deal.id}
+                          to={`/app/properties/${deal.id}`}
+                          className="group flex flex-col gap-2 px-5 py-3.5 transition hover:bg-[#FBFCFA] sm:grid sm:grid-cols-[minmax(0,1fr)_84px_110px_96px] sm:items-center sm:gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] font-semibold text-ink group-hover:text-brand">
+                              {deal.name}
+                            </p>
+                            <p className="truncate text-[11px] text-muted">
+                              {deal.listingStatus === "sold" ? "Sold to" : "Rented to"} {deal.partyName}
+                              {deal.landlordName ? ` · landlord ${deal.landlordName}` : ""}
+                            </p>
+                          </div>
+                          <span
+                            className={clsx(
+                              "chip w-fit",
+                              deal.listingStatus === "sold"
+                                ? "bg-danger-soft text-danger"
+                                : "bg-[#E8F3ED] text-[#226B4F]",
+                            )}
+                          >
+                            {deal.listingStatus === "sold" ? "Sold" : "Rented"}
+                          </span>
+                          <p className="text-[12px] font-semibold text-ink sm:text-right">
+                            {naira(deal.agentFeeKobo, { compact: true })}
+                            <span className="ml-1 text-[10px] font-normal text-muted sm:hidden">fee earned</span>
+                          </p>
+                          <p className="text-[12px] font-medium text-muted sm:text-right">
+                            {deal.closedAt ? dateLabel(deal.closedAt) : "—"}
+                          </p>
+                        </Link>
+                      ))
+                    )}
+                  </div>
+
+                  {deals.length > 0 ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 px-5 py-3 text-[12px]">
+                      <span className="text-muted">
+                        {deals.length} deal{deals.length === 1 ? "" : "s"} closed ·{" "}
+                        {commission.soldCount} sold · {commission.rentedCount} rented
+                      </span>
+                      <span className="font-semibold text-ink">
+                        {naira(commission.totalKobo)} commission earned
+                      </span>
+                    </div>
+                  ) : null}
+                </section>
+              ) : (
               <section className="card overflow-hidden">
                 <div className="flex items-center justify-between px-5 pt-5">
                   <div>
@@ -330,6 +410,7 @@ export function HistoryPage() {
                   )}
                 </div>
               </section>
+              )}
             </div>
 
             <div className="space-y-4">
@@ -456,6 +537,7 @@ export function HistoryPage() {
             </div>
           </section>
 
+          {!isAgent ? (
           <section className="card overflow-hidden" id="property-history">
             <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
               <div>
@@ -510,6 +592,7 @@ export function HistoryPage() {
               </ul>
             )}
           </section>
+          ) : null}
         </>
       )}
     </div>
