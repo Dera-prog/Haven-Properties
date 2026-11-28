@@ -337,10 +337,17 @@ export type HistoryData = {
 };
 
 export type ReportsData = {
+  mode?: "owner" | "agent";
   month: string;
   monthLabel: string;
+  periodLabel?: string;
+  statementTotal?: number;
+  statementShown?: number;
   agentFeeRate: number;
   statements: {
+    statementId?: string;
+    month?: string;
+    monthLabel?: string;
     propertyId: string;
     propertyName: string;
     propertyAddress: string;
