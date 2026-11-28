@@ -13,6 +13,7 @@ import {
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import { dateLabel, naira, timeAgo } from "../lib/format";
+import { useAuth } from "../lib/session";
 import type { HistoryData } from "../lib/types";
 import { EmptyState, Skeleton } from "../components/ui";
 import { MonthlyRentChart } from "../components/MonthlyRentChart";
@@ -24,6 +25,7 @@ const methodLabels: Record<string, string> = {
 };
 
 export function HistoryPage() {
+  const { user } = useAuth();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["history"],
     queryFn: () => api<HistoryData>("/history"),
@@ -179,7 +181,8 @@ export function HistoryPage() {
                     to="/app/reports"
                     className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
                   >
-                    Owner statements <ChevronRight size={14} />
+                    {user?.role === "agent" ? "Agent statements" : "Owner statements"}{" "}
+                    <ChevronRight size={14} />
                   </Link>
                 </div>
               </section>
