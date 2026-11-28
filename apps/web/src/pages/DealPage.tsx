@@ -273,8 +273,7 @@ export function DealDocumentPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-                  {sold ? "Sale agreement" : "Tenancy agreement"}
-                  {isInvoice ? " · Commission invoice" : ""}
+                  {isInvoice ? "Commission invoice" : sold ? "Sale agreement" : "Tenancy agreement"}
                 </p>
                 <h1 className="mt-1 font-display text-[24px] font-bold tracking-[-0.01em] text-ink">
                   {deal.propertyName}
