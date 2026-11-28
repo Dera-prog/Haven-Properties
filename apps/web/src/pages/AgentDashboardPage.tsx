@@ -1,11 +1,8 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useOutletContext } from "react-router-dom";
 import {
   ArrowRight,
-  ArrowUpRight,
   Building2,
-  Check,
   ChevronRight,
   Clock,
   CreditCard,
@@ -23,7 +20,7 @@ import { api } from "../lib/api";
 import type { DashboardData, HistoryData } from "../lib/types";
 import { naira, timeAgo } from "../lib/format";
 import { useAuth } from "../lib/session";
-import { Avatar, ListingOverlay, Skeleton, StatusBadge } from "../components/ui";
+import { Avatar, ListingOverlay, Skeleton } from "../components/ui";
 import { MonthlyRentChart } from "../components/MonthlyRentChart";
 import { EmptyDashboard } from "./DashboardPage";
 import type { ShellActions } from "../components/AppShell";
@@ -45,8 +42,6 @@ export function AgentDashboardPage() {
     queryKey: ["history"],
     queryFn: () => api<HistoryData>("/history"),
   });
-  const [tab, setTab] = useState<"paid" | "dueSoon" | "overdue">("overdue");
-
   if (isLoading) return <AgentSkeleton />;
   if (error || !data)
     return (
@@ -62,12 +57,6 @@ export function AgentDashboardPage() {
   }
 
   const { stats, board } = data;
-  const rows = board[tab];
-  const tabs = [
-    { key: "paid" as const, label: "Paid", count: board.paid.length },
-    { key: "dueSoon" as const, label: "Due soon", count: board.dueSoon.length },
-    { key: "overdue" as const, label: "Overdue", count: board.overdue.length },
-  ];
   const chase = [...board.overdue, ...board.dueSoon].slice(0, 4);
   const leaseCount = board.paid.length + board.dueSoon.length + board.overdue.length;
 
@@ -195,7 +184,7 @@ export function AgentDashboardPage() {
             to="/app/payments"
             className="flex items-center justify-center gap-1 border-t border-line/70 px-5 py-3 text-[12px] font-semibold text-brand hover:underline"
           >
-            Open the rent board <ChevronRight size={13} />
+            Open payments <ChevronRight size={13} />
           </Link>
         </article>
       </section>
@@ -424,120 +413,6 @@ export function AgentDashboardPage() {
 
       <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
-          <article className="card overflow-hidden">
-          <div className="flex items-start justify-between px-5 pt-5">
-            <div>
-              <h2 className="font-display text-[17px] font-semibold text-ink">Rent board</h2>
-              <p className="text-[12px] text-muted">Chase, record and remind from one place</p>
-            </div>
-            <Link
-              to="/app/payments"
-              className="hidden items-center gap-1 text-[12px] font-semibold text-brand hover:underline sm:inline-flex"
-            >
-              All payments <ChevronRight size={14} />
-            </Link>
-          </div>
-
-          <div className="mt-3 flex gap-5 border-b border-line/80 px-5">
-            {tabs.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setTab(item.key)}
-                className={clsx(
-                  "relative flex items-center gap-1.5 pb-3 text-[13px] font-semibold transition",
-                  tab === item.key ? "text-ink" : "text-muted hover:text-ink",
-                )}
-              >
-                {item.label}
-                <span
-                  className={clsx(
-                    "rounded-md px-1.5 py-0.5 text-[11px]",
-                    tab === item.key ? "bg-paper text-ink" : "bg-paper/70 text-muted",
-                  )}
-                >
-                  {item.count}
-                </span>
-                {tab === item.key ? (
-                  <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-brand" />
-                ) : null}
-              </button>
-            ))}
-          </div>
-
-          <div className="divide-y divide-line/70">
-            {rows.length === 0 ? (
-              <div className="px-5 py-10 text-center text-[13px] text-muted">
-                Nothing in this column right now.
-              </div>
-            ) : (
-              rows.map((entry) => (
-                <div
-                  key={entry.leaseId}
-                  className="flex flex-col gap-3 px-5 py-3.5 transition hover:bg-[#FBFCFA] sm:flex-row sm:items-center"
-                >
-                  <Link
-                    to={`/app/properties/${entry.propertyId}`}
-                    className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                  >
-                    <Avatar name={entry.tenantName} tone={entry.status === "overdue" ? "rose" : "navy"} />
-                    <div className="min-w-0">
-                      <p className="truncate text-[14px] font-semibold text-ink group-hover:text-brand">
-                        {entry.tenantName}
-                      </p>
-                      <p className="truncate text-[12px] text-muted">
-                        {entry.propertyName} · {entry.unitLabel}
-                      </p>
-                    </div>
-                    <ChevronRight
-                      size={15}
-                      className="ml-auto shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-brand"
-                    />
-                  </Link>
-
-                  <div className="flex items-center justify-between gap-3 sm:justify-end">
-                    <StatusBadge status={entry.status} />
-                    <div className="min-w-[104px] text-right sm:min-w-[118px]">
-                      <p className="font-display text-[14px] font-semibold text-ink">{naira(entry.amountKobo)}</p>
-                      <p className={clsx("text-[11px]", entry.status === "overdue" ? "text-danger" : "text-muted")}>
-                        {entry.status === "overdue"
-                          ? `${entry.daysLate} day${entry.daysLate === 1 ? "" : "s"} late`
-                          : entry.status === "paid"
-                            ? "Recorded"
-                            : `Due in ${entry.dueInDays} day${entry.dueInDays === 1 ? "" : "s"}`}
-                      </p>
-                    </div>
-                    {entry.status !== "paid" ? (
-                      <button type="button" className="btn-soft" onClick={() => actions.openRemind(entry)}>
-                        <Send size={14} /> Remind
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn-soft"
-                        onClick={() => actions.openRecord(entry.leaseId)}
-                        aria-label={`Record payment for ${entry.tenantName}`}
-                      >
-                        <Check size={14} /> Paid
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <div className="flex items-center justify-between border-t border-line/70 px-5 py-3">
-            <p className="text-[11px] text-muted">{leaseCount} active leases</p>
-            <button
-              type="button"
-              onClick={() => actions.openRecord()}
-              className="inline-flex h-8 items-center gap-1 rounded-lg px-2 -my-1.5 -mr-2 text-[12px] font-semibold text-brand transition hover:bg-brand/8"
-            >
-              Record a payment <ArrowUpRight size={13} />
-            </button>
-          </div>
-          </article>
 
           {history ? (
             <article className="card p-5">
