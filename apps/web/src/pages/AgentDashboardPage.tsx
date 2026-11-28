@@ -172,7 +172,7 @@ export function AgentDashboardPage() {
                     <p className="font-display text-[13px] font-semibold text-ink">{naira(entry.balanceKobo)}</p>
                     <button
                       type="button"
-                      className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
+                      className="mt-1 inline-flex h-8 items-center gap-1 rounded-lg px-2 -mr-2 text-[11px] font-semibold text-brand transition hover:bg-brand/8"
                       onClick={() => actions.openRemind(entry)}
                     >
                       <Send size={11} /> Remind
@@ -333,7 +333,7 @@ export function AgentDashboardPage() {
         </section>
       ) : null}
 
-      <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <article className="card overflow-hidden">
           <div className="flex items-start justify-between px-5 pt-5">

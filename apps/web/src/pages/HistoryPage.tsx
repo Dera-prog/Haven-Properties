@@ -153,7 +153,7 @@ export function HistoryPage() {
             />
           </section>
 
-          <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-4">
               <section className="card p-5">
                 <div className="mt-3 flex flex-wrap items-start justify-between gap-3">

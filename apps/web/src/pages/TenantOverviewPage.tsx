@@ -599,15 +599,15 @@ export function TenantOverviewPage() {
                   <button
                     type="button"
                     onClick={copyAccount}
-                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-brand transition hover:bg-brand/5"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 -my-1 text-[11px] font-semibold text-brand transition hover:bg-brand/5"
                   >
                     <Copy size={13} /> {copyLabel(accountCopy.status, "Copy")}
                   </button>
                 </div>
               </div>
 
-              <div className="border-t border-line/70 px-5 py-3">
-                <Link to="/portal/lease" className="flex items-center justify-between text-[12px] font-semibold text-brand">
+              <div className="border-t border-line/70">
+                <Link to="/portal/lease" className="flex items-center justify-between px-5 py-3 text-[12px] font-semibold text-brand">
                   Lease details and account <ArrowRight size={14} />
                 </Link>
               </div>
@@ -620,7 +620,7 @@ export function TenantOverviewPage() {
                 <h2 className="font-display text-[17px] font-semibold text-ink">Recent payments</h2>
                 <p className="text-[12px] text-muted">Every receipt is recorded and verifiable.</p>
               </div>
-              <Link to="/portal/receipts" className="text-[12px] font-semibold text-brand hover:underline">
+              <Link to="/portal/receipts" className="inline-flex h-8 items-center px-2 -mr-2 text-[12px] font-semibold text-brand hover:underline">
                 All
               </Link>
             </div>

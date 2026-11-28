@@ -92,7 +92,7 @@ export function TenantReceiptsPage() {
                 to={`/portal/receipts/${receipt.id}`}
                 className="flex items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-[#FBFCFA]"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F3ED] text-[#226B4F]">
                     <ReceiptText size={17} />
                   </span>

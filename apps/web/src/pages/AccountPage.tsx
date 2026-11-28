@@ -219,7 +219,7 @@ export function AccountPage() {
             />
           </section>
 
-          <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-4">
               <section className="card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -340,7 +340,7 @@ export function AccountPage() {
                 </div>
 
                 {repairs ? (
-                  <div className="mt-3 flex gap-2 px-5">
+                  <div className="mt-3 flex flex-wrap gap-2 px-5">
                     {[
                       { label: "New", value: repairs.counts.new, tone: "bg-[#EAF2FB] text-[#1F5FA8]" },
                       { label: "In progress", value: repairs.counts.in_progress, tone: "bg-[#FBEFDD] text-[#A65F00]" },
