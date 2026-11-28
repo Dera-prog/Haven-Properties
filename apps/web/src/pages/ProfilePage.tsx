@@ -86,9 +86,10 @@ export function ProfilePage() {
     passwords.current.length > 0 && passwords.next.length >= 11 && passwords.next === passwords.confirm;
   const detailsReady = form.name.trim().length >= 2 && form.phone.length === 11;
 
+  const isAgent = current?.role === "agent";
   const quickLinks = [
-    { to: "/app/properties", label: "Properties", icon: Building2 },
-    { to: "/app/reports", label: "Owner reports", icon: BarChart3 },
+    { to: "/app/properties", label: "Current Properties", icon: Building2 },
+    { to: "/app/reports", label: isAgent ? "Agent reports" : "Owner reports", icon: BarChart3 },
     { to: "/app/settings", label: "Workspace settings", icon: Settings },
   ];
 
@@ -154,10 +155,11 @@ export function ProfilePage() {
                 </span>
               </div>
 
-              <div className="mt-4 grid grid-cols-3 gap-2">
+              <div className="mt-4 grid grid-cols-2 gap-2">
                 {[
-                  { label: "Properties", value: data.counts.properties },
-                  { label: "Tenants", value: data.counts.tenants },
+                  { label: "Current Properties", value: data.counts.properties },
+                  { label: "Sold", value: data.counts.sold },
+                  { label: "Rented", value: data.counts.rented },
                   { label: "Team", value: data.counts.team },
                 ].map((item) => (
                   <div key={item.label} className="rounded-xl bg-paper px-2 py-3 text-center">

@@ -34,7 +34,7 @@ export type ProfileData = {
   };
   workspace: { id: string; name: string } | null;
   settings: NotificationSettings;
-  counts: { properties: number; tenants: number; team: number };
+  counts: { properties: number; tenants: number; team: number; sold: number; rented: number };
 };
 
 export type ChargeStatus = "paid" | "partial" | "due" | "overdue";

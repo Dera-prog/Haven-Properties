@@ -72,7 +72,7 @@ export function AgentDashboardPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link to="/app/reports" className="btn-soft">
-            <FileText size={15} /> Owner reports
+            <FileText size={15} /> Agent reports
           </Link>
           <Link to="/app/properties" className="btn-soft">
             <Building2 size={15} /> Properties
@@ -405,21 +405,21 @@ export function AgentDashboardPage() {
           <article className="card p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-[17px] font-semibold text-ink">Owner reports</h2>
-                <p className="text-[12px] text-muted">Statements for every property you manage.</p>
+                <h2 className="font-display text-[17px] font-semibold text-ink">Agent reports</h2>
+                <p className="text-[12px] text-muted">Your commission statements from February.</p>
               </div>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
                 <FileText size={17} />
               </span>
             </div>
             <p className="mt-3 text-[12px] leading-5 text-muted">
-              Collections, arrears and repairs per property — ready to share with the owner at month end.
+              Rent collected, your commission and the net paid to each landlord — one statement per property, per month.
             </p>
             <Link
               to="/app/reports"
               className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
             >
-              Open reports <ChevronRight size={13} />
+              Open agent reports <ChevronRight size={13} />
             </Link>
           </article>
 
@@ -434,7 +434,9 @@ export function AgentDashboardPage() {
               </Link>
             </div>
 
-            <ActivityFeed items={data.activity} />
+            <div className="-mr-1 max-h-[560px] overflow-y-auto pr-1">
+              <ActivityFeed items={data.activity} />
+            </div>
           </article>
         </div>
       </section>

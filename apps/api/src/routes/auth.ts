@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db/index.js";
-import { properties, tenants, userSettings, users, workspaces } from "../db/schema.js";
+import { activity, properties, tenants, userSettings, users, workspaces } from "../db/schema.js";
 import { hashPassword, signToken, verifyPassword, type SessionUser } from "../lib/auth.js";
 import { requireUser } from "../lib/guards.js";
 
@@ -168,7 +168,7 @@ export async function authRoutes(app: FastifyInstance) {
       : [];
     const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, row.id)).limit(1);
 
-    let counts = { properties: 0, tenants: 0, team: 0 };
+    let counts = { properties: 0, tenants: 0, team: 0, sold: 0, rented: 0 };
     if (row.workspaceId) {
       const propertyRows = await db
         .select({ id: properties.id })
@@ -182,7 +182,18 @@ export async function authRoutes(app: FastifyInstance) {
         .select({ id: users.id })
         .from(users)
         .where(and(eq(users.workspaceId, row.workspaceId), inArray(users.role, ["owner", "agent", "caretaker"])));
-      counts = { properties: propertyRows.length, tenants: tenantRows.length, team: teamRows.length };
+      const dealRows = await db
+        .select({ meta: activity.meta })
+        .from(activity)
+        .where(eq(activity.workspaceId, row.workspaceId));
+      const deals = dealRows.map((deal) => deal.meta).filter((meta) => meta.kind === "deal");
+      counts = {
+        properties: propertyRows.length,
+        tenants: tenantRows.length,
+        team: teamRows.length,
+        sold: deals.filter((meta) => meta.listingStatus === "sold").length,
+        rented: deals.filter((meta) => meta.listingStatus === "rented").length,
+      };
     }
 
     return {
