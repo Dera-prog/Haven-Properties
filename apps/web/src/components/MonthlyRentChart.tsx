@@ -5,10 +5,13 @@ import type { HistoryData } from "../lib/types";
 export function MonthlyRentChart({
   monthly,
   heightClass = "h-40",
+  variant = "rent",
 }: {
   monthly: HistoryData["monthly"];
   heightClass?: string;
+  variant?: "rent" | "commission";
 }) {
+  const isCommission = variant === "commission";
   const max = Math.max(...monthly.map((entry) => Math.max(entry.collectedKobo, entry.chargedKobo)), 1);
   const lastIndex = monthly.length - 1;
 
@@ -16,11 +19,13 @@ export function MonthlyRentChart({
     <div>
       <div className="flex items-center gap-3 text-[11px] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-brand" /> Collected
+          <span className="h-2 w-2 rounded-full bg-brand" /> {isCommission ? "Commission" : "Collected"}
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#DCE4DA]" /> Due
-        </span>
+        {isCommission ? null : (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#DCE4DA]" /> Due
+          </span>
+        )}
       </div>
       <div className={clsx("mt-4 flex items-end gap-1.5 sm:gap-2", heightClass)}>
         {monthly.map((entry, index) => {
@@ -31,12 +36,18 @@ export function MonthlyRentChart({
             <div key={entry.month} className="group flex h-full flex-1 flex-col justify-end">
               <div
                 className="relative flex-1"
-                title={`${entry.label}: ${naira(entry.collectedKobo)} collected · ${naira(entry.chargedKobo)} due`}
+                title={
+                  isCommission
+                    ? `${entry.label}: ${naira(entry.collectedKobo)} commission · ${entry.paymentCount} deal${entry.paymentCount === 1 ? "" : "s"}`
+                    : `${entry.label}: ${naira(entry.collectedKobo)} collected · ${naira(entry.chargedKobo)} due`
+                }
               >
-                <div
-                  className="absolute inset-x-0 bottom-0 rounded-t-md bg-[#DCE4DA]"
-                  style={{ height: `${dueH}%` }}
-                />
+                {isCommission ? null : (
+                  <div
+                    className="absolute inset-x-0 bottom-0 rounded-t-md bg-[#DCE4DA]"
+                    style={{ height: `${dueH}%` }}
+                  />
+                )}
                 <div
                   className={clsx(
                     "absolute inset-x-0 bottom-0 rounded-t-md transition-colors",

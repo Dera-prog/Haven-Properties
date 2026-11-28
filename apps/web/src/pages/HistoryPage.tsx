@@ -67,6 +67,13 @@ export function HistoryPage() {
   const commission = data.commission;
   const avgMonthly = lifetime.collectedKobo / Math.max(data.monthsActive, 1);
   const commissionAvg = commission.totalKobo / Math.max(data.monthsActive, 1);
+  const commissionMonthly = commission.monthly.map((entry) => ({
+    month: entry.month,
+    label: entry.label,
+    collectedKobo: entry.feeKobo,
+    chargedKobo: 0,
+    paymentCount: entry.dealCount,
+  }));
   const deals = data.properties
     .filter((property) => property.listingStatus !== "available")
     .sort((a, b) => (b.closedAt ?? "").localeCompare(a.closedAt ?? ""));
@@ -222,18 +229,28 @@ export function HistoryPage() {
                 <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="font-display text-[17px] font-semibold text-ink">Since February</h2>
-                    <p className="text-[12px] text-muted">Rent collected against rent that fell due</p>
+                    <p className="text-[12px] text-muted">
+                      {isAgent ? "Commission earned on deals you closed" : "Rent collected against rent that fell due"}
+                    </p>
                   </div>
                 </div>
 
                 <div className="mt-4">
-                  <MonthlyRentChart monthly={data.monthly} heightClass="h-44" />
+                  <MonthlyRentChart
+                    monthly={isAgent ? commissionMonthly : data.monthly}
+                    variant={isAgent ? "commission" : "rent"}
+                    heightClass="h-44"
+                  />
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
                   <p className="text-[12px] text-muted">
-                    {naira(data.monthly.reduce((sum, entry) => sum + entry.collectedKobo, 0))} collected since
-                    February
+                    {naira(
+                      isAgent
+                        ? commission.totalKobo
+                        : data.monthly.reduce((sum, entry) => sum + entry.collectedKobo, 0),
+                    )}{" "}
+                    {isAgent ? "earned" : "collected"} since February
                   </p>
                   <Link
                     to="/app/reports"

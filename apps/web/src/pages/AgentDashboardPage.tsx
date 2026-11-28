@@ -56,6 +56,14 @@ export function AgentDashboardPage() {
 
   const { stats, board } = data;
   const leaseCount = board.paid.length + board.dueSoon.length + board.overdue.length;
+  const commissionMonthly = data.commission.monthly.map((entry) => ({
+    month: entry.month,
+    label: entry.label,
+    collectedKobo: entry.feeKobo,
+    chargedKobo: 0,
+    paymentCount: entry.dealCount,
+  }));
+  const commissionAvg = data.commission.totalKobo / Math.max(data.commission.monthly.length, 1);
 
   return (
     <div className="space-y-5">
@@ -351,48 +359,47 @@ export function AgentDashboardPage() {
       <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
 
-          {history ? (
-            <article className="card p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-[17px] font-semibold text-ink">Collection trend</h2>
-                  <p className="text-[12px] text-muted">
-                    Collected against what was due
-                    {history.since
-                      ? ` · since ${new Date(history.since).toLocaleDateString("en-GB", {
-                          month: "short",
-                          year: "numeric",
-                        })}`
-                      : ""}
-                  </p>
+          <article className="card p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-[17px] font-semibold text-ink">Commission trend</h2>
+                <p className="text-[12px] text-muted">
+                  Agent fees earned on closed deals
+                  {data.commission.since
+                    ? ` · since ${new Date(data.commission.since).toLocaleDateString("en-GB", {
+                        month: "short",
+                        year: "numeric",
+                      })}`
+                    : ""}
+                </p>
+              </div>
+              <Link to="/app/history" className="btn-soft">
+                <TrendingUp size={15} /> Full history
+              </Link>
+            </div>
+            <div className="mt-4">
+              <MonthlyRentChart monthly={commissionMonthly} variant="commission" />
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line/70 pt-4 sm:grid-cols-4">
+              {[
+                { label: "Commission earned", value: naira(data.commission.totalKobo, { compact: true }) },
+                { label: "Avg / month", value: naira(commissionAvg, { compact: true }) },
+                { label: "Deals closed", value: String(data.commission.dealCount) },
+                { label: "Sold / rented", value: `${data.commission.soldCount} / ${data.commission.rentedCount}` },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl bg-paper px-3 py-2.5">
+                  <p className="font-display text-[17px] font-bold text-ink">{item.value}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{item.label}</p>
                 </div>
-                <Link to="/app/history" className="btn-soft">
-                  <TrendingUp size={15} /> Full history
-                </Link>
-              </div>
-              <div className="mt-4">
-                <MonthlyRentChart monthly={history.monthly} />
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line/70 pt-4 sm:grid-cols-4">
-                {[
-                  { label: "Lifetime collected", value: naira(history.lifetime.collectedKobo, { compact: true }) },
-                  {
-                    label: "Avg / month",
-                    value: naira(history.lifetime.collectedKobo / Math.max(history.monthsActive, 1), {
-                      compact: true,
-                    }),
-                  },
-                  { label: "Tenants", value: String(history.lifetime.tenantCount) },
-                  { label: "Payments", value: String(history.lifetime.paymentCount) },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-xl bg-paper px-3 py-2.5">
-                    <p className="font-display text-[17px] font-bold text-ink">{item.value}</p>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{item.label}</p>
-                  </div>
-                ))}
-              </div>
-            </article>
-          ) : null}
+              ))}
+            </div>
+            <p className="mt-3 text-[12px] text-muted">
+              {naira(data.commission.totalKobo)} earned since February ·{" "}
+              <Link to="/app/reports" className="font-semibold text-brand hover:underline">
+                Agent statements
+              </Link>
+            </p>
+          </article>
         </div>
 
         <div className="space-y-4">

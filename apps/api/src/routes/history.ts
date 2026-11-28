@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { activity, charges, leases, maintenanceRequests, payments, properties, tenants, units } from "../db/schema.js";
+import { charges, leases, maintenanceRequests, payments, properties, tenants, units } from "../db/schema.js";
+import { buildCommission } from "../lib/commission.js";
 import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
 import { monthLabel, monthlyEquivalentKobo } from "../lib/money.js";
 import { buildBoard } from "../lib/rent.js";
@@ -148,19 +149,7 @@ export async function historyRoutes(app: FastifyInstance) {
     }
     const methods = [...methodMap.values()].sort((a, b) => b.amountKobo - a.amountKobo);
 
-    const commissionSince = new Date(Date.UTC(seasonStartYear, 1, 1));
-    const commissionRows = await db
-      .select({ meta: activity.meta })
-      .from(activity)
-      .where(and(eq(activity.workspaceId, workspaceId), gte(activity.createdAt, commissionSince)));
-    const commissionEvents = commissionRows.map((row) => row.meta).filter((meta) => meta.kind === "deal");
-    const commission = {
-      totalKobo: commissionEvents.reduce((sum, meta) => sum + Number(meta.feeKobo ?? 0), 0),
-      dealCount: commissionEvents.length,
-      soldCount: commissionEvents.filter((meta) => meta.listingStatus === "sold").length,
-      rentedCount: commissionEvents.filter((meta) => meta.listingStatus === "rented").length,
-      since: commissionSince.toISOString(),
-    };
+    const commission = await buildCommission(workspaceId, now);
 
     const propertiesWithHistory = propertyRows.map((property) => {
       const propertyUnits = unitRows.filter((unit) => unit.propertyId === property.id);

@@ -126,6 +126,7 @@ export type DashboardData = {
     soldCount: number;
     rentedCount: number;
     since: string;
+    monthly: { month: string; label: string; feeKobo: number; dealCount: number }[];
   };
 };
 
@@ -347,6 +348,7 @@ export type HistoryData = {
     soldCount: number;
     rentedCount: number;
     since: string;
+    monthly: { month: string; label: string; feeKobo: number; dealCount: number }[];
   };
 };
 

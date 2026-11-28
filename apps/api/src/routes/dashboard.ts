@@ -3,6 +3,7 @@ import { and, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { activity, maintenanceRequests, properties, units } from "../db/schema.js";
 import { buildBoard } from "../lib/rent.js";
+import { buildCommission } from "../lib/commission.js";
 import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
 import { monthLabel } from "../lib/money.js";
 
@@ -48,20 +49,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
       .orderBy(desc(activity.createdAt))
       .limit(30);
 
-    const commissionRows = await db
-      .select({ meta: activity.meta })
-      .from(activity)
-      .where(and(eq(activity.workspaceId, workspaceId), gte(activity.createdAt, activitySince)));
-    const commissionEvents = commissionRows
-      .map((row) => row.meta)
-      .filter((meta) => meta.kind === "deal");
-    const commission = {
-      totalKobo: commissionEvents.reduce((sum, meta) => sum + Number(meta.feeKobo ?? 0), 0),
-      dealCount: commissionEvents.length,
-      soldCount: commissionEvents.filter((meta) => meta.listingStatus === "sold").length,
-      rentedCount: commissionEvents.filter((meta) => meta.listingStatus === "rented").length,
-      since: activitySince.toISOString(),
-    };
+    const commission = await buildCommission(workspaceId, now);
 
     const occupied = allUnits.filter((u) => u.status === "occupied").length;
 
