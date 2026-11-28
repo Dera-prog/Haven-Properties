@@ -59,6 +59,7 @@ const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app$/, title: "Dashboard", subtitle: "Your portfolio at a glance" },
   { match: /^\/app\/history$/, title: "History", subtitle: "Your long-term track record" },
   { match: /^\/app\/properties\/new$/, title: "Add property", subtitle: "Set up the basics and its first unit" },
+  { match: /^\/app\/properties\/[^/]+\/status$/, title: "Close a deal", subtitle: "Rented out or sold — and the landlord's fee" },
   { match: /^\/app\/properties\/[^/]+$/, title: "Property", subtitle: "Units, tenants and rent records" },
   { match: /^\/app\/properties$/, title: "Properties", subtitle: "Units, occupancy and rent" },
   { match: /^\/app\/payments$/, title: "Payments", subtitle: "Every naira in one ledger" },
@@ -136,26 +137,30 @@ export function AppShell() {
             <Logo tone="dark" />
           </Link>
 
-          <nav className="mt-8 space-y-1">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) => clsx("nav-item", isActive && "nav-item-active")}
-              >
-                <item.icon size={18} strokeWidth={1.9} />
-                <span className="flex-1 text-left">{item.label}</span>
-                {item.label === "Repairs" && dashboard?.stats.openRepairs ? (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-navy">
-                    {dashboard.stats.openRepairs}
-                  </span>
-                ) : null}
-              </NavLink>
-            ))}
-          </nav>
+          <div className="mt-6 flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <nav className="space-y-1">
+              {navItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) => clsx("nav-item", isActive && "nav-item-active")}
+                >
+                  <item.icon size={18} strokeWidth={1.9} />
+                  <span className="flex-1 text-left">{item.label}</span>
+                  {item.label === "Repairs" && dashboard?.stats.openRepairs ? (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-navy">
+                      {dashboard.stats.openRepairs}
+                    </span>
+                  ) : null}
+                </NavLink>
+              ))}
+            </nav>
 
-          <div className="mt-auto space-y-3">
+            {user?.role === "agent" ? <AgentDealHistory deals={dashboard?.deals ?? []} /> : null}
+          </div>
+
+          <div className="space-y-3 pt-4">
             <div className="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
               <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-white/10">
                 <LifeBuoy size={17} />
@@ -429,6 +434,52 @@ export function AppShell() {
         subtitle={user?.role === "agent" ? "Updates from your agency." : "Updates from your portfolio."}
       />
     </ShellContext.Provider>
+  );
+}
+
+function AgentDealHistory({ deals }: { deals: DashboardData["deals"] }) {
+  return (
+    <div className="mt-6 border-t border-white/10 pt-4">
+      <div className="flex items-center justify-between px-2">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/40">Property history</p>
+        <Link to="/app/history" className="text-[10px] font-semibold text-lime hover:underline">
+          View all
+        </Link>
+      </div>
+      {deals.length === 0 ? (
+        <p className="mt-2 px-2 text-[11px] leading-5 text-white/40">
+          Rented and sold properties will appear here with the buyer or tenant and the fee you earned.
+        </p>
+      ) : (
+        <ul className="mt-2 space-y-1">
+          {deals.slice(0, 3).map((deal) => (
+            <li key={deal.propertyId}>
+              <Link
+                to={`/app/properties/${deal.propertyId}`}
+                className="flex items-start gap-2.5 rounded-xl px-2 py-2 transition hover:bg-white/[0.06]"
+              >
+                <span
+                  className={clsx(
+                    "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
+                    deal.listingStatus === "sold" ? "bg-[#F97066]" : "bg-lime",
+                  )}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12px] font-semibold text-white">{deal.propertyName}</span>
+                  <span className="block truncate text-[10px] text-white/45">
+                    {deal.listingStatus === "sold" ? "Sold to" : "Rented to"} {deal.partyName}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[11px] font-semibold text-lime">{naira(deal.agentFeeKobo, { compact: true })}</span>
+                  <span className="block text-[9px] uppercase tracking-[0.08em] text-white/35">fee</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ImagePlus } from "lucide-react";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/session";
 import { Spinner } from "../components/ui";
 
 async function compressPhoto(file: File): Promise<string> {
@@ -23,11 +24,15 @@ async function compressPhoto(file: File): Promise<string> {
 export function AddPropertyPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isAgent = user?.role === "agent";
   const [form, setForm] = useState({
     name: "",
     address: "",
     city: "",
     state: "",
+    landlordName: "",
+    landlordPhone: "",
     unitLabel: "Flat 1A",
     rent: "",
     frequency: "monthly" as "monthly" | "quarterly" | "biannual" | "annual",
@@ -72,6 +77,8 @@ export function AddPropertyPage() {
           address: form.address,
           city: form.city,
           state: form.state,
+          landlordName: form.landlordName || undefined,
+          landlordPhone: form.landlordPhone || undefined,
           photo: form.photo || undefined,
           units,
         }),
@@ -194,6 +201,41 @@ export function AddPropertyPage() {
               placeholder="Oyo"
             />
           </div>
+          {isAgent ? (
+            <div className="rounded-xl border border-line/80 p-4 sm:col-span-2">
+              <p className="text-[12px] font-semibold text-ink">Landlord you are listing for</p>
+              <p className="mb-3 text-[12px] text-muted">
+                Haven shows this name on the property so it is clear whose building you manage.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="label" htmlFor="property-landlord">
+                    Landlord name
+                  </label>
+                  <input
+                    id="property-landlord"
+                    className="field"
+                    value={form.landlordName}
+                    onChange={(event) => setForm({ ...form, landlordName: event.target.value })}
+                    placeholder="e.g. Chief Adebayo Okonkwo"
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="property-landlord-phone">
+                    Landlord phone (optional)
+                  </label>
+                  <input
+                    id="property-landlord-phone"
+                    className="field"
+                    inputMode="tel"
+                    value={form.landlordPhone}
+                    onChange={(event) => setForm({ ...form, landlordPhone: event.target.value })}
+                    placeholder="0803 000 0000"
+                  />
+                </div>
+              </div>
+            </div>
+          ) : null}
           <div className="mt-1 rounded-xl bg-paper p-4 sm:col-span-2">
             <p className="text-[12px] font-semibold text-ink">First unit (optional)</p>
             <p className="mb-3 text-[12px] text-muted">Add a unit now, or set it up from the property page.</p>

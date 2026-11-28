@@ -163,6 +163,11 @@ export async function historyRoutes(app: FastifyInstance) {
         state: property.state,
         tone: property.tone,
         photo: property.photo,
+        landlordName: property.landlordName,
+        listingStatus: property.listingStatus,
+        partyName: property.partyName,
+        agentFeeKobo: Number(property.agentFeeKobo),
+        closedAt: property.closedAt?.toISOString() ?? null,
         unitCount: propertyUnits.length,
         occupied,
         monthlyIncomeKobo: propertyUnits

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../lib/seo";
+import { Logo } from "../components/ui";
 import {
   ArrowRight,
   BarChart3,
@@ -309,7 +310,7 @@ export function MarketingHomePage() {
           <div className="order-1 lg:order-2">
             <div className="mx-auto max-w-sm overflow-hidden rounded-2xl border border-line shadow-[0_30px_60px_-40px_rgba(16,45,80,0.5)]">
               <div className="flex items-start justify-between bg-navy px-5 py-4 text-white">
-                <p className="font-display text-[16px] font-bold">Haven</p>
+                <Logo tone="dark" size="sm" />
                 <div className="text-right">
                   <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Receipt</p>
                   <p className="text-[11px] font-semibold">HVN-2026-TVC7RG</p>

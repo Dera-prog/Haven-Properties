@@ -52,6 +52,12 @@ export const properties = pgTable("properties", {
   state: text("state").notNull(),
   tone: text("tone").notNull().default("forest"),
   photo: text("photo"),
+  landlordName: text("landlord_name"),
+  landlordPhone: text("landlord_phone"),
+  listingStatus: text("listing_status").notNull().default("available"), // available | rented | sold
+  partyName: text("party_name"),
+  agentFeeKobo: bigint("agent_fee_kobo", { mode: "number" }).notNull().default(0),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

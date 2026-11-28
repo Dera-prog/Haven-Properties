@@ -45,22 +45,43 @@ export function PasswordInput({ className, ...props }: Omit<InputHTMLAttributes<
   );
 }
 
+const listingLabels: Record<string, string> = { rented: "Rented out", sold: "Sold" };
+
+export function ListingOverlay({ status }: { status: string }) {
+  if (status !== "rented" && status !== "sold") return null;
+  return (
+    <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/55">
+      <span className="rounded-md bg-black/25 px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#FF6B6B] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+        {listingLabels[status]}
+      </span>
+    </span>
+  );
+}
+
+export function ListingChip({ status }: { status: string }) {
+  if (status !== "rented" && status !== "sold") return null;
+  return <span className="chip bg-danger-soft text-danger">{listingLabels[status]}</span>;
+}
+
 export function Logo({
   tone = "light",
   className,
   markOnly = false,
+  size = "md",
 }: {
   tone?: "light" | "dark";
   className?: string;
   markOnly?: boolean;
+  size?: "sm" | "md";
 }) {
   return (
     <div className={clsx("flex items-center gap-2.5", className)}>
-      <HavenMark className="h-9 w-9" />
+      <HavenMark className={size === "sm" ? "h-7 w-7" : "h-9 w-9"} />
       {markOnly ? null : (
         <span
           className={clsx(
-            "font-display text-[22px] font-bold tracking-[-0.02em]",
+            "font-display font-bold tracking-[-0.02em]",
+            size === "sm" ? "text-[17px]" : "text-[22px]",
             tone === "dark" ? "text-white" : "text-navy",
           )}
         >

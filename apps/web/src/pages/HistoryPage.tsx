@@ -60,6 +60,9 @@ export function HistoryPage() {
 
   const { lifetime, records } = data;
   const avgMonthly = lifetime.collectedKobo / Math.max(data.monthsActive, 1);
+  const deals = data.properties
+    .filter((property) => property.listingStatus !== "available")
+    .sort((a, b) => (b.closedAt ?? "").localeCompare(a.closedAt ?? ""));
 
   return (
     <div className="space-y-5">
@@ -371,6 +374,61 @@ export function HistoryPage() {
                 </Link>
               </section>
             </div>
+          </section>
+
+          <section className="card overflow-hidden" id="property-history">
+            <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+              <div>
+                <h2 className="font-display text-[17px] font-semibold text-ink">Property history</h2>
+                <p className="text-[12px] text-muted">
+                  Properties rented out or sold for landlords, with the fee earned.
+                </p>
+              </div>
+              <span className="chip bg-paper text-muted">{deals.length} closed</span>
+            </div>
+
+            {deals.length === 0 ? (
+              <p className="px-5 py-8 text-center text-[13px] text-muted">
+                No deals closed yet. Mark a property rented out or sold from its page and it will appear here.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line/70">
+                {deals.map((deal) => (
+                  <li key={deal.id}>
+                    <Link
+                      to={`/app/properties/${deal.id}`}
+                      className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition hover:bg-[#FBFCFA]"
+                    >
+                      <span
+                        className={clsx(
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+                          deal.listingStatus === "sold"
+                            ? "bg-danger-soft text-danger"
+                            : "bg-[#E8F3ED] text-[#226B4F]",
+                        )}
+                      >
+                        <Building2 size={15} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-semibold text-ink">{deal.name}</p>
+                        <p className="truncate text-[11px] text-muted">
+                          {deal.listingStatus === "sold" ? "Sold to" : "Rented to"} {deal.partyName}
+                          {deal.landlordName ? ` · landlord ${deal.landlordName}` : ""}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[12px] font-semibold text-ink">{naira(deal.agentFeeKobo)}</p>
+                        <p className="text-[10px] text-muted">
+                          {deal.listingStatus === "sold" ? "sale fee" : "rental fee"}
+                          {deal.closedAt ? ` · ${dateLabel(deal.closedAt)}` : ""}
+                        </p>
+                      </div>
+                      <ChevronRight size={14} className="shrink-0 text-faint" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </>
       )}

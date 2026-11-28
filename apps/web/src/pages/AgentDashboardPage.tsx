@@ -10,9 +10,11 @@ import {
   Clock,
   CreditCard,
   FileText,
+  Home,
   Plus,
   Send,
   ShieldCheck,
+  Tag,
   TrendingUp,
   Wrench,
 } from "lucide-react";
@@ -21,10 +23,16 @@ import { api } from "../lib/api";
 import type { DashboardData, HistoryData } from "../lib/types";
 import { naira, timeAgo } from "../lib/format";
 import { useAuth } from "../lib/session";
-import { Avatar, Skeleton, StatusBadge } from "../components/ui";
+import { Avatar, ListingOverlay, Skeleton, StatusBadge } from "../components/ui";
 import { MonthlyRentChart } from "../components/MonthlyRentChart";
 import { EmptyDashboard } from "./DashboardPage";
 import type { ShellActions } from "../components/AppShell";
+
+const toneStyles: Record<string, string> = {
+  forest: "from-[#1D4C3E] via-[#265C4B] to-[#2F7259]",
+  navy: "from-[#102D50] via-[#16406F] to-[#1B5DA6]",
+  amber: "from-[#8A4B12] via-[#A96118] to-[#C07A2B]",
+};
 
 export function AgentDashboardPage() {
   const actions = useOutletContext<ShellActions>();
@@ -288,48 +296,129 @@ export function AgentDashboardPage() {
               const occupiedPct = property.unitCount
                 ? Math.round((property.occupied / property.unitCount) * 100)
                 : 0;
+              const closed = property.listingStatus !== "available";
               return (
                 <Link
                   key={property.id}
                   to={`/app/properties/${property.id}`}
-                  className="group rounded-xl border border-line/70 p-4 transition hover:border-brand/30 hover:bg-paper"
+                  className={clsx(
+                    "group overflow-hidden rounded-xl border border-line/70 transition hover:border-brand/30",
+                    closed ? "opacity-75 grayscale-[0.25]" : "hover:bg-paper",
+                  )}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-[14px] font-semibold text-ink group-hover:text-brand">
-                        {property.name}
-                      </p>
-                      <p className="truncate text-[11px] text-muted">
+                  <div
+                    className={clsx(
+                      "relative flex h-28 items-end bg-gradient-to-br p-3 text-white",
+                      toneStyles[property.tone] ?? toneStyles.forest,
+                    )}
+                  >
+                    {property.photo ? (
+                      <>
+                        <img
+                          src={property.photo}
+                          alt={`Front of ${property.name}`}
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                        <div
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/10"
+                          aria-hidden="true"
+                        />
+                      </>
+                    ) : null}
+                    <ListingOverlay status={property.listingStatus} />
+                    <span className="absolute left-3 top-3 max-w-[85%] truncate rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-ink">
+                      {property.landlordName ? `Landlord · ${property.landlordName}` : "Landlord not set"}
+                    </span>
+                    <div className="relative min-w-0">
+                      <p className="truncate text-[14px] font-semibold">{property.name}</p>
+                      <p className="truncate text-[11px] text-white/75">
                         {property.city}, {property.state}
                       </p>
                     </div>
-                    {property.arrearsKobo > 0 ? (
-                      <span className="chip shrink-0 bg-danger-soft text-danger">
-                        {naira(property.arrearsKobo, { compact: true })} owed
-                      </span>
-                    ) : (
-                      <span className="chip shrink-0 bg-[#E8F3ED] text-[#226B4F]">Settled</span>
-                    )}
                   </div>
 
-                  <div className="mt-3 flex items-baseline justify-between gap-2">
-                    <p className="font-display text-[16px] font-bold text-ink">
-                      {naira(property.collectedKobo, { compact: true })}
+                  <div className="p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      {closed ? (
+                        <p className="min-w-0 text-[12px] font-semibold text-danger">
+                          <span className="block truncate">
+                            {property.listingStatus === "sold" ? "Sold to" : "Rented to"} {property.partyName}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] font-medium text-muted">
+                            Fee {naira(property.agentFeeKobo)}
+                          </span>
+                        </p>
+                      ) : property.arrearsKobo > 0 ? (
+                        <span className="chip shrink-0 bg-danger-soft text-danger">
+                          {naira(property.arrearsKobo, { compact: true })} owed
+                        </span>
+                      ) : (
+                        <span className="chip shrink-0 bg-[#E8F3ED] text-[#226B4F]">Settled</span>
+                      )}
+                      <p className="shrink-0 text-right">
+                        <span className="block font-display text-[15px] font-bold text-ink">
+                          {naira(property.collectedKobo, { compact: true })}
+                        </span>
+                        <span className="block text-[10px] text-muted">collected</span>
+                      </p>
+                    </div>
+
+                    <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-paper">
+                      <div className="h-full rounded-full bg-[#4E8E70]" style={{ width: `${occupiedPct}%` }} />
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-muted">
+                      {property.occupied}/{property.unitCount} occupied ·{" "}
+                      {naira(property.monthlyIncomeKobo, { compact: true })}/mo
                     </p>
-                    <p className="text-[11px] text-muted">collected lifetime</p>
                   </div>
-
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper">
-                    <div className="h-full rounded-full bg-[#4E8E70]" style={{ width: `${occupiedPct}%` }} />
-                  </div>
-                  <p className="mt-1.5 text-[11px] text-muted">
-                    {property.occupied}/{property.unitCount} occupied ·{" "}
-                    {naira(property.monthlyIncomeKobo, { compact: true })}/mo
-                  </p>
                 </Link>
               );
             })}
           </div>
+        </section>
+      ) : null}
+
+      {data.deals.length > 0 ? (
+        <section className="card p-5 lg:hidden">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-[17px] font-semibold text-ink">Property history</h2>
+              <p className="text-[12px] text-muted">Deals closed for landlords, with the fee you earned.</p>
+            </div>
+            <Link to="/app/history" className="text-[12px] font-semibold text-brand hover:underline">
+              View all
+            </Link>
+          </div>
+          <ul className="mt-3 divide-y divide-line/70">
+            {data.deals.map((deal) => (
+              <li key={deal.propertyId}>
+                <Link
+                  to={`/app/properties/${deal.propertyId}`}
+                  className="flex items-center gap-3 py-3 transition hover:opacity-80"
+                >
+                  <span
+                    className={clsx(
+                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+                      deal.listingStatus === "sold" ? "bg-danger-soft text-danger" : "bg-[#E8F3ED] text-[#226B4F]",
+                    )}
+                  >
+                    {deal.listingStatus === "sold" ? <Tag size={15} /> : <Home size={15} />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-ink">{deal.propertyName}</span>
+                    <span className="block truncate text-[11px] text-muted">
+                      {deal.listingStatus === "sold" ? "Sold to" : "Rented to"} {deal.partyName}
+                      {deal.landlordName ? ` · landlord ${deal.landlordName}` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-[12px] font-semibold text-ink">{naira(deal.agentFeeKobo)}</span>
+                    <span className="block text-[10px] text-muted">agent fee</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 

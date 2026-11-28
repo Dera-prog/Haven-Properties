@@ -37,6 +37,12 @@ const portfolio: {
   city: string;
   state: string;
   tone: string;
+  landlordName: string;
+  landlordPhone: string;
+  listingStatus?: "rented" | "sold";
+  partyName?: string;
+  agentFeeKobo?: number;
+  closedDaysAgo?: number;
   units: UnitSeed[];
 }[] = [
   {
@@ -45,6 +51,8 @@ const portfolio: {
     city: "Ibadan",
     state: "Oyo",
     tone: "forest",
+    landlordName: "Chief Adebayo Okonkwo",
+    landlordPhone: "0803 111 2233",
     units: [
       { label: "Flat 1A", rentKobo: 13_000_000, vacant: true },
       { label: "Flat 1B", rentKobo: 15_000_000, tenant: "Emeka Obi", phone: "0803 441 0921", email: "emeka.obi@haven.ng", dueDay: 5 },
@@ -62,6 +70,12 @@ const portfolio: {
     city: "Lagos",
     state: "Lagos",
     tone: "navy",
+    landlordName: "Mrs. Ngozi Eze",
+    landlordPhone: "0805 444 7788",
+    listingStatus: "rented",
+    partyName: "Bola Adewale",
+    agentFeeKobo: 15_000_000,
+    closedDaysAgo: 43,
     units: [
       { label: "Flat 1A", rentKobo: 16_000_000, tenant: "Grace Uche", phone: "0811 450 2231", email: "grace.uche@haven.ng", dueDay: 5 },
       { label: "Flat 1B", rentKobo: 16_000_000, tenant: "Segun Adeleke", phone: "0803 778 1120", email: "segun.adeleke@haven.ng", dueDay: 8 },
@@ -77,6 +91,12 @@ const portfolio: {
     city: "Abuja",
     state: "FCT",
     tone: "amber",
+    landlordName: "Mr. Ifeanyi Nwosu",
+    landlordPhone: "0806 222 3344",
+    listingStatus: "sold",
+    partyName: "Chiamaka Obi",
+    agentFeeKobo: 45_000_000,
+    closedDaysAgo: 26,
     units: [
       { label: "Flat 3A", rentKobo: 24_000_000, tenant: "Ifeoma Nwosu", phone: "0802 334 5510", email: "ifeoma.nwosu@haven.ng", dueDay: 6 },
       { label: "Flat 3B", rentKobo: 24_000_000, tenant: "Ibrahim Sule", phone: "0806 771 2233", email: "ibrahim.sule@haven.ng", dueDay: 14 },
@@ -168,6 +188,12 @@ async function main() {
         city: spec.city,
         state: spec.state,
         tone: spec.tone,
+        landlordName: spec.landlordName,
+        landlordPhone: spec.landlordPhone,
+        listingStatus: spec.listingStatus ?? "available",
+        partyName: spec.partyName ?? null,
+        agentFeeKobo: spec.agentFeeKobo ?? 0,
+        closedAt: spec.closedDaysAgo ? new Date(`${isoPlusDays(new Date().toISOString().slice(0, 10), -spec.closedDaysAgo)}T00:00:00Z`) : null,
       })
       .returning();
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useOutletContext, useParams } from "react-router-dom";
-import { ArrowLeft, Building2, MapPin, Plus, Receipt, Trash2, UserPlus, Wallet } from "lucide-react";
+import { ArrowLeft, Building2, MapPin, Plus, Receipt, Tag, Trash2, UserPlus, Wallet } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import type { PropertyDetail, UnitDetail } from "../lib/types";
@@ -73,6 +73,14 @@ export function PropertyDetailPage() {
             <p className="mt-1 flex items-center gap-1.5 text-[13px] text-white/70">
               <MapPin size={14} /> {data.property.address}, {data.property.city}, {data.property.state}
             </p>
+            <p className="mt-1.5 text-[12px] text-white/70">
+              {data.property.landlordName ? `Landlord · ${data.property.landlordName}` : "Landlord not set"}
+              {data.property.listingStatus !== "available" ? (
+                <span className="ml-2 inline-flex rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-danger">
+                  {data.property.listingStatus === "sold" ? "Sold" : "Rented out"}
+                </span>
+              ) : null}
+            </p>
           </div>
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/12">
             <Building2 size={22} />
@@ -94,14 +102,37 @@ export function PropertyDetailPage() {
         </dl>
       </section>
 
-      <div className="flex items-center justify-between">
+      {data.property.listingStatus !== "available" ? (
+        <section className="card flex flex-wrap items-center justify-between gap-3 border-danger/20 bg-danger-soft/60 px-5 py-4">
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-danger">
+              {data.property.listingStatus === "sold" ? "Sold to" : "Rented to"} {data.property.partyName}
+            </p>
+            <p className="text-[12px] text-muted">
+              {data.property.closedAt ? `Closed ${dateLabel(data.property.closedAt)} · ` : ""}
+              Agent fee {naira(data.property.agentFeeKobo)}
+              {data.property.landlordName ? ` · paid by ${data.property.landlordName}` : ""}
+            </p>
+          </div>
+          <Link to={`/app/properties/${id}/status`} className="btn-ghost h-9">
+            Update deal
+          </Link>
+        </section>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-[18px] font-semibold text-ink">Units</h2>
           <p className="text-[12px] text-muted">Rent status, tenants and balances</p>
         </div>
-        <button type="button" className="btn-ghost h-10" onClick={() => setAddUnitOpen(true)}>
-          <Plus size={15} /> Add unit
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/app/properties/${id}/status`} className="btn-ghost h-10">
+            <Tag size={15} /> {data.property.listingStatus === "available" ? "Mark rented or sold" : "Deal details"}
+          </Link>
+          <button type="button" className="btn-ghost h-10" onClick={() => setAddUnitOpen(true)}>
+            <Plus size={15} /> Add unit
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

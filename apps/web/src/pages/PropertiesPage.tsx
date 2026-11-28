@@ -4,9 +4,10 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Building2, MapPin, Plus, Trash2 } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/session";
 import type { PropertySummary } from "../lib/types";
 import { naira } from "../lib/format";
-import { HavenMark, Modal, Skeleton, Spinner } from "../components/ui";
+import { HavenMark, ListingChip, ListingOverlay, Modal, Skeleton, Spinner } from "../components/ui";
 
 const toneStyles: Record<string, string> = {
   forest: "from-[#1D4C3E] via-[#265C4B] to-[#2F7259]",
@@ -16,6 +17,8 @@ const toneStyles: Record<string, string> = {
 
 export function PropertiesPage() {
   const [deleteTarget, setDeleteTarget] = useState<PropertySummary | null>(null);
+  const { user } = useAuth();
+  const isAgent = user?.role === "agent";
   const { data, isLoading } = useQuery({
     queryKey: ["properties"],
     queryFn: () => api<{ properties: PropertySummary[]; totals: { propertyCount: number; unitCount: number; monthlyIncomeKobo: number; arrearsKobo: number } }>(
@@ -73,10 +76,15 @@ export function PropertiesPage() {
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {data?.properties.map((property, index) => (
+          {data?.properties.map((property, index) => {
+            const closed = property.listingStatus !== "available";
+            return (
             <article
               key={property.id}
-              className="card group relative overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-30px_rgba(16,45,80,0.5)]"
+              className={clsx(
+                "card group relative overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-30px_rgba(16,45,80,0.5)]",
+                closed && "opacity-75 grayscale-[0.25]",
+              )}
             >
               <Link
                 to={`/app/properties/${property.id}`}
@@ -103,6 +111,7 @@ export function PropertiesPage() {
                       />
                     </>
                   ) : null}
+                  <ListingOverlay status={property.listingStatus} />
                   <div className="relative flex items-start justify-between">
                     <span className="text-[12px] font-semibold text-white/60">{String(index + 1).padStart(2, "0")}</span>
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/12 text-white/80">
@@ -116,18 +125,23 @@ export function PropertiesPage() {
 
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="font-display text-[18px] font-semibold text-ink">{property.name}</h2>
-                      <p className="mt-0.5 text-[12px] text-muted">
-                        {property.occupied} occupied · {property.vacant} vacant
+                    <div className="min-w-0">
+                      <h2 className="truncate font-display text-[18px] font-semibold text-ink">{property.name}</h2>
+                      <p className="mt-0.5 truncate text-[12px] text-muted">
+                        {isAgent
+                          ? property.landlordName
+                            ? `Landlord · ${property.landlordName}`
+                            : "Landlord not set"
+                          : `${property.occupied} occupied · ${property.vacant} vacant`}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
-                      {property.overdueCount > 0 ? (
+                      <ListingChip status={property.listingStatus} />
+                      {!closed && (property.overdueCount > 0 ? (
                         <span className="chip bg-danger-soft text-danger">{property.overdueCount} overdue</span>
                       ) : (
                         <span className="chip bg-[#E8F3ED] text-[#226B4F]">On track</span>
-                      )}
+                      ))}
                       <button
                         type="button"
                         aria-label={`Delete ${property.name}`}
@@ -139,6 +153,13 @@ export function PropertiesPage() {
                       </button>
                     </div>
                   </div>
+
+                  {closed ? (
+                    <p className="mt-3 rounded-lg bg-danger-soft/60 px-3 py-2 text-[12px] font-semibold text-danger">
+                      {property.listingStatus === "sold" ? "Sold to" : "Rented to"} {property.partyName} · fee{" "}
+                      {naira(property.agentFeeKobo)}
+                    </p>
+                  ) : null}
 
                   <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line/80 pt-4">
                     <div>
@@ -167,7 +188,8 @@ export function PropertiesPage() {
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
 

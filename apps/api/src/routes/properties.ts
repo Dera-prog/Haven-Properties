@@ -28,6 +28,8 @@ const propertySchema = z.object({
     .max(1_500_000, "That photo is too large — use one under 1 MB")
     .regex(/^data:image\/(png|jpe?g|webp);base64,/i, "Upload a JPG or PNG photo")
     .optional(),
+  landlordName: z.string().trim().max(120).optional(),
+  landlordPhone: z.string().trim().max(30).optional(),
   units: z
     .array(
       z.object({
@@ -81,6 +83,8 @@ export async function propertyRoutes(app: FastifyInstance) {
         city: body.city.trim(),
         state: body.state.trim(),
         photo: body.photo ?? null,
+        landlordName: body.landlordName?.trim() || null,
+        landlordPhone: body.landlordPhone?.trim() || null,
       })
       .returning();
 
@@ -222,6 +226,68 @@ export async function propertyRoutes(app: FastifyInstance) {
         arrearsKobo: unitDetails.reduce((s, u) => s + u.balanceKobo, 0),
       },
     };
+  });
+
+  app.patch("/properties/:id/status", managers, async (request, reply) => {
+    const workspaceId = workspaceOf(request);
+    const { id } = request.params as { id: string };
+    const body = z
+      .object({
+        status: z.enum(["available", "rented", "sold"]),
+        partyName: z.string().trim().max(120).optional(),
+        agentFeeKobo: z.number().int().min(0).max(1_000_000_000).optional(),
+        closedAt: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date the deal closed")
+          .optional(),
+        landlordName: z.string().trim().max(120).optional(),
+        landlordPhone: z.string().trim().max(30).optional(),
+      })
+      .parse(request.body);
+
+    const [property] = await db
+      .select()
+      .from(properties)
+      .where(and(eq(properties.id, id), eq(properties.workspaceId, workspaceId)))
+      .limit(1);
+    if (!property) return reply.code(404).send({ error: "not_found", message: "Property not found" });
+
+    if (body.status !== "available" && !body.partyName) {
+      return reply.code(400).send({
+        error: "party_required",
+        message: body.status === "sold" ? "Enter the buyer's name" : "Enter the tenant's name",
+      });
+    }
+
+    const closed = body.status !== "available";
+    const [updated] = await db
+      .update(properties)
+      .set({
+        listingStatus: body.status,
+        partyName: closed ? body.partyName!.trim() : null,
+        agentFeeKobo: closed ? body.agentFeeKobo ?? 0 : 0,
+        closedAt: closed ? new Date(`${body.closedAt ?? todayISO()}T00:00:00.000Z`) : null,
+        landlordName: body.landlordName !== undefined ? body.landlordName || null : property.landlordName,
+        landlordPhone: body.landlordPhone !== undefined ? body.landlordPhone || null : property.landlordPhone,
+      })
+      .where(eq(properties.id, id))
+      .returning();
+
+    const fee = Number(updated.agentFeeKobo);
+    await db.insert(activity).values({
+      workspaceId,
+      type: closed ? "sale" : "tenant",
+      title: closed
+        ? body.status === "sold"
+          ? "Property sold"
+          : "Property rented out"
+        : "Property back on market",
+      subtitle: closed
+        ? `${updated.name} · ${updated.partyName} · fee ₦${(fee / 100).toLocaleString("en-NG")}`
+        : updated.name,
+    });
+
+    return { property: updated };
   });
 
   app.post("/properties/:id/units", managers, async (request, reply) => {

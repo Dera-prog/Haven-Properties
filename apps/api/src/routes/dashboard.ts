@@ -48,6 +48,21 @@ export async function dashboardRoutes(app: FastifyInstance) {
 
     const occupied = allUnits.filter((u) => u.status === "occupied").length;
 
+    const deals = propertyRows
+      .filter((property) => property.listingStatus !== "available")
+      .sort((a, b) => (b.closedAt?.getTime() ?? 0) - (a.closedAt?.getTime() ?? 0))
+      .map((property) => ({
+        propertyId: property.id,
+        propertyName: property.name,
+        photo: property.photo,
+        tone: property.tone,
+        listingStatus: property.listingStatus,
+        partyName: property.partyName,
+        landlordName: property.landlordName,
+        agentFeeKobo: Number(property.agentFeeKobo),
+        closedAt: property.closedAt?.toISOString() ?? null,
+      }));
+
     return {
       monthLabel: monthLabel(board.today),
       month: board.thisMonth,
@@ -72,6 +87,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
       },
       activity: activityRows,
       propertyCount: propertyRows.length,
+      deals,
     };
   });
 }
