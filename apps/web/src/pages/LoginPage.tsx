@@ -55,7 +55,8 @@ export function LoginPage() {
           phone: form.phone.trim(),
           password: form.password,
         });
-        navigate("/portal?welcome=1", { replace: true });
+        sessionStorage.setItem("haven.welcome", "1");
+        navigate("/portal", { replace: true });
         return;
       }
       const user = await register({

@@ -41,14 +41,12 @@ export function TenantAuthPage() {
               phone: form.phone.trim(),
               password: form.password,
             });
-      navigate(
-        user.role === "tenant"
-          ? mode === "signup"
-            ? "/portal?welcome=1"
-            : "/portal"
-          : landingFor(user.role),
-        { replace: true },
-      );
+      if (user.role === "tenant") {
+        if (mode === "signup") sessionStorage.setItem("haven.welcome", "1");
+        navigate("/portal", { replace: true });
+        return;
+      }
+      navigate(landingFor(user.role), { replace: true });
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

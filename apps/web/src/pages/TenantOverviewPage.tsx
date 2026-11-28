@@ -41,7 +41,11 @@ export function TenantOverviewPage() {
   const [verifying, setVerifying] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copiedDetails, setCopiedDetails] = useState(false);
-  const [welcome] = useState(() => new URLSearchParams(window.location.search).has("welcome"));
+  const [welcome] = useState(() => {
+    const flagged = sessionStorage.getItem("haven.welcome") === "1";
+    if (flagged) sessionStorage.removeItem("haven.welcome");
+    return flagged || new URLSearchParams(window.location.search).has("welcome");
+  });
 
   useEffect(() => {
     if (!welcome) return;
