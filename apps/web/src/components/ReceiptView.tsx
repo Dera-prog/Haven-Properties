@@ -100,13 +100,13 @@ export function ReceiptActions({ receipt }: { receipt: Receipt }) {
 
   return (
     <div className="no-print flex flex-wrap gap-2">
-      <button type="button" className="btn-ghost flex-1" onClick={() => window.print()}>
+      <button type="button" className="btn-ghost flex-1 whitespace-nowrap" onClick={() => window.print()}>
         <Printer size={16} /> Print
       </button>
       <button type="button" className="btn-ghost flex-1" onClick={copyLink}>
         <Copy size={16} /> {copied ? "Copied" : "Copy link"}
       </button>
-      <button type="button" className="btn-primary flex-1" onClick={shareWhatsApp}>
+      <button type="button" className="btn-primary flex-1 whitespace-nowrap" onClick={shareWhatsApp}>
         <Share2 size={16} /> WhatsApp
       </button>
     </div>
