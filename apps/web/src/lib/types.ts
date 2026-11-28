@@ -120,14 +120,26 @@ export type DashboardData = {
   }[];
   propertyCount: number;
   deals: DealSummary[];
-  commission: {
-    totalKobo: number;
-    dealCount: number;
-    soldCount: number;
-    rentedCount: number;
-    since: string;
-    monthly: { month: string; label: string; feeKobo: number; dealCount: number }[];
-  };
+  commission: CommissionData;
+};
+
+export type CommissionData = {
+  totalKobo: number;
+  dealCount: number;
+  soldCount: number;
+  rentedCount: number;
+  since: string;
+  monthly: { month: string; label: string; feeKobo: number; dealCount: number }[];
+  deals: {
+    propertyName: string;
+    city: string | null;
+    state: string | null;
+    partyName: string | null;
+    listingStatus: "sold" | "rented";
+    amountKobo: number;
+    feeKobo: number;
+    closedAt: string;
+  }[];
 };
 
 export type DealSummary = {
@@ -342,14 +354,7 @@ export type HistoryData = {
       reference: string;
     } | null;
   };
-  commission: {
-    totalKobo: number;
-    dealCount: number;
-    soldCount: number;
-    rentedCount: number;
-    since: string;
-    monthly: { month: string; label: string; feeKobo: number; dealCount: number }[];
-  };
+  commission: CommissionData;
 };
 
 export type ReportsData = {

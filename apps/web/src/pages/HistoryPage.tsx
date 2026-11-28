@@ -287,24 +287,22 @@ export function HistoryPage() {
                   </div>
 
                   <div className="divide-y divide-line/70">
-                    {deals.length === 0 ? (
+                    {commission.deals.length === 0 ? (
                       <p className="px-5 py-8 text-center text-[13px] text-muted">
                         No deals closed yet. Mark a property rented out or sold from its page and it will appear here.
                       </p>
                     ) : (
-                      deals.map((deal) => (
-                        <Link
-                          key={deal.id}
-                          to={`/app/properties/${deal.id}`}
-                          className="group flex flex-col gap-2 px-5 py-3.5 transition hover:bg-[#FBFCFA] sm:grid sm:grid-cols-[minmax(0,1fr)_84px_110px_96px] sm:items-center sm:gap-3"
+                      commission.deals.map((deal, index) => (
+                        <div
+                          key={`${deal.propertyName}-${deal.closedAt}-${index}`}
+                          className="flex flex-col gap-2 px-5 py-3.5 sm:grid sm:grid-cols-[minmax(0,1fr)_84px_110px_96px] sm:items-center sm:gap-3"
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-[13px] font-semibold text-ink group-hover:text-brand">
-                              {deal.name}
-                            </p>
+                            <p className="truncate text-[13px] font-semibold text-ink">{deal.propertyName}</p>
                             <p className="truncate text-[11px] text-muted">
-                              {deal.listingStatus === "sold" ? "Sold to" : "Rented to"} {deal.partyName}
-                              {deal.landlordName ? ` · landlord ${deal.landlordName}` : ""}
+                              {deal.listingStatus === "sold" ? "Sold to" : "Rented to"}{" "}
+                              {deal.partyName ?? (deal.listingStatus === "sold" ? "a buyer" : "a tenant")}
+                              {deal.city ? ` · ${deal.city}${deal.state ? `, ${deal.state}` : ""}` : ""}
                             </p>
                           </div>
                           <span
@@ -318,21 +316,21 @@ export function HistoryPage() {
                             {deal.listingStatus === "sold" ? "Sold" : "Rented"}
                           </span>
                           <p className="text-[12px] font-semibold text-ink sm:text-right">
-                            {naira(deal.agentFeeKobo, { compact: true })}
+                            {naira(deal.feeKobo, { compact: true })}
                             <span className="ml-1 text-[10px] font-normal text-muted sm:hidden">fee earned</span>
                           </p>
                           <p className="text-[12px] font-medium text-muted sm:text-right">
-                            {deal.closedAt ? dateLabel(deal.closedAt) : "—"}
+                            {dateLabel(deal.closedAt)}
                           </p>
-                        </Link>
+                        </div>
                       ))
                     )}
                   </div>
 
-                  {deals.length > 0 ? (
+                  {commission.deals.length > 0 ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 px-5 py-3 text-[12px]">
                       <span className="text-muted">
-                        {deals.length} deal{deals.length === 1 ? "" : "s"} closed ·{" "}
+                        {commission.dealCount} deal{commission.dealCount === 1 ? "" : "s"} closed ·{" "}
                         {commission.soldCount} sold · {commission.rentedCount} rented
                       </span>
                       <span className="font-semibold text-ink">

@@ -2,6 +2,17 @@ import { and, eq, gte } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { activity } from "../db/schema.js";
 
+export type CommissionDeal = {
+  propertyName: string;
+  city: string | null;
+  state: string | null;
+  partyName: string | null;
+  listingStatus: "sold" | "rented";
+  amountKobo: number;
+  feeKobo: number;
+  closedAt: string;
+};
+
 export type CommissionSummary = {
   totalKobo: number;
   dealCount: number;
@@ -9,6 +20,7 @@ export type CommissionSummary = {
   rentedCount: number;
   since: string;
   monthly: { month: string; label: string; feeKobo: number; dealCount: number }[];
+  deals: CommissionDeal[];
 };
 
 export async function buildCommission(workspaceId: string, now: Date): Promise<CommissionSummary> {
@@ -39,6 +51,19 @@ export async function buildCommission(workspaceId: string, now: Date): Promise<C
     entry.dealCount += 1;
   }
 
+  const deals: CommissionDeal[] = events
+    .map((event) => ({
+      propertyName: String(event.meta.propertyName ?? "Property"),
+      city: typeof event.meta.city === "string" ? event.meta.city : null,
+      state: typeof event.meta.state === "string" ? event.meta.state : null,
+      partyName: typeof event.meta.partyName === "string" ? event.meta.partyName : null,
+      listingStatus: event.meta.listingStatus === "sold" ? ("sold" as const) : ("rented" as const),
+      amountKobo: Number(event.meta.amountKobo ?? 0),
+      feeKobo: Number(event.meta.feeKobo ?? 0),
+      closedAt: event.createdAt.toISOString(),
+    }))
+    .sort((a, b) => b.closedAt.localeCompare(a.closedAt));
+
   return {
     totalKobo: events.reduce((sum, event) => sum + Number(event.meta.feeKobo ?? 0), 0),
     dealCount: events.length,
@@ -46,5 +71,6 @@ export async function buildCommission(workspaceId: string, now: Date): Promise<C
     rentedCount: events.filter((event) => event.meta.listingStatus === "rented").length,
     since: since.toISOString(),
     monthly,
+    deals,
   };
 }
