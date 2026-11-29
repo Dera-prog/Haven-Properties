@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../lib/seo";
 import { Logo } from "../components/ui";
+import { PlanGrid, type MarketingRole } from "../components/MarketingPlans";
+import { clsx } from "clsx";
 import {
   ArrowRight,
   BarChart3,
@@ -16,38 +19,122 @@ import {
   TrendingUp,
   Users,
   Wrench,
+  type LucideIcon,
 } from "lucide-react";
 
-const features = [
+type RoleContent = {
+  key: MarketingRole;
+  tab: string;
+  icon: LucideIcon;
+  title: string;
+  body: string;
+  cta: string;
+  note: string;
+  ctaTitle: string;
+  ctaBody: string;
+  features: { icon: LucideIcon; title: string; body: string }[];
+};
+
+const roleContent: RoleContent[] = [
   {
-    icon: Building2,
-    title: "A rent board you can read in five seconds",
-    body: "Paid, due soon and overdue, sorted by how late they are. Every unit, every month, on one screen.",
-  },
-  {
+    key: "landlord",
+    tab: "I'm a landlord",
     icon: Landmark,
-    title: "Transfers that confirm themselves",
-    body: "Each lease gets its own virtual account. When the tenant transfers, the payment lands on the board without you checking a banking app.",
+    title: "You own the property. You want the money visible.",
+    body: "One board for every unit, a receipt the moment rent lands, and a statement you can send without rebuilding a spreadsheet.",
+    cta: "Create your landlord account",
+    note: "Free for one property · No card required",
+    ctaTitle: "Put your first property on Haven tonight.",
+    ctaBody: "Create a workspace, add your units and see this month's rent board before you sleep.",
+    features: [
+      {
+        icon: BarChart3,
+        title: "A rent board you can read in five seconds",
+        body: "Paid, due soon and overdue across every unit, sorted by how late they are.",
+      },
+      {
+        icon: Landmark,
+        title: "Transfers that confirm themselves",
+        body: "Each lease gets a dedicated virtual account, so a tenant transfer lands on the board with a receipt already made.",
+      },
+      {
+        icon: ReceiptText,
+        title: "Statements without the Sunday night",
+        body: "Monthly owner statements per property, with the management fee line already calculated.",
+      },
+      {
+        icon: TrendingUp,
+        title: "Your portfolio in years, not just this month",
+        body: "Lifetime collected, occupancy, arrears and a February-to-date trend for every property you own.",
+      },
+    ],
   },
   {
-    icon: ReceiptText,
-    title: "A receipt for every naira",
-    body: "Every payment produces a numbered receipt with a verification link you can print, share or keep on file.",
-  },
-  {
+    key: "tenant",
+    tab: "I'm a tenant",
     icon: Users,
-    title: "A tenant portal that answers the usual questions",
-    body: "Tenants see what they owe, what they have paid and can log a repair themselves — instead of calling you.",
+    title: "You rent the place. You want proof you paid.",
+    body: "See what is due, pay to an account that carries your name, and keep every receipt in one place — no app store, no paperwork.",
+    cta: "Create your tenant account",
+    note: "Free for tenants · Links to your lease by email and phone",
+    ctaTitle: "Start your rent record tonight.",
+    ctaBody:
+      "Create a free tenant account with the same email and phone your landlord has on file, and your lease links automatically.",
+    features: [
+      {
+        icon: ReceiptText,
+        title: "A receipt for every payment",
+        body: "Numbered, verifiable and ready to print or send on WhatsApp the moment rent lands.",
+      },
+      {
+        icon: CreditCard,
+        title: "Know what is due, and when",
+        body: "Your balance, due date and payment history on one screen — without calling the landlord to ask.",
+      },
+      {
+        icon: Wrench,
+        title: "Report a repair without chasing",
+        body: "Log the issue with photos and urgency, then follow the thread until someone marks it resolved.",
+      },
+      {
+        icon: Smartphone,
+        title: "Nothing to download",
+        body: "Runs in the browser on any phone, and installs to your home screen if you want it there.",
+      },
+    ],
   },
   {
-    icon: Wrench,
-    title: "Repairs with an owner, not a group chat",
-    body: "Log a request, set urgency, follow the thread and mark it resolved. Caretakers get their own task list.",
-  },
-  {
-    icon: BarChart3,
-    title: "Owner statements without the Sunday night",
-    body: "Monthly statements per property, rent settled against rent due, and a management fee line already calculated.",
+    key: "agent",
+    tab: "I'm an agent",
+    icon: Building2,
+    title: "You close the deals. You want the commission on record.",
+    body: "List other people's properties, record every sale and rental, and keep the fee, documents and statements in one place.",
+    cta: "Create your agent account",
+    note: "Free to start · Add caretakers to your agency later",
+    ctaTitle: "Put your first listing on Haven tonight.",
+    ctaBody: "Create an agency workspace, add a landlord's property and record your next deal with its fee.",
+    features: [
+      {
+        icon: Building2,
+        title: "A portfolio for every landlord you list for",
+        body: "Each property carries its landlord, units, rent and status — available, rented or sold.",
+      },
+      {
+        icon: TrendingUp,
+        title: "Deals and commission, not guesswork",
+        body: "Record the sale price and fee; commission totals, the monthly trend and deal documents follow automatically.",
+      },
+      {
+        icon: ReceiptText,
+        title: "Rent that confirms itself",
+        body: "Managed leases get virtual accounts, so tenant transfers land on the board with receipts attached.",
+      },
+      {
+        icon: BarChart3,
+        title: "Agent statements from February",
+        body: "Commission statements per property and month, ready to hand back to the owner who earned them.",
+      },
+    ],
   },
 ];
 
@@ -68,16 +155,20 @@ const steps = [
 
 const faqs = [
   {
+    q: "I'm a tenant — what does Haven cost me?",
+    a: "Nothing. Tenant accounts are free. Sign up with the same email and phone number your landlord or agent has on file and your lease links automatically.",
+  },
+  {
     q: "Do my tenants need to download anything?",
     a: "No. The tenant portal runs in the browser on any phone. Tenants sign in with the details you create for them and can add it to their home screen if they want.",
   },
   {
     q: "How do bank transfer payments confirm automatically?",
-    a: "Each lease is assigned a dedicated virtual account. When a tenant transfers to that account, the payment is matched to the lease and appears on your rent board with a receipt already generated.",
+    a: "Each lease is assigned a dedicated virtual account. When a tenant transfers to that account, the payment is matched to the lease and appears on the rent board with a receipt already generated.",
   },
   {
-    q: "Can I manage more than one property?",
-    a: "Yes. A workspace holds all your properties, units, leases, tenants and records. Owners and agents see the whole portfolio; caretakers see only their task list.",
+    q: "I'm an agent — can I manage properties for different landlords?",
+    a: "Yes. Every property carries its own landlord record, and each sale or rental you close logs its fee, so commission statements stay accurate across owners.",
   },
   {
     q: "What happens to rent history if I remove a tenant?",
@@ -93,11 +184,18 @@ const faqs = [
   },
 ];
 
+function signupHref(role: MarketingRole) {
+  return `/login?mode=signup&role=${role}`;
+}
+
 export function MarketingHomePage() {
+  const [role, setRole] = useState<MarketingRole>("landlord");
+  const activeRole = roleContent.find((item) => item.key === role) ?? roleContent[0];
+
   usePageMeta({
-    title: "Haven — Rent, receipts and repairs for Nigerian landlords",
+    title: "Haven — Rent, receipts and repairs for landlords, tenants and agents",
     description:
-      "Haven is a naira-first workspace for Nigerian landlords and agents: a live rent board, automatic transfer confirmation, verifiable receipts, repairs and owner statements.",
+      "Haven is a naira-first property workspace for Nigerian landlords, tenants and agents: a live rent board, automatic transfer confirmation, verifiable receipts, repairs and commission records.",
     path: "/",
   });
 
@@ -115,24 +213,24 @@ export function MarketingHomePage() {
         <div className="mx-auto grid max-w-6xl gap-14 px-5 py-16 sm:py-24 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
           <div className="relative">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-semibold text-lime">
-              <BellRing size={13} /> Built for Nigerian landlords
+              <BellRing size={13} /> Built for landlords, tenants and agents
             </p>
             <h1 className="mt-5 max-w-xl font-display text-[38px] font-bold leading-[1.06] tracking-[-0.03em] sm:text-[52px]">
-              Know who has paid — before you pick up the phone.
+              Rent, receipts and repairs — without the phone calls.
             </h1>
             <p className="mt-5 max-w-lg text-[15px] leading-7 text-white/65 sm:text-[16px]">
-              Haven puts rent, receipts and repairs in one clear place. Watch payments confirm, send a receipt
-              the moment money lands, and close the month with a statement instead of a spreadsheet.
+              Haven gives landlords a live rent board, tenants proof they paid, and agents a clean record of every
+              deal. All in naira, all on one phone.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/login?mode=signup" className="btn-primary h-12 bg-white px-6 text-[14px] text-navy hover:bg-white/90">
                 Get started free <ArrowRight size={16} />
               </Link>
               <Link
-                to="/features"
+                to="/#roles"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/25 px-6 text-[14px] font-semibold text-white transition hover:bg-white/10"
               >
-                See what it does
+                Pick your role
               </Link>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-white/55">
@@ -204,83 +302,113 @@ export function MarketingHomePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">The problem</p>
-          <h2 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em] sm:text-[34px]">
-            Managing rent from memory costs more than it saves.
-          </h2>
-        </div>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {[
-            {
-              title: "Transfers scattered across phones",
-              body: "One payment in a bank alert, another in a chat screenshot, another in cash. Nobody can say what is actually outstanding.",
-            },
-            {
-              title: "Receipts made by hand",
-              body: "Writing receipts twice, losing the carbon copy, and arguing months later about whether rent was paid.",
-            },
-            {
-              title: "Repairs that vanish",
-              body: "The plumber was called, the tenant says nobody came, and there is no record of who promised what.",
-            },
-          ].map((item) => (
-            <article key={item.title} className="card p-6">
-              <h3 className="font-display text-[16px] font-semibold">{item.title}</h3>
-              <p className="mt-2 text-[13px] leading-6 text-muted">{item.body}</p>
-            </article>
-          ))}
+      <section id="roles" className="scroll-mt-24 border-b border-line/70">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+                Built for your side of the tenancy
+              </p>
+              <h2 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em] sm:text-[34px]">
+                Pick your role — Haven shows you what matters.
+              </h2>
+              <p className="mt-3 max-w-xl text-[14px] leading-7 text-muted">
+                One workspace, three different views. Choose the one that sounds like you.
+              </p>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Choose your role"
+              className="flex w-full max-w-xl shrink-0 rounded-2xl border border-line bg-white p-1.5 shadow-[0_1px_0_rgba(16,45,80,0.04)] lg:w-auto"
+            >
+              {roleContent.map((item) => {
+                const selected = item.key === role;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    id={`role-tab-${item.key}`}
+                    aria-selected={selected}
+                    aria-controls={`role-panel-${item.key}`}
+                    onClick={() => setRole(item.key)}
+                    className={clsx(
+                      "flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-[12px] font-semibold transition sm:text-[13px] lg:px-4",
+                      selected
+                        ? "bg-navy text-white shadow-sm"
+                        : "text-muted hover:bg-paper hover:text-ink",
+                    )}
+                  >
+                    <item.icon size={14} className="hidden sm:block" />
+                    {item.tab}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            key={activeRole.key}
+            role="tabpanel"
+            id={`role-panel-${activeRole.key}`}
+            aria-labelledby={`role-tab-${activeRole.key}`}
+            className="mt-10"
+          >
+            <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
+              <div>
+                <h3 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] sm:text-[30px]">
+                  {activeRole.title}
+                </h3>
+                <p className="mt-3 max-w-md text-[14px] leading-7 text-muted">{activeRole.body}</p>
+                <div className="mt-6">
+                  <Link to={signupHref(activeRole.key)} className="btn-primary h-12 px-6 text-[14px]">
+                    {activeRole.cta} <ArrowRight size={16} />
+                  </Link>
+                  <p className="mt-3 text-[12px] text-muted">{activeRole.note}</p>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {activeRole.features.map((feature) => (
+                  <article
+                    key={feature.title}
+                    className="rounded-2xl border border-line/80 bg-white p-5 transition hover:border-brand/25 sm:p-6"
+                  >
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7EEF7] text-[#174F8F]">
+                      <feature.icon size={18} />
+                    </span>
+                    <h4 className="mt-4 font-display text-[15px] font-semibold">{feature.title}</h4>
+                    <p className="mt-2 text-[13px] leading-6 text-muted">{feature.body}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="border-y border-line/70 bg-white">
+      <section className="border-b border-line/70 bg-white">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">What you get</p>
-              <h2 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em] sm:text-[34px]">
-                One workspace for the whole rent cycle.
-              </h2>
-            </div>
-            <Link to="/features" className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
-              Full feature tour <ChevronRight size={15} />
-            </Link>
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">How it works</p>
+            <h2 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em] sm:text-[34px]">
+              Set up in an afternoon, not a quarter.
+            </h2>
           </div>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => (
-              <article key={feature.title} className="rounded-2xl border border-line/80 bg-paper/60 p-6 transition hover:border-brand/25 hover:bg-white">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7EEF7] text-[#174F8F]">
-                  <feature.icon size={18} />
-                </span>
-                <h3 className="mt-4 font-display text-[16px] font-semibold">{feature.title}</h3>
-                <p className="mt-2 text-[13px] leading-6 text-muted">{feature.body}</p>
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            {steps.map((step, index) => (
+              <article key={step.title} className="card relative p-6">
+                <span className="font-display text-[34px] font-bold leading-none text-[#DCE6F2]">0{index + 1}</span>
+                <h3 className="mt-3 font-display text-[16px] font-semibold">{step.title}</h3>
+                <p className="mt-2 text-[13px] leading-6 text-muted">{step.body}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">How it works</p>
-          <h2 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em] sm:text-[34px]">
-            Set up in an afternoon, not a quarter.
-          </h2>
-        </div>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {steps.map((step, index) => (
-            <article key={step.title} className="card relative p-6">
-              <span className="font-display text-[34px] font-bold leading-none text-[#DCE6F2]">0{index + 1}</span>
-              <h3 className="mt-3 font-display text-[16px] font-semibold">{step.title}</h3>
-              <p className="mt-2 text-[13px] leading-6 text-muted">{step.body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-line/70 bg-white">
+      <section className="border-b border-line/70">
         <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 sm:py-20 lg:grid-cols-2 lg:items-center">
           <div className="order-2 lg:order-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Receipts & records</p>
@@ -343,142 +471,62 @@ export function MarketingHomePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-        <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">History</p>
-            <h2 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em] sm:text-[34px]">
-              Your portfolio, in years — not just this month.
-            </h2>
-            <p className="mt-4 max-w-lg text-[14px] leading-7 text-muted">
-              The dashboard opens with your track record: lifetime rent collected, months on Haven, the share of rent
-              settled on time, and how each property is performing against its arrears.
-            </p>
-            <ul className="mt-6 space-y-3">
-              {[
-                "Twelve-month collected-versus-due chart",
-                "Per-property collected, occupancy and arrears",
-                "Records like first payment, biggest month and payment mix",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-[13px] text-ink">
-                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-forest" /> {item}
-                </li>
-              ))}
-            </ul>
-            <Link to="/features#reporting" className="mt-6 inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
-              More on reporting <ChevronRight size={15} />
-            </Link>
-          </div>
-
-          <div className="card p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-display text-[15px] font-semibold">Your track record</p>
-                <p className="text-[11px] text-muted">Since Sept 2026 · 3 months of rent history</p>
-              </div>
-              <span className="chip bg-[#E7EEF7] text-[#174F8F]">
-                <TrendingUp size={12} /> Lifetime
-              </span>
-            </div>
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {[
-                { label: "Collected", value: "₦7.6M" },
-                { label: "Avg / month", value: "₦2.5M" },
-                { label: "Rent settled", value: "93%" },
-              ].map((item) => (
-                <div key={item.label} className="rounded-xl bg-paper px-3 py-2.5">
-                  <p className="font-display text-[16px] font-bold">{item.value}</p>
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{item.label}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 flex h-28 items-end gap-1.5 border-t border-line/70 pt-4">
-              {[34, 52, 28, 64, 48, 72, 58, 80, 66, 88, 74, 92].map((height, index) => (
-                <div key={index} className="flex-1">
-                  <div className="mx-auto w-full rounded-t-sm bg-[#DCE4DA]" style={{ height: `${height}%` }}>
-                    <div
-                      className={index === 11 ? "h-full rounded-t-sm bg-brand" : "h-full rounded-t-sm bg-brand/75"}
-                      style={{ height: `${index === 11 ? 100 : 78}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="mt-2 text-[10px] text-muted">Rent collected against rent that fell due · last 12 months</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-y border-line/70 bg-white">
+      <section id="pricing" className="scroll-mt-24 border-b border-line/70 bg-white">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
           <div className="max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Built for the whole team</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Pricing</p>
             <h2 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em] sm:text-[34px]">
-              Everyone sees only what they should.
+              Same Haven, same price — whoever you are.
             </h2>
-          </div>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                icon: ShieldCheck,
-                role: "Owner",
-                body: "Portfolio value, occupancy, arrears, owner statements and the full rent history.",
-              },
-              {
-                icon: Building2,
-                role: "Agent",
-                body: "The day-to-day board: confirm payments, record cash, send reminders and manage leases.",
-              },
-              {
-                icon: Wrench,
-                role: "Caretaker",
-                body: "A focused task list of repairs with urgency and the tenant's details — nothing else.",
-              },
-              {
-                icon: Users,
-                role: "Tenant",
-                body: "Rent due, payment history, receipts and a way to report a repair without a phone call.",
-              },
-            ].map((item) => (
-              <article key={item.role} className="rounded-2xl border border-line/80 p-6">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-paper text-ink">
-                  <item.icon size={18} />
-                </span>
-                <h3 className="mt-4 font-display text-[16px] font-semibold">{item.role}</h3>
-                <p className="mt-2 text-[13px] leading-6 text-muted">{item.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20" id="faq">
-        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Questions</p>
-            <h2 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em] sm:text-[34px]">
-              The things landlords ask first.
-            </h2>
-            <p className="mt-4 max-w-sm text-[13px] leading-6 text-muted">
-              Still unsure? Email <a className="font-semibold text-brand" href="mailto:support@haven.ng">support@haven.ng</a>{" "}
-              and a person will answer.
+            <p className="mt-3 max-w-xl text-[14px] leading-7 text-muted">
+              Tenant accounts are free. Landlords and agents start free on Starter, and pay only when the portfolio
+              outgrows it. Billed in naira, no setup fee.
             </p>
           </div>
-          <div className="space-y-3">
-            {faqs.map((faq) => (
-              <details key={faq.q} className="group rounded-2xl border border-line bg-white px-5 py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[14px] font-semibold">
-                  {faq.q}
-                  <ChevronRight size={16} className="shrink-0 text-muted transition group-open:rotate-90" />
-                </summary>
-                <p className="mt-3 text-[13px] leading-6 text-muted">{faq.a}</p>
-              </details>
-            ))}
+
+          <div className="mt-10">
+            <PlanGrid role={role} />
+          </div>
+
+          <p className="mt-8 text-[13px] text-muted">
+            Need the full breakdown?{" "}
+            <Link to="/pricing" className="font-semibold text-brand hover:underline">
+              Compare every feature in each plan
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
+
+      <section className="border-b border-line/70 bg-white" id="faq">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Questions</p>
+              <h2 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em] sm:text-[34px]">
+                The things people ask first.
+              </h2>
+              <p className="mt-4 max-w-sm text-[13px] leading-6 text-muted">
+                Still unsure? Email <a className="font-semibold text-brand" href="mailto:support@haven.ng">support@haven.ng</a>{" "}
+                and a person will answer.
+              </p>
+            </div>
+            <div className="space-y-3">
+              {faqs.map((faq) => (
+                <details key={faq.q} className="group rounded-2xl border border-line bg-paper px-5 py-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[14px] font-semibold">
+                    {faq.q}
+                    <ChevronRight size={16} className="shrink-0 text-muted transition group-open:rotate-90" />
+                  </summary>
+                  <p className="mt-3 text-[13px] leading-6 text-muted">{faq.a}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 pb-16 sm:pb-24">
+      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
         <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] px-6 py-12 text-white sm:px-12 sm:py-16">
           <div
             className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#B9DCFF]/15 blur-3xl"
@@ -490,19 +538,19 @@ export function MarketingHomePage() {
                 <CreditCard size={14} /> No card required to start
               </p>
               <h2 className="mt-3 font-display text-[28px] font-bold leading-tight tracking-[-0.02em] sm:text-[36px]">
-                Put your first property on Haven tonight.
+                {activeRole.ctaTitle}
               </h2>
-              <p className="mt-3 text-[14px] leading-7 text-white/65">
-                Create a workspace, add your units and see the rent board for this month. You can invite tenants when
-                you are ready.
-              </p>
+              <p className="mt-3 text-[14px] leading-7 text-white/65">{activeRole.ctaBody}</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link to="/login?mode=signup" className="btn-primary h-12 bg-white px-6 text-[14px] text-navy hover:bg-white/90">
-                Create your workspace <ArrowRight size={16} />
+              <Link
+                to={signupHref(activeRole.key)}
+                className="btn-primary h-12 bg-white px-6 text-[14px] text-navy hover:bg-white/90"
+              >
+                Get started free <ArrowRight size={16} />
               </Link>
               <Link
-                to="/pricing"
+                to="/#pricing"
                 className="inline-flex h-12 items-center justify-center rounded-xl border border-white/25 px-6 text-[14px] font-semibold text-white transition hover:bg-white/10"
               >
                 See pricing

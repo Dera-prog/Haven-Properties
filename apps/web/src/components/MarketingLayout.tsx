@@ -21,6 +21,15 @@ export function MarketingLayout() {
     setOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!location.hash) return;
+    const id = decodeURIComponent(location.hash.slice(1));
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.hash, location.pathname]);
+
   const primaryHref = user ? landingFor(user.role) : "/login?mode=signup";
   const primaryLabel = user ? "Open dashboard" : "Get started free";
 

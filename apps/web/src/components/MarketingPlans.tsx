@@ -1,0 +1,113 @@
+import { Link } from "react-router-dom";
+import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { clsx } from "clsx";
+
+export type MarketingRole = "landlord" | "tenant" | "agent";
+
+const plans = [
+  {
+    name: "Starter",
+    price: "Free",
+    cadence: "forever",
+    description: "For a landlord testing the waters with one property.",
+    cta: "Get started free",
+    features: ["1 property", "Up to 5 units", "Rent board and ledger", "Receipts with verification links", "Tenant portal"],
+    highlighted: false,
+  },
+  {
+    name: "Growth",
+    price: "₦10,000",
+    cadence: "per month",
+    description: "For a growing portfolio with an agent or two in the mix.",
+    cta: "Start free, upgrade later",
+    features: [
+      "Up to 3 properties · 25 units",
+      "Everything in Starter",
+      "Automatic transfer confirmation",
+      "Owner statements per property",
+      "History dashboard and 12-month chart",
+      "Agent role",
+    ],
+    highlighted: true,
+  },
+  {
+    name: "Portfolio",
+    price: "₦25,000",
+    cadence: "per month",
+    description: "For a rental business running several properties at once.",
+    cta: "Get started free",
+    features: [
+      "Unlimited properties and units",
+      "Everything in Growth",
+      "Owner, agent and caretaker roles",
+      "Priority support",
+      "Early access to new features",
+    ],
+    highlighted: false,
+  },
+];
+
+export function PlanGrid({ role }: { role?: MarketingRole }) {
+  const signupHref = role ? `/login?mode=signup&role=${role}` : "/login?mode=signup";
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      {plans.map((plan) => (
+        <article
+          key={plan.name}
+          className={clsx(
+            "relative flex flex-col rounded-[1.5rem] border p-6",
+            plan.highlighted
+              ? "border-navy bg-navy text-white shadow-[0_30px_60px_-35px_rgba(16,45,80,0.8)]"
+              : "border-line bg-white",
+          )}
+        >
+          {plan.highlighted ? (
+            <span className="absolute -top-3 left-6 inline-flex items-center gap-1.5 rounded-full bg-lime px-3 py-1 text-[11px] font-bold text-navy">
+              <Sparkles size={12} /> Most popular
+            </span>
+          ) : null}
+          <p className={clsx("font-display text-[16px] font-bold", plan.highlighted ? "text-white" : "text-ink")}>
+            {plan.name}
+          </p>
+          <p className={clsx("mt-1 text-[12px]", plan.highlighted ? "text-white/60" : "text-muted")}>
+            {plan.description}
+          </p>
+          <div className="mt-5 flex items-end gap-2">
+            <span className="font-display text-[36px] font-bold leading-none tracking-[-0.03em]">{plan.price}</span>
+            <span className={clsx("pb-1 text-[12px]", plan.highlighted ? "text-white/60" : "text-muted")}>
+              {plan.cadence}
+            </span>
+          </div>
+
+          <ul className="mt-6 flex-1 space-y-2.5">
+            {plan.features.map((feature) => (
+              <li
+                key={feature}
+                className={clsx("flex items-start gap-2.5 text-[13px]", plan.highlighted ? "text-white/85" : "text-ink")}
+              >
+                <CheckCircle2
+                  size={15}
+                  className={clsx("mt-0.5 shrink-0", plan.highlighted ? "text-lime" : "text-forest")}
+                />
+                {feature}
+              </li>
+            ))}
+          </ul>
+
+          <Link
+            to={signupHref}
+            className={clsx(
+              "mt-7 inline-flex h-11 items-center justify-center gap-2 rounded-xl text-[13px] font-semibold transition",
+              plan.highlighted
+                ? "bg-white text-navy hover:bg-white/90"
+                : "bg-brand text-white hover:bg-brand-600",
+            )}
+          >
+            {plan.cta} <ArrowRight size={15} />
+          </Link>
+        </article>
+      ))}
+    </div>
+  );
+}
