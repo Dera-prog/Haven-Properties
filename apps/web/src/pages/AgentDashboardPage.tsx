@@ -69,6 +69,18 @@ export function AgentDashboardPage() {
   const availableCount = history
     ? history.properties.filter((property) => property.listingStatus === "available").length
     : null;
+  const previewProperties = history
+    ? [...history.properties]
+        .sort((a, b) => {
+          const rank = (property: HistoryData["properties"][number]) =>
+            property.listingStatus === "available" ? 0 : 1;
+          return (
+            rank(a) - rank(b) ||
+            (b.closedAt ? Date.parse(b.closedAt) : 0) - (a.closedAt ? Date.parse(a.closedAt) : 0)
+          );
+        })
+        .slice(0, 3)
+    : [];
 
   return (
     <div className="space-y-5">
@@ -221,7 +233,7 @@ export function AgentDashboardPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-[17px] font-semibold text-ink">Properties you manage</h2>
-              <p className="text-[12px] text-muted">Occupancy, collections and arrears per property.</p>
+              <p className="text-[12px] text-muted">Occupancy, availability and the fee you earn per property.</p>
             </div>
             <Link
               to="/app/properties"
@@ -232,7 +244,7 @@ export function AgentDashboardPage() {
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {history.properties.slice(0, 3).map((property) => {
+            {previewProperties.map((property) => {
               const occupiedPct = property.unitCount
                 ? Math.round((property.occupied / property.unitCount) * 100)
                 : 0;
@@ -288,28 +300,44 @@ export function AgentDashboardPage() {
                             Fee {naira(property.agentFeeKobo)}
                           </span>
                         </p>
-                      ) : property.arrearsKobo > 0 ? (
-                        <span className="chip shrink-0 bg-danger-soft text-danger">
-                          {naira(property.arrearsKobo, { compact: true })} owed
-                        </span>
                       ) : (
-                        <span className="chip shrink-0 bg-[#E8F3ED] text-[#226B4F]">Settled</span>
+                        <span className="chip shrink-0 bg-[#EAF2FB] text-brand">Available</span>
                       )}
                       <p className="shrink-0 text-right">
                         <span className="block font-display text-[15px] font-bold text-ink">
-                          {naira(property.collectedKobo, { compact: true })}
+                          {closed
+                            ? naira(property.dealAmountKobo, { compact: true })
+                            : `${property.unitCount - property.occupied} vacant`}
                         </span>
-                        <span className="block text-[10px] text-muted">collected</span>
+                        <span className="block text-[10px] text-muted">
+                          {closed ? "deal value" : `of ${property.unitCount} units`}
+                        </span>
                       </p>
                     </div>
 
-                    <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-paper">
-                      <div className="h-full rounded-full bg-[#4E8E70]" style={{ width: `${occupiedPct}%` }} />
-                    </div>
-                    <p className="mt-1.5 text-[11px] text-muted">
-                      {property.occupied}/{property.unitCount} occupied ·{" "}
-                      {naira(property.monthlyIncomeKobo, { compact: true })}/mo
-                    </p>
+                    {closed ? (
+                      <p className="mt-2.5 text-[11px] text-muted">
+                        Closed{" "}
+                        {property.closedAt
+                          ? new Date(property.closedAt).toLocaleDateString("en-GB", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : "—"}{" "}
+                        · {property.city}, {property.state}
+                      </p>
+                    ) : (
+                      <>
+                        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-paper">
+                          <div className="h-full rounded-full bg-[#4E8E70]" style={{ width: `${occupiedPct}%` }} />
+                        </div>
+                        <p className="mt-1.5 text-[11px] text-muted">
+                          {property.occupied}/{property.unitCount} occupied ·{" "}
+                          {naira(property.monthlyIncomeKobo, { compact: true })}/mo
+                        </p>
+                      </>
+                    )}
                   </div>
                 </Link>
               );
