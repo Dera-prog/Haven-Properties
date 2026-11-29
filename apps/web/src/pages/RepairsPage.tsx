@@ -35,13 +35,13 @@ function OwnerRepairsHub() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Maintenance</p>
-          <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Repairs</h1>
+          <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">Complaints</h1>
           <p className="mt-1 text-[14px] text-muted">
             Every house, its tenants and the complaints raised in each apartment.
           </p>
         </div>
         <Link to="/app/repairs/new" className="btn-primary">
-          <Plus size={16} /> New request
+          <Plus size={16} /> New complaint
         </Link>
       </header>
 
@@ -49,7 +49,7 @@ function OwnerRepairsHub() {
         <div className="inline-flex rounded-full border border-line bg-white p-1">
           {[
             { key: "houses" as const, label: "By house" },
-            { key: "requests" as const, label: "All requests" },
+            { key: "requests" as const, label: "All complaints" },
           ].map((item) => (
             <button
               key={item.key}
@@ -103,7 +103,11 @@ function OwnerRepairsHub() {
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {data!.houses.map((house) => (
             <article key={house.id} className="card relative flex min-w-0 flex-col p-4">
-              <ComplaintBadge count={house.openComplaints} className="absolute right-4 top-4" />
+              <ComplaintBadge
+                count={house.openComplaints}
+                to={`/app/repairs/house/${house.id}`}
+                className="absolute right-4 top-4"
+              />
 
               <div className="flex items-start gap-3 pr-28">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
@@ -136,20 +140,22 @@ function OwnerRepairsHub() {
                   </li>
                 ) : (
                   house.tenants.map((tenant) => (
-                    <li
-                      key={tenant.id}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-paper/70 px-2.5 py-1.5"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <Avatar name={tenant.name} size="sm" tone={tenant.openCount > 0 ? "amber" : "navy"} />
-                        <span className="truncate text-[12px] font-semibold text-ink">{tenant.name}</span>
-                        <span className="shrink-0 text-[10px] text-muted">{tenant.unitLabel}</span>
-                      </span>
-                      {tenant.openCount > 0 ? (
-                        <ComplaintBadge count={tenant.openCount} className="shrink-0" />
-                      ) : (
-                        <span className="shrink-0 text-[10px] text-muted">No complaints</span>
-                      )}
+                    <li key={tenant.id}>
+                      <Link
+                        to={`/app/repairs/house/${house.id}/unit/${tenant.unitId}/tenant/${tenant.id}`}
+                        className="flex items-center justify-between gap-2 rounded-lg bg-paper/70 px-2.5 py-1.5 transition hover:bg-[#EDF2F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Avatar name={tenant.name} size="sm" tone={tenant.openCount > 0 ? "amber" : "navy"} />
+                          <span className="truncate text-[12px] font-semibold text-ink">{tenant.name}</span>
+                          <span className="shrink-0 text-[10px] text-muted">{tenant.unitLabel}</span>
+                        </span>
+                        {tenant.openCount > 0 ? (
+                          <ComplaintBadge count={tenant.openCount} className="shrink-0" />
+                        ) : (
+                          <span className="shrink-0 text-[10px] text-muted">No complaints</span>
+                        )}
+                      </Link>
                     </li>
                   ))
                 )}
@@ -241,7 +247,7 @@ function RepairRequestsPage() {
           description="When a tenant reports a problem it lands in this queue with a status you can track."
           action={
             <Link to="/app/repairs/new" className="btn-primary">
-              <Plus size={15} /> Log a request
+              <Plus size={15} /> Log a complaint
             </Link>
           }
         />

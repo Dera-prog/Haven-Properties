@@ -331,14 +331,14 @@ export function AccountPage() {
               <section className="card overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
                   <div>
-                    <h2 className="font-display text-[17px] font-semibold text-ink">Repairs</h2>
-                    <p className="text-[12px] text-muted">Requests raised across your properties</p>
+                    <h2 className="font-display text-[17px] font-semibold text-ink">Complaints</h2>
+                    <p className="text-[12px] text-muted">Complaints raised across your properties</p>
                   </div>
                   <Link
                     to="/app/repairs"
                     className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
                   >
-                    Repair queue <ChevronRight size={14} />
+                    Complaints <ChevronRight size={14} />
                   </Link>
                 </div>
 
@@ -358,7 +358,7 @@ export function AccountPage() {
 
                 <div className="mt-3 divide-y divide-line/70">
                   {recentRepairs.length === 0 ? (
-                    <p className="px-5 py-8 text-center text-[13px] text-muted">No repair requests yet.</p>
+                    <p className="px-5 py-8 text-center text-[13px] text-muted">No complaints yet.</p>
                   ) : (
                     recentRepairs.map((repair) => (
                       <Link

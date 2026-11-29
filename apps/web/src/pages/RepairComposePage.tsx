@@ -48,11 +48,11 @@ export function RepairComposePage() {
         to="/app/repairs"
         className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted hover:text-ink"
       >
-        <ArrowLeft size={14} /> All repairs
+        <ArrowLeft size={14} /> All complaints
       </Link>
 
       <div className="card p-5 sm:p-7">
-        <h2 className="font-display text-[20px] font-semibold text-ink">Log a repair request</h2>
+        <h2 className="font-display text-[20px] font-semibold text-ink">Log a complaint</h2>
         <p className="mt-0.5 text-[13px] text-muted">
           Give it a clear title so the right person can act on it.
         </p>
@@ -158,7 +158,7 @@ export function RepairComposePage() {
               create.mutate();
             }}
           >
-            {create.isPending ? <Spinner /> : null} Create request
+            {create.isPending ? <Spinner /> : null} Create complaint
           </button>
         </div>
       </div>

@@ -71,7 +71,7 @@ export function RepairDetailPage() {
         to="/app/repairs"
         className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted hover:text-ink"
       >
-        <ArrowLeft size={14} /> All repairs
+        <ArrowLeft size={14} /> All complaints
       </Link>
 
       <section className="card p-5">

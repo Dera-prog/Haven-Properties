@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { InputHTMLAttributes, ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { AlertTriangle, BellRing, Check, CircleDashed, Clock, Eye, EyeOff, X } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -208,18 +209,39 @@ export function UrgencyBadge({ urgency }: { urgency: string }) {
   return <span className="chip bg-[#EEF1EE] text-[#5C6B65]">Normal</span>;
 }
 
-export function ComplaintBadge({ count, className }: { count: number; className?: string }) {
+export function ComplaintBadge({
+  count,
+  to,
+  className,
+}: {
+  count: number;
+  to?: string;
+  className?: string;
+}) {
   if (count <= 0) return null;
-  return (
-    <span
-      className={clsx(
-        "inline-flex items-center gap-1 rounded-full bg-[#1F8A57] px-2 py-0.5 text-[10px] font-bold text-white shadow-[0_2px_8px_rgba(31,138,87,0.4)]",
-        className,
-      )}
-      title={`${count} open complaint${count === 1 ? "" : "s"}`}
-    >
+  const label = `${count} complaint${count === 1 ? "" : "s"}`;
+  const classes = clsx(
+    "inline-flex items-center gap-1 rounded-full bg-[#1F8A57] px-2 py-0.5 text-[10px] font-bold text-white shadow-[0_2px_8px_rgba(31,138,87,0.4)]",
+    to &&
+      "transition hover:bg-[#186B44] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F8A57]",
+    className,
+  );
+  const content = (
+    <>
       <BellRing size={10} strokeWidth={2.6} />
-      {count} complaint{count === 1 ? "" : "s"}
+      {label}
+    </>
+  );
+  if (to) {
+    return (
+      <Link to={to} className={classes} title={`Open ${label}`} aria-label={`Open ${label}`}>
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <span className={classes} title={`${count} open complaint${count === 1 ? "" : "s"}`}>
+      {content}
     </span>
   );
 }

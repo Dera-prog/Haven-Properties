@@ -233,7 +233,7 @@ export function HistoryPage() {
                   tone="amber"
                 />
                 <StatCard
-                  label="Repairs"
+                  label="Complaints"
                   value={`${lifetime.resolvedRepairs}/${lifetime.repairs}`}
                   hint={
                     lifetime.avgResolutionDays === null
@@ -522,8 +522,8 @@ export function HistoryPage() {
                 <section className="card p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="font-display text-[17px] font-semibold text-ink">Maintenance</h2>
-                    <p className="text-[12px] text-muted">Repairs raised since day one</p>
+                      <h2 className="font-display text-[17px] font-semibold text-ink">Complaints</h2>
+                    <p className="text-[12px] text-muted">Complaints raised since day one</p>
                   </div>
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E7F2EC] text-[#2F7D5F]">
                     <Wrench size={17} />
@@ -547,8 +547,8 @@ export function HistoryPage() {
 
                 <p className="mt-3 text-[11px] leading-5 text-muted">
                   {lifetime.avgResolutionDays === null
-                    ? "Resolution time appears after the first repair is closed."
-                    : `Repairs are closed in ${lifetime.avgResolutionDays} day${
+                    ? "Resolution time appears after the first complaint is closed."
+                    : `Complaints are closed in ${lifetime.avgResolutionDays} day${
                         lifetime.avgResolutionDays === 1 ? "" : "s"
                       } on average.`}
                 </p>
@@ -557,7 +557,7 @@ export function HistoryPage() {
                   to="/app/repairs"
                   className="mt-3 flex items-center justify-center gap-1 border-t border-line/70 pt-3 text-[12px] font-semibold text-brand hover:underline"
                 >
-                  Open the repair queue <ChevronRight size={13} />
+                  Open the complaints queue <ChevronRight size={13} />
                 </Link>
                 </section>
               ) : null}

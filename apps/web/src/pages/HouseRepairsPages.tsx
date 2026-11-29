@@ -137,51 +137,62 @@ export function HouseApartmentsPage() {
 }
 
 function ApartmentCard({ houseId, unit }: { houseId: string; unit: HouseUnit }) {
+  const unitUrl = `/app/repairs/house/${houseId}/unit/${unit.id}`;
   return (
-    <Link
-      to={`/app/repairs/house/${houseId}/unit/${unit.id}`}
-      className="card group relative block p-4 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_16px_36px_-26px_rgba(16,45,80,0.55)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-    >
-      <ComplaintBadge count={unit.tenant?.openCount ?? 0} className="absolute right-3 top-3" />
-
-      <div className="flex items-start gap-3 pr-24">
-        <span
-          className={clsx(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-            unit.tenant ? "bg-[#EAF2FB] text-brand" : "bg-paper text-muted",
-          )}
-        >
-          <DoorOpen size={17} />
-        </span>
-        <div className="min-w-0">
-          <h3 className="truncate font-display text-[15px] font-semibold text-ink">{unit.label}</h3>
-          <p className="text-[11px] text-muted">
-            {unit.bedrooms} bed · {naira(unit.rentKobo)}/mo
-          </p>
-        </div>
-      </div>
-
+    <article className="card group relative block p-4 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_16px_36px_-26px_rgba(16,45,80,0.55)]">
+      <Link
+        to={unitUrl}
+        aria-label={`Open ${unit.label}`}
+        className="absolute inset-0 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      />
       {unit.tenant ? (
-        <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-paper px-3 py-2.5">
-          <Avatar name={unit.tenant.name} size="sm" tone="navy" />
+        <ComplaintBadge
+          count={unit.tenant.openCount}
+          to={`${unitUrl}/tenant/${unit.tenant.id}`}
+          className="absolute right-3 top-3 z-10"
+        />
+      ) : null}
+
+      <div className="pointer-events-none relative">
+        <div className="flex items-start gap-3 pr-24">
+          <span
+            className={clsx(
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+              unit.tenant ? "bg-[#EAF2FB] text-brand" : "bg-paper text-muted",
+            )}
+          >
+            <DoorOpen size={17} />
+          </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-ink">{unit.tenant.name}</p>
-            <p className="truncate text-[11px] text-muted">{unit.tenant.phone}</p>
+            <h3 className="truncate font-display text-[15px] font-semibold text-ink">{unit.label}</h3>
+            <p className="text-[11px] text-muted">
+              {unit.bedrooms} bed · {naira(unit.rentKobo)}/mo
+            </p>
           </div>
         </div>
-      ) : (
-        <div className="mt-3 rounded-xl border border-dashed border-line px-3 py-3 text-center">
-          <p className="text-[12px] text-muted">Vacant — no tenant</p>
-        </div>
-      )}
 
-      <div className="mt-3 flex items-center justify-between border-t border-line/70 pt-3">
-        <StatusBadge status={unit.tenant ? "occupied" : "vacant"} />
-        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand group-hover:underline">
-          {unit.tenant ? "View tenant" : "Open apartment"} <ChevronRight size={13} />
-        </span>
+        {unit.tenant ? (
+          <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-paper px-3 py-2.5">
+            <Avatar name={unit.tenant.name} size="sm" tone="navy" />
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold text-ink">{unit.tenant.name}</p>
+              <p className="truncate text-[11px] text-muted">{unit.tenant.phone}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 rounded-xl border border-dashed border-line px-3 py-3 text-center">
+            <p className="text-[12px] text-muted">Vacant — no tenant</p>
+          </div>
+        )}
+
+        <div className="mt-3 flex items-center justify-between border-t border-line/70 pt-3">
+          <StatusBadge status={unit.tenant ? "occupied" : "vacant"} />
+          <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand group-hover:underline">
+            {unit.tenant ? "View tenant" : "Open apartment"} <ChevronRight size={13} />
+          </span>
+        </div>
       </div>
-    </Link>
+    </article>
   );
 }
 
@@ -363,7 +374,7 @@ export function TenantComplaintsPage() {
       {tenant.complaints.length === 0 ? (
         <EmptyState
           title="No complaints"
-          description={`${tenant.name} has not raised any repair requests from ${unit.label}.`}
+          description={`${tenant.name} has not raised any complaints from ${unit.label}.`}
           action={
             <Link to={`/app/repairs/house/${house.id}/unit/${unit.id}`} className="btn-soft">
               <UserRound size={15} /> Back to {unit.label}

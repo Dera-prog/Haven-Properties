@@ -10,6 +10,7 @@ import {
   IdCard,
   LifeBuoy,
   LogOut,
+  MessageSquareWarning,
   Plus,
   Search,
   Settings,
@@ -45,7 +46,7 @@ const baseNavItems = [
   { to: "/app", label: "Dashboard", icon: Home, end: true },
   { to: "/app/history", label: "History", icon: TrendingUp },
   { to: "/app/properties", label: "Properties", icon: Building2 },
-  { to: "/app/repairs", label: "Repairs", icon: Wrench },
+  { to: "/app/repairs", label: "Complaints", icon: MessageSquareWarning },
   { to: "/app/payments", label: "Payments", icon: CreditCard },
   { to: "/app/reports", label: "Reports", icon: BarChart3 },
   { to: "/app/account", label: "Account", icon: IdCard },
@@ -66,12 +67,12 @@ const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app\/properties$/, title: "Properties", subtitle: "Units, occupancy and rent" },
   { match: /^\/app\/payments$/, title: "Payments", subtitle: "Every naira in one ledger" },
   { match: /^\/app\/receipts\/[^/]+$/, title: "Receipt", subtitle: "Recorded payment, ready to share" },
-  { match: /^\/app\/repairs\/new$/, title: "Log a repair", subtitle: "Report what needs fixing" },
+  { match: /^\/app\/repairs\/new$/, title: "Log a complaint", subtitle: "Report what needs fixing" },
   { match: /^\/app\/repairs\/house\/[^/]+\/unit\/[^/]+\/tenant\/[^/]+$/, title: "Tenant complaints", subtitle: "Every complaint from this tenant" },
   { match: /^\/app\/repairs\/house\/[^/]+\/unit\/[^/]+$/, title: "Apartment", subtitle: "Tenant and their complaints" },
   { match: /^\/app\/repairs\/house\/[^/]+$/, title: "House", subtitle: "Apartments, tenants and complaints" },
-  { match: /^\/app\/repairs\/[^/]+$/, title: "Repair request", subtitle: "Thread, status and next step" },
-  { match: /^\/app\/repairs$/, title: "Repairs", subtitle: "Every request has an owner" },
+  { match: /^\/app\/repairs\/[^/]+$/, title: "Complaint", subtitle: "Thread, status and next step" },
+  { match: /^\/app\/repairs$/, title: "Complaints", subtitle: "Every complaint has an owner" },
   { match: /^\/app\/reports$/, title: "Reports", subtitle: "Owner statements, ready to share" },
   { match: /^\/app\/account$/, title: "Account", subtitle: "Your identity, portfolio and history" },
   { match: /^\/app\/settings$/, title: "Settings", subtitle: "Workspace, notifications and team" },
@@ -159,7 +160,7 @@ export function AppShell() {
                 >
                   <item.icon size={18} strokeWidth={1.9} />
                   <span className="flex-1 text-left">{item.label}</span>
-                  {item.label === "Repairs" && dashboard?.stats.openRepairs ? (
+                  {item.label === "Complaints" && dashboard?.stats.openRepairs ? (
                     <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-navy">
                       {dashboard.stats.openRepairs}
                     </span>
@@ -395,7 +396,7 @@ export function AppShell() {
                 { to: "/app/payments", label: "Payments", icon: CreditCard },
                 user?.role === "agent"
                   ? { to: "/app/reports", label: "Reports", icon: BarChart3 }
-                  : { to: "/app/repairs", label: "Repairs", icon: Wrench },
+                  : { to: "/app/repairs", label: "Complaints", icon: MessageSquareWarning },
               ].map((item) => (
                 <NavLink
                   key={item.to}
@@ -410,7 +411,7 @@ export function AppShell() {
                 >
                   <span className="relative">
                     <item.icon size={20} strokeWidth={1.9} />
-                    {item.label === "Repairs" && dashboard?.stats.openRepairs ? (
+                    {item.label === "Complaints" && dashboard?.stats.openRepairs ? (
                       <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">
                         {dashboard.stats.openRepairs}
                       </span>

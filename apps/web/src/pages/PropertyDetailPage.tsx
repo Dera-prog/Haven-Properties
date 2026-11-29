@@ -157,7 +157,12 @@ export function PropertyDetailPage() {
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                {unit.tenant ? <ComplaintBadge count={unit.openComplaints} /> : null}
+                {unit.tenant ? (
+                  <ComplaintBadge
+                    count={unit.openComplaints}
+                    to={`/app/repairs/house/${data.property.id}/unit/${unit.id}/tenant/${unit.tenant.id}`}
+                  />
+                ) : null}
                 {!unit.tenant ? (
                   <button
                     type="button"
