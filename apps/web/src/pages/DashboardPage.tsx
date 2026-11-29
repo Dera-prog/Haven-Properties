@@ -29,6 +29,9 @@ import { MonthlyRentChart } from "../components/MonthlyRentChart";
 import { ActivityFeed } from "../components/ActivityFeed";
 import type { ShellActions } from "../components/AppShell";
 
+const statTileClass =
+  "card group block p-5 transition hover:border-brand/40 hover:shadow-[0_18px_40px_-28px_rgba(16,45,80,0.45)]";
+
 export function DashboardPage() {
   const actions = useOutletContext<ShellActions>();
   const { user } = useAuth();
@@ -90,7 +93,10 @@ export function DashboardPage() {
       </section>
 
       <section className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="relative overflow-hidden rounded-[1.25rem] bg-gradient-to-br from-[#1B5DA6] to-[#102D50] p-5 text-white shadow-[0_18px_40px_-24px_rgba(16,45,80,0.8)]">
+        <Link
+          to="/app/payments"
+          className="group relative block overflow-hidden rounded-[1.25rem] bg-gradient-to-br from-[#1B5DA6] to-[#102D50] p-5 text-white shadow-[0_18px_40px_-24px_rgba(16,45,80,0.8)] transition hover:shadow-[0_24px_48px_-24px_rgba(16,45,80,0.95)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
           <div className="flex items-start justify-between">
             <p className="text-[13px] font-medium text-white/70">Rent collected</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/12">
@@ -109,9 +115,12 @@ export function DashboardPage() {
           <p className="mt-2 text-[11px] text-white/60">
             {stats.collectedPct}% of {naira(stats.expectedKobo)} expected
           </p>
-        </article>
+          <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-lime group-hover:underline">
+            View payments <ChevronRight size={13} />
+          </span>
+        </Link>
 
-        <article className="card p-5">
+        <Link to="/app/payments" className={statTileClass}>
           <div className="flex items-start justify-between">
             <p className="text-[13px] font-medium text-muted">Outstanding</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEECEA] text-danger">
@@ -139,9 +148,12 @@ export function DashboardPage() {
             ))}
           </div>
           <p className="mt-2 text-[11px] text-muted">Paid · Due soon · Overdue</p>
-        </article>
+          <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-brand group-hover:underline">
+            Review rent board <ChevronRight size={13} />
+          </span>
+        </Link>
 
-        <article className="card p-5">
+        <Link to="/app/properties" className={statTileClass}>
           <div className="flex items-start justify-between">
             <p className="text-[13px] font-medium text-muted">Occupancy</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
@@ -166,9 +178,12 @@ export function DashboardPage() {
             ))}
           </div>
           <p className="mt-2 text-[11px] text-muted">{stats.totalUnits - stats.occupied} units vacant</p>
-        </article>
+          <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-brand group-hover:underline">
+            View properties <ChevronRight size={13} />
+          </span>
+        </Link>
 
-        <article className="card p-5">
+        <Link to="/app/repairs" className={statTileClass}>
           <div className="flex items-start justify-between">
             <p className="text-[13px] font-medium text-muted">Open repairs</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
@@ -179,13 +194,10 @@ export function DashboardPage() {
           <p className="mt-1 text-[12px] text-muted">
             {stats.urgentRepairs > 0 ? `${stats.urgentRepairs} urgent needs attention` : "Nothing urgent right now"}
           </p>
-          <Link
-            to="/app/repairs"
-            className="mt-5 inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
-          >
+          <span className="mt-5 inline-flex items-center gap-1 text-[12px] font-semibold text-brand group-hover:underline">
             View repair queue <ChevronRight size={14} />
-          </Link>
-        </article>
+          </span>
+        </Link>
       </section>
 
       {history ? (
@@ -254,6 +266,8 @@ export function DashboardPage() {
                 const share = history.lifetime.collectedKobo
                   ? Math.round((property.collectedKobo / history.lifetime.collectedKobo) * 100)
                   : 0;
+                const sold = property.listingStatus === "sold";
+                const rented = property.listingStatus === "rented";
                 return (
                   <Link
                     key={property.id}
@@ -269,10 +283,23 @@ export function DashboardPage() {
                       </p>
                     </div>
                     <p className="truncate text-[11px] text-muted">
-                      {property.city}, {property.state} · {property.occupied}/{property.unitCount} occupied
-                      {property.arrearsKobo > 0
-                        ? ` · ${naira(property.arrearsKobo, { compact: true })} arrears`
-                        : ""}
+                      {sold
+                        ? `Sold to ${property.partyName ?? "—"} · ${naira(property.dealAmountKobo, { compact: true })}${
+                            property.closedAt
+                              ? ` · closed ${new Date(property.closedAt).toLocaleDateString("en-GB", {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                })}`
+                              : ""
+                          }`
+                        : `${rented ? `Rented to ${property.partyName ?? "—"} · ` : `${property.city}, ${property.state} · `}${
+                            property.occupied
+                          }/${property.unitCount} occupied${
+                            property.arrearsKobo > 0
+                              ? ` · ${naira(property.arrearsKobo, { compact: true })} arrears`
+                              : ""
+                          }`}
                     </p>
                     <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-paper">
                       <div className="h-full rounded-full bg-brand/70" style={{ width: `${share}%` }} />
