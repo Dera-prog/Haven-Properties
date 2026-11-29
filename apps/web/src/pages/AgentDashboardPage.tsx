@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Building2,
   ChevronRight,
-  Clock,
   FileText,
   Home,
   Plus,
@@ -28,6 +27,9 @@ const toneStyles: Record<string, string> = {
   navy: "from-[#102D50] via-[#16406F] to-[#1B5DA6]",
   amber: "from-[#8A4B12] via-[#A96118] to-[#C07A2B]",
 };
+
+const statTileClass =
+  "card group block p-5 transition hover:border-brand/40 hover:shadow-[0_18px_40px_-28px_rgba(16,45,80,0.45)]";
 
 export function AgentDashboardPage() {
   const actions = useOutletContext<ShellActions>();
@@ -64,6 +66,9 @@ export function AgentDashboardPage() {
     paymentCount: entry.dealCount,
   }));
   const commissionAvg = data.commission.totalKobo / Math.max(data.commission.monthly.length, 1);
+  const availableCount = history
+    ? history.properties.filter((property) => property.listingStatus === "available").length
+    : null;
 
   return (
     <div className="space-y-5">
@@ -133,22 +138,23 @@ export function AgentDashboardPage() {
       </section>
 
       <section className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="card p-5">
+        <Link to="/app/properties" className={statTileClass}>
           <div className="flex items-start justify-between">
-            <p className="text-[13px] font-medium text-muted">Outstanding</p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEECEA] text-danger">
-              <Clock size={17} />
+            <p className="text-[13px] font-medium text-muted">Available properties</p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
+              <Home size={17} />
             </span>
           </div>
           <p className="mt-3 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">
-            {naira(stats.outstandingKobo)}
+            {availableCount === null ? "—" : availableCount}
           </p>
-          <p className="mt-1 text-[12px] font-medium text-danger">
-            {stats.overdueCount} overdue of {leaseCount} active leases
-          </p>
-        </article>
+          <p className="mt-1 text-[12px] text-muted">Not yet sold or rented</p>
+          <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-brand group-hover:underline">
+            View properties <ChevronRight size={13} />
+          </span>
+        </Link>
 
-        <article className="card p-5">
+        <Link to="/app/properties" className={statTileClass}>
           <div className="flex items-start justify-between">
             <p className="text-[13px] font-medium text-muted">Occupancy</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand">
@@ -167,9 +173,9 @@ export function AgentDashboardPage() {
               />
             ))}
           </div>
-        </article>
+        </Link>
 
-        <article className="card p-5">
+        <Link to="/app/payments" className={statTileClass}>
           <div className="flex items-start justify-between">
             <p className="text-[13px] font-medium text-muted">Rent settled</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F3ED] text-[#226B4F]">
@@ -186,9 +192,12 @@ export function AgentDashboardPage() {
                 }`
               : "Lifetime collection rate"}
           </p>
-        </article>
+          <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-brand group-hover:underline">
+            View payments <ChevronRight size={13} />
+          </span>
+        </Link>
 
-        <article className="card p-5">
+        <Link to="/app/history" className={statTileClass}>
           <div className="flex items-start justify-between">
             <p className="text-[13px] font-medium text-muted">Deals closed</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F3ED] text-[#226B4F]">
@@ -201,13 +210,10 @@ export function AgentDashboardPage() {
           <p className="mt-1 text-[12px] text-muted">
             {data.commission.soldCount} sold · {data.commission.rentedCount} rented since February
           </p>
-          <Link
-            to="/app/history"
-            className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
-          >
+          <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-brand group-hover:underline">
             Deal history <ChevronRight size={13} />
-          </Link>
-        </article>
+          </span>
+        </Link>
       </section>
 
       {history && history.properties.length > 0 ? (
