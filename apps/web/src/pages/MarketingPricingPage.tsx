@@ -1,20 +1,5 @@
-import { CheckCircle2, Minus } from "lucide-react";
 import { usePageMeta } from "../lib/seo";
-import { PlanGrid } from "../components/MarketingPlans";
-
-const comparison: { row: string; starter: string | boolean; growth: string | boolean; portfolio: string | boolean }[] = [
-  { row: "Properties", starter: "1", growth: "3", portfolio: "Unlimited" },
-  { row: "Units", starter: "5", growth: "25", portfolio: "Unlimited" },
-  { row: "Rent board and ledger", starter: true, growth: true, portfolio: true },
-  { row: "Receipts with verification links", starter: true, growth: true, portfolio: true },
-  { row: "Tenant portal", starter: true, growth: true, portfolio: true },
-  { row: "Repairs and caretaker tasks", starter: true, growth: true, portfolio: true },
-  { row: "Automatic transfer confirmation", starter: false, growth: true, portfolio: true },
-  { row: "Owner statements", starter: false, growth: true, portfolio: true },
-  { row: "History dashboard", starter: false, growth: true, portfolio: true },
-  { row: "Team roles (agent, caretaker)", starter: false, growth: "Agent", portfolio: true },
-  { row: "Priority support", starter: false, growth: false, portfolio: true },
-];
+import { PlanComparison, PlanGrid } from "../components/MarketingPlans";
 
 const billingFaq = [
   {
@@ -78,38 +63,7 @@ export function MarketingPricingPage() {
             <p className="text-[12px] text-muted">Managing 100+ units? Email support@haven.ng for an agency plan.</p>
           </div>
 
-          <div className="mt-8 overflow-x-auto">
-            <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-[13px]">
-              <thead>
-                <tr className="text-[11px] uppercase tracking-[0.12em] text-muted">
-                  <th className="pb-3 pr-4 font-semibold">Feature</th>
-                  <th className="pb-3 pr-4 text-center font-semibold">Starter</th>
-                  <th className="pb-3 pr-4 text-center font-semibold text-brand">Growth</th>
-                  <th className="pb-3 text-center font-semibold">Portfolio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {comparison.map((row) => (
-                  <tr key={row.row}>
-                    <td className="border-t border-line/70 py-3 pr-4 font-medium">{row.row}</td>
-                    {[row.starter, row.growth, row.portfolio].map((value, index) => (
-                      <td key={index} className="border-t border-line/70 py-3 pr-4 text-center">
-                        {typeof value === "boolean" ? (
-                          value ? (
-                            <CheckCircle2 size={16} className="mx-auto text-forest" aria-label="Included" />
-                          ) : (
-                            <Minus size={16} className="mx-auto text-faint" aria-label="Not included" />
-                          )
-                        ) : (
-                          <span className="text-muted">{value}</span>
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PlanComparison className="mt-8" />
         </div>
       </section>
 

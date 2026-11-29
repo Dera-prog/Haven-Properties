@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Minus, Sparkles } from "lucide-react";
 import { clsx } from "clsx";
 
 export type MarketingRole = "landlord" | "tenant" | "agent";
@@ -68,6 +68,60 @@ export const planCatalogue: Plan[] = [
 
 export const planById = (id: string | null | undefined): Plan =>
   planCatalogue.find((plan) => plan.id === id) ?? planCatalogue[1];
+
+const comparison: { row: string; starter: string | boolean; growth: string | boolean; portfolio: string | boolean }[] = [
+  { row: "Properties", starter: "1", growth: "3", portfolio: "Unlimited" },
+  { row: "Units", starter: "5", growth: "25", portfolio: "Unlimited" },
+  { row: "Rent board and ledger", starter: true, growth: true, portfolio: true },
+  { row: "Receipts with verification links", starter: true, growth: true, portfolio: true },
+  { row: "Tenant portal", starter: true, growth: true, portfolio: true },
+  { row: "Repairs and caretaker tasks", starter: true, growth: true, portfolio: true },
+  { row: "Automatic transfer confirmation", starter: false, growth: true, portfolio: true },
+  { row: "Owner statements", starter: false, growth: true, portfolio: true },
+  { row: "History dashboard", starter: false, growth: true, portfolio: true },
+  { row: "Team roles (agent, caretaker)", starter: false, growth: "Agent", portfolio: true },
+  { row: "Priority support", starter: false, growth: false, portfolio: true },
+];
+
+export function PlanComparison({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <table className="w-full min-w-[560px] border-separate border-spacing-0 text-left text-[13px]">
+          <thead>
+            <tr className="bg-paper/60 text-[11px] uppercase tracking-[0.12em] text-muted">
+              <th className="px-4 py-3 font-semibold">Feature</th>
+              <th className="px-4 py-3 text-center font-semibold">Starter</th>
+              <th className="px-4 py-3 text-center font-semibold text-brand">Growth</th>
+              <th className="px-4 py-3 text-center font-semibold">Portfolio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {comparison.map((row) => (
+              <tr key={row.row}>
+                <td className="border-t border-line/70 px-4 py-2.5 font-medium">{row.row}</td>
+                {[row.starter, row.growth, row.portfolio].map((value, index) => (
+                  <td key={index} className="border-t border-line/70 px-4 py-2.5 text-center">
+                    {typeof value === "boolean" ? (
+                      value ? (
+                        <CheckCircle2 size={16} className="mx-auto text-forest" aria-label="Included" />
+                      ) : (
+                        <Minus size={16} className="mx-auto text-faint" aria-label="Not included" />
+                      )
+                    ) : (
+                      <span className="text-muted">{value}</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[11px] text-faint sm:hidden">Swipe the table sideways to compare all three plans.</p>
+    </div>
+  );
+}
 
 export function PlanGrid({ role }: { role?: MarketingRole }) {
   return (

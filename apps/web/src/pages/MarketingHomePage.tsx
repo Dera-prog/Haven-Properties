@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../lib/seo";
 import { Logo } from "../components/ui";
-import { PlanGrid, type MarketingRole } from "../components/MarketingPlans";
+import { PlanComparison, PlanGrid, type MarketingRole } from "../components/MarketingPlans";
 import { clsx } from "clsx";
 import {
   ArrowRight,
@@ -488,10 +488,23 @@ export function MarketingHomePage() {
             <PlanGrid role={role} />
           </div>
 
+          <div className="mt-10">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Compare</p>
+                <h3 className="mt-1.5 font-display text-[22px] font-bold tracking-[-0.02em] sm:text-[26px]">
+                  What is in each plan
+                </h3>
+              </div>
+              <p className="text-[12px] text-muted">Managing 100+ units? Email support@haven.ng for an agency plan.</p>
+            </div>
+            <PlanComparison className="mt-5" />
+          </div>
+
           <p className="mt-8 text-[13px] text-muted">
-            Need the full breakdown?{" "}
-            <Link to="/pricing" className="font-semibold text-brand hover:underline">
-              Compare every feature in each plan
+            Questions about limits or billing?{" "}
+            <Link to="/pricing#billing-faq" className="font-semibold text-brand hover:underline">
+              Read the billing FAQ
             </Link>
             .
           </p>
