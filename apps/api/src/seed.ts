@@ -132,9 +132,9 @@ const portfolio: {
     landlordName: "Chief Emeka Nwosu",
     landlordPhone: "0803 778 2233",
     units: [
-      { label: "Apartment 1", rentKobo: 18_000_000, tenant: "Blessing Etim", phone: "0803 445 9911", email: "blessing.etim@haven.ng", dueDay: 8, bedrooms: 1 },
+      { label: "Apartment 1", rentKobo: 18_000_000, tenant: "Blessing Ekanem", phone: "0803 445 9911", email: "blessing.ekanem@haven.ng", dueDay: 8, bedrooms: 1 },
       { label: "Apartment 2", rentKobo: 21_000_000, tenant: "Uche Nwachukwu", phone: "0806 881 3322", email: "uche.nwachukwu@haven.ng", dueDay: 12, bedrooms: 2 },
-      { label: "Apartment 3", rentKobo: 19_000_000, tenant: "Fatima Yusuf", phone: "0812 700 4433", email: "fatima.yusuf@haven.ng", dueDay: 18, bedrooms: 2 },
+      { label: "Apartment 3", rentKobo: 19_000_000, tenant: "Fatima Bello", phone: "0812 700 4433", email: "fatima.bello@haven.ng", dueDay: 18, bedrooms: 2 },
     ],
   },
   {
@@ -208,7 +208,7 @@ async function main() {
       {
         workspaceId: workspace.id,
         name: "Tunde Adeyemi",
-        email: "tunde@haven.ng",
+        email: "tunde.adeyemi@haven.ng",
         phone: "0805 555 1200",
         passwordHash,
         role: "agent",
@@ -503,7 +503,7 @@ async function main() {
     {
       property: "Emerald Court",
       unit: "Apartment 1",
-      email: "blessing.etim@haven.ng",
+      email: "blessing.ekanem@haven.ng",
       title: "Bedroom window leaking in the rain",
       category: "other",
       description:
@@ -514,7 +514,7 @@ async function main() {
       assignee: "caretaker",
       messages: [
         {
-          from: "blessing.etim@haven.ng",
+          from: "blessing.ekanem@haven.ng",
           body: "It rained again last night and the floor was wet this morning.",
           minutesAgo: 60 * 29,
         },
@@ -652,7 +652,7 @@ async function main() {
 
   const counts = await db.select().from(leases);
   console.log(`Seeded ${counts.length} leases across ${portfolio.length} properties.`);
-  console.log("Demo logins (password: haven2026): ngozi@haven.ng, tunde@haven.ng, amaka@haven.ng, musa@haven.ng");
+  console.log("Demo logins (password: haven2026): ngozi@haven.ng, tunde.adeyemi@haven.ng, amaka@haven.ng, musa@haven.ng");
   await pool.end();
 }
 
