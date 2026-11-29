@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Building2, CreditCard, Home, Send, Tag, Wrench } from "lucide-react";
+import { Building2, ChevronRight, CreditCard, Home, Send, Tag, Wrench } from "lucide-react";
 import { clsx } from "clsx";
 import { naira, timeAgo } from "../lib/format";
 import type { DashboardData } from "../lib/types";
@@ -24,20 +24,23 @@ function DealCard({ item, deal }: { item: ActivityItem; deal: DealMeta }) {
   const amount = Number(deal.amountKobo ?? 0);
   const fee = Number(deal.feeKobo ?? 0);
   return (
-    <div className="rounded-xl border border-line/80 bg-paper/70 p-3">
+    <Link
+      to={`/app/deals/${item.id}`}
+      className="group block rounded-xl border border-line/80 bg-paper/70 p-3 transition hover:border-brand/40 hover:bg-white hover:shadow-[0_16px_32px_-28px_rgba(16,45,80,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
       <div className="flex items-center gap-2">
         <span
           className={clsx(
-            "flex h-8 w-8 items-center justify-center rounded-lg",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
             sold ? "bg-danger-soft text-danger" : "bg-[#E8F3ED] text-[#226B4F]",
           )}
         >
           {sold ? <Tag size={15} /> : <Home size={15} />}
         </span>
-        <p className="text-[13px] font-semibold text-ink">{item.title}</p>
+        <p className="min-w-0 truncate text-[13px] font-semibold text-ink group-hover:text-brand">{item.title}</p>
         <span
           className={clsx(
-            "ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]",
+            "ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]",
             sold ? "bg-danger-soft text-danger" : "bg-[#E8F3ED] text-[#226B4F]",
           )}
         >
@@ -45,13 +48,13 @@ function DealCard({ item, deal }: { item: ActivityItem; deal: DealMeta }) {
         </span>
       </div>
 
-      <p className="mt-2 text-[13px] font-semibold text-ink">{deal.propertyName}</p>
+      <p className="mt-2 truncate text-[13px] font-semibold text-ink">{deal.propertyName}</p>
       {deal.city || deal.state ? (
-        <p className="text-[11px] text-muted">
+        <p className="truncate text-[11px] text-muted">
           {[deal.city, deal.state].filter(Boolean).join(", ")}
         </p>
       ) : null}
-      <p className="mt-1 text-[12px] text-muted">
+      <p className="mt-1 truncate text-[12px] text-muted">
         {sold ? "Buyer" : "Tenant"} · <span className="font-medium text-ink">{deal.partyName}</span>
       </p>
 
@@ -66,8 +69,13 @@ function DealCard({ item, deal }: { item: ActivityItem; deal: DealMeta }) {
           Commission <span className="font-semibold text-ink">{naira(fee)}</span>
         </span>
       </div>
-      <p className="mt-1.5 text-[11px] text-faint">{dateLabel(item.createdAt)}</p>
-    </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+        <span className="text-faint">{dateLabel(item.createdAt)}</span>
+        <span className="inline-flex items-center gap-0.5 font-semibold text-brand">
+          View deal <ChevronRight size={12} />
+        </span>
+      </div>
+    </Link>
   );
 }
 

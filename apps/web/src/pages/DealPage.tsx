@@ -103,12 +103,12 @@ export function DealRecordPage() {
 
         <dl className="relative mt-6 grid grid-cols-2 gap-4 border-t border-white/15 pt-5 sm:grid-cols-4">
           {[
-            { label: sold ? "Sale price" : "Annual rent", value: naira(deal.amountKobo) },
-            { label: "Commission earned", value: naira(deal.feeKobo) },
+            { label: sold ? "Sold for" : "Annual rent", value: naira(deal.amountKobo) },
+            { label: "Agent fee", value: naira(deal.feeKobo) },
             { label: sold ? "Buyer" : "Tenant", value: deal.partyName ?? "—" },
             { label: "Closed", value: dateLabel(deal.closedAt) },
           ].map((item) => (
-            <div key={item.label}>
+            <div key={item.label} className="min-w-0">
               <dt className="text-[11px] uppercase tracking-[0.1em] text-white/50">{item.label}</dt>
               <dd className="mt-0.5 font-display text-[19px] font-semibold">{item.value}</dd>
             </div>
@@ -133,7 +133,7 @@ export function DealRecordPage() {
               { label: sold ? "Buyer" : "Tenant", value: deal.partyName ?? "Not recorded" },
               { label: "Deal type", value: sold ? "Outright sale" : "Rental placement" },
               { label: sold ? "Sale price" : "Annual rent", value: naira(deal.amountKobo) },
-              { label: "Agency commission", value: naira(deal.feeKobo) },
+              { label: "Commission", value: naira(deal.feeKobo) },
               { label: "Closed on", value: dateLabel(deal.closedAt) },
               { label: "Reference", value: invoiceNumber(deal.id) },
             ].map((item) => (
