@@ -232,7 +232,7 @@ export function MarketingFeaturesPage() {
           </div>
           <div className="flex flex-wrap gap-3">
             <Link to="/login?mode=signup" className="btn-primary h-11 bg-white px-5 text-[13px] text-navy hover:bg-white/90">
-              Get started free <ArrowRight size={15} />
+              Get started <ArrowRight size={15} />
             </Link>
             <Link
               to="/pricing"

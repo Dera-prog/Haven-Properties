@@ -79,7 +79,7 @@ function DashboardRoute() {
 }
 
 function LoginRoute() {
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
   if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-paper">
@@ -87,7 +87,6 @@ function LoginRoute() {
       </div>
     );
   }
-  if (user) return <Navigate to={landingFor(user.role)} replace />;
   return <LoginPage />;
 }
 

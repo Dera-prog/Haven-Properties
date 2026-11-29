@@ -10,7 +10,7 @@ const plans = [
     price: "Free",
     cadence: "forever",
     description: "For a landlord testing the waters with one property.",
-    cta: "Get started free",
+    cta: "Get started",
     features: ["1 property", "Up to 5 units", "Rent board and ledger", "Receipts with verification links", "Tenant portal"],
     highlighted: false,
   },
@@ -19,7 +19,7 @@ const plans = [
     price: "₦10,000",
     cadence: "per month",
     description: "For a growing portfolio with an agent or two in the mix.",
-    cta: "Start free, upgrade later",
+    cta: "Start with Growth",
     features: [
       "Up to 3 properties · 25 units",
       "Everything in Starter",
@@ -35,7 +35,7 @@ const plans = [
     price: "₦25,000",
     cadence: "per month",
     description: "For a rental business running several properties at once.",
-    cta: "Get started free",
+    cta: "Get started",
     features: [
       "Unlimited properties and units",
       "Everything in Growth",

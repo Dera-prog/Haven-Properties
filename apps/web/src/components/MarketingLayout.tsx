@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { clsx } from "clsx";
 import { Logo } from "./ui";
-import { landingFor, useAuth } from "../lib/session";
 
 const navItems = [
   { to: "/features", label: "Features" },
@@ -13,7 +12,6 @@ const navItems = [
 ];
 
 export function MarketingLayout() {
-  const { user } = useAuth();
   const location = useLocation();
   const [open, setOpen] = useState(false);
 
@@ -29,9 +27,6 @@ export function MarketingLayout() {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [location.hash, location.pathname]);
-
-  const primaryHref = user ? landingFor(user.role) : "/login?mode=signup";
-  const primaryLabel = user ? "Open dashboard" : "Get started free";
 
   return (
     <div className="min-h-dvh bg-paper">
@@ -59,13 +54,11 @@ export function MarketingLayout() {
           </nav>
 
           <div className="hidden items-center gap-2 md:flex">
-            {user ? null : (
-              <Link to="/login" className="btn-ghost h-10 px-3.5 text-[13px]">
-                Sign in
-              </Link>
-            )}
-            <Link to={primaryHref} className="btn-primary h-10 px-4 text-[13px]">
-              {primaryLabel} <ArrowRight size={15} />
+            <Link to="/login" className="btn-ghost h-10 px-3.5 text-[13px]">
+              Sign in
+            </Link>
+            <Link to="/login?mode=signup" className="btn-primary h-10 px-4 text-[13px]">
+              Get started <ArrowRight size={15} />
             </Link>
           </div>
 
@@ -94,13 +87,11 @@ export function MarketingLayout() {
               ))}
             </nav>
             <div className="mt-3 grid gap-2 border-t border-line/70 pt-3">
-              {user ? null : (
-                <Link to="/login" className="btn-ghost w-full">
-                  Sign in
-                </Link>
-              )}
-              <Link to={primaryHref} className="btn-primary w-full">
-                {primaryLabel} <ArrowRight size={15} />
+              <Link to="/login" className="btn-ghost w-full">
+                Sign in
+              </Link>
+              <Link to="/login?mode=signup" className="btn-primary w-full">
+                Get started <ArrowRight size={15} />
               </Link>
             </div>
           </div>

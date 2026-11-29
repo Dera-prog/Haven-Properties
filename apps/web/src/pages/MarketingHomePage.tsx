@@ -224,7 +224,7 @@ export function MarketingHomePage() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/login?mode=signup" className="btn-primary h-12 bg-white px-6 text-[14px] text-navy hover:bg-white/90">
-                Get started free <ArrowRight size={16} />
+                Get started <ArrowRight size={16} />
               </Link>
               <Link
                 to="/#roles"
@@ -547,7 +547,7 @@ export function MarketingHomePage() {
                 to={signupHref(activeRole.key)}
                 className="btn-primary h-12 bg-white px-6 text-[14px] text-navy hover:bg-white/90"
               >
-                Get started free <ArrowRight size={16} />
+                Get started <ArrowRight size={16} />
               </Link>
               <Link
                 to="/#pricing"

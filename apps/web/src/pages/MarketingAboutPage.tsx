@@ -167,7 +167,7 @@ export function MarketingAboutPage() {
           </div>
           <div className="flex flex-wrap gap-3">
             <Link to="/login?mode=signup" className="btn-primary h-11 px-5 text-[13px]">
-              Get started free <ArrowRight size={15} />
+              Get started <ArrowRight size={15} />
             </Link>
             <Link to="/contact" className="btn-ghost h-11 px-5 text-[13px]">
               Talk to us
