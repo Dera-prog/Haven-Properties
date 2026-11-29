@@ -72,8 +72,7 @@ export function HistoryPage() {
   const commission = data.commission;
   const avgMonthly = lifetime.collectedKobo / Math.max(data.monthsActive, 1);
   const commissionAvg = commission.totalKobo / Math.max(data.monthsActive, 1);
-  // Curated demo figure, same treatment as the Settings portfolio snapshot.
-  const availableCount = 7;
+  const availableCount = data.properties.filter((property) => property.listingStatus === "available").length;
   const commissionMonthly = commission.monthly.map((entry) => ({
     month: entry.month,
     label: entry.label,
