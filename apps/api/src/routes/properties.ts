@@ -6,6 +6,7 @@ import {
   activity,
   charges,
   leases,
+  maintenanceRequests,
   payments,
   properties,
   tenants,
@@ -174,6 +175,23 @@ export async function propertyRoutes(app: FastifyInstance) {
     const paymentRows = leaseIds.length
       ? await db.select().from(payments).where(inArray(payments.leaseId, leaseIds))
       : [];
+    const complaintRows = unitIds.length
+      ? await db
+          .select({
+            id: maintenanceRequests.id,
+            unitId: maintenanceRequests.unitId,
+            title: maintenanceRequests.title,
+            category: maintenanceRequests.category,
+            description: maintenanceRequests.description,
+            urgency: maintenanceRequests.urgency,
+            status: maintenanceRequests.status,
+            createdAt: maintenanceRequests.createdAt,
+            resolvedAt: maintenanceRequests.resolvedAt,
+          })
+          .from(maintenanceRequests)
+          .where(inArray(maintenanceRequests.unitId, unitIds))
+          .orderBy(desc(maintenanceRequests.createdAt))
+      : [];
 
     const today = todayISO();
     const thisMonth = today.slice(0, 7);
@@ -194,6 +212,7 @@ export async function propertyRoutes(app: FastifyInstance) {
         else if (current.dueDate < today) status = "overdue";
         else status = paid > 0 ? "partial" : "due";
       }
+      const complaints = complaintRows.filter((c) => c.unitId === unit.id);
       return {
         ...unit,
         rentKobo: Number(unit.rentKobo),
@@ -206,6 +225,8 @@ export async function propertyRoutes(app: FastifyInstance) {
             }
           : null,
         leaseId: lease?.leaseId ?? null,
+        complaints,
+        openComplaints: complaints.filter((c) => c.status !== "resolved").length,
         dueDate: current?.dueDate ?? null,
         amountKobo: amount,
         paidKobo: paid,
@@ -236,6 +257,8 @@ export async function propertyRoutes(app: FastifyInstance) {
       totals: {
         occupied: unitDetails.filter((u) => u.tenant).length,
         vacant: unitDetails.filter((u) => !u.tenant).length,
+        tenantCount: unitDetails.filter((u) => u.tenant).length,
+        openComplaints: unitDetails.reduce((sum, u) => sum + u.openComplaints, 0),
         monthlyIncomeKobo: unitDetails
           .filter((u) => u.tenant)
           .reduce((s, u) => s + monthlyEquivalentKobo(u.rentKobo, u.frequency), 0),

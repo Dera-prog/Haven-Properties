@@ -21,10 +21,10 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
-import type { DashboardData, HistoryData } from "../lib/types";
+import type { DashboardData, HistoryData, HousesData } from "../lib/types";
 import { naira } from "../lib/format";
 import { useAuth } from "../lib/session";
-import { Avatar, HavenMark, Skeleton, StatusBadge } from "../components/ui";
+import { Avatar, ComplaintBadge, HavenMark, Skeleton, StatusBadge } from "../components/ui";
 import { MonthlyRentChart } from "../components/MonthlyRentChart";
 import { ActivityFeed } from "../components/ActivityFeed";
 import type { ShellActions } from "../components/AppShell";
@@ -42,6 +42,10 @@ export function DashboardPage() {
   const { data: history } = useQuery({
     queryKey: ["history"],
     queryFn: () => api<HistoryData>("/history"),
+  });
+  const { data: houses } = useQuery({
+    queryKey: ["houses"],
+    queryFn: () => api<HousesData>("/houses"),
   });
   const [tab, setTab] = useState<"paid" | "dueSoon" | "overdue">("overdue");
 
@@ -199,6 +203,63 @@ export function DashboardPage() {
           </span>
         </Link>
       </section>
+
+      {houses && houses.houses.length > 0 ? (
+        <section className="card p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-[17px] font-semibold text-ink">Your houses</h2>
+              <p className="text-[12px] text-muted">
+                {houses.totals.houses} houses · {houses.totals.tenants} tenants ·{" "}
+                {houses.totals.openComplaints} open complaint{houses.totals.openComplaints === 1 ? "" : "s"}
+              </p>
+            </div>
+            <Link
+              to="/app/repairs"
+              className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
+            >
+              Complaints by house <ChevronRight size={14} />
+            </Link>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {houses.houses.map((house) => (
+              <Link
+                key={house.id}
+                to={`/app/properties/${house.id}`}
+                className="group flex flex-col rounded-xl border border-line bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_14px_30px_-24px_rgba(16,45,80,0.55)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF2FB] text-brand">
+                    <Building2 size={15} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold text-ink group-hover:text-brand">
+                      {house.name}
+                    </p>
+                    <p className="truncate text-[11px] text-muted">
+                      {house.city}, {house.state}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                  <p className="text-[11px] font-medium text-muted">
+                    {house.tenantCount} tenant{house.tenantCount === 1 ? "" : "s"} · {house.unitCount} apartment
+                    {house.unitCount === 1 ? "" : "s"}
+                  </p>
+                  <ComplaintBadge count={house.openComplaints} />
+                </div>
+                <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-muted">
+                  {house.tenants.length ? house.tenants.map((tenant) => tenant.name).join(", ") : "No tenants yet"}
+                </p>
+                <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-brand">
+                  Open house <ChevronRight size={12} />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {history ? (
         <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">

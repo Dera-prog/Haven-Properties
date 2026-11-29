@@ -29,6 +29,7 @@ type UnitSeed = {
   email?: string;
   vacant?: boolean;
   dueDay?: number;
+  bedrooms?: number;
 };
 
 const portfolio: {
@@ -105,6 +106,64 @@ const portfolio: {
       { label: "Flat 3B", rentKobo: 24_000_000, tenant: "Ibrahim Sule", phone: "0806 771 2233", email: "ibrahim.sule@haven.ng", dueDay: 14 },
       { label: "Flat 4A", rentKobo: 24_000_000, tenant: "Zainab Bello", phone: "0813 229 4478", email: "zainab.bello@haven.ng", dueDay: 19 },
       { label: "Flat 4B", rentKobo: 24_000_000, vacant: true },
+    ],
+  },
+  {
+    name: "Silverline Apartments",
+    address: "14 Adeola Odeku Street, Victoria Island",
+    city: "Lagos",
+    state: "Lagos",
+    tone: "navy",
+    landlordName: "Mrs. Folake Ajayi",
+    landlordPhone: "0802 556 7788",
+    units: [
+      { label: "Apartment 1", rentKobo: 22_000_000, tenant: "Tolu Adewumi", phone: "0816 221 4400", email: "tolu.adewumi@haven.ng", dueDay: 7, bedrooms: 2 },
+      { label: "Apartment 2", rentKobo: 25_000_000, tenant: "Nnamdi Obi", phone: "0809 330 5521", email: "nnamdi.obi@haven.ng", dueDay: 11, bedrooms: 2 },
+      { label: "Apartment 3", rentKobo: 20_000_000, tenant: "Sade Williams", phone: "0705 771 2200", email: "sade.williams@haven.ng", dueDay: 16, bedrooms: 1 },
+      { label: "Apartment 4", rentKobo: 24_000_000, tenant: "Gbenga Ojo", phone: "0813 448 7722", email: "gbenga.ojo@haven.ng", dueDay: 23, bedrooms: 3 },
+    ],
+  },
+  {
+    name: "Emerald Court",
+    address: "21 Aba Road, GRA Phase 3",
+    city: "Port Harcourt",
+    state: "Rivers",
+    tone: "forest",
+    landlordName: "Chief Emeka Nwosu",
+    landlordPhone: "0803 778 2233",
+    units: [
+      { label: "Apartment 1", rentKobo: 18_000_000, tenant: "Blessing Etim", phone: "0803 445 9911", email: "blessing.etim@haven.ng", dueDay: 8, bedrooms: 1 },
+      { label: "Apartment 2", rentKobo: 21_000_000, tenant: "Uche Nwachukwu", phone: "0806 881 3322", email: "uche.nwachukwu@haven.ng", dueDay: 12, bedrooms: 2 },
+      { label: "Apartment 3", rentKobo: 19_000_000, tenant: "Fatima Yusuf", phone: "0812 700 4433", email: "fatima.yusuf@haven.ng", dueDay: 18, bedrooms: 2 },
+    ],
+  },
+  {
+    name: "Cedar Gardens",
+    address: "9 Ahmadu Bello Way",
+    city: "Kaduna",
+    state: "Kaduna",
+    tone: "amber",
+    landlordName: "Alhaji Musa Danjuma",
+    landlordPhone: "0806 334 5566",
+    units: [
+      { label: "Apartment 1", rentKobo: 15_000_000, tenant: "Daniel Joshua", phone: "0708 112 9933", email: "daniel.joshua@haven.ng", dueDay: 5, bedrooms: 1 },
+      { label: "Apartment 2", rentKobo: 16_000_000, tenant: "Peace Okafor", phone: "0814 556 7712", email: "peace.okafor@haven.ng", dueDay: 9, bedrooms: 2 },
+      { label: "Apartment 3", rentKobo: 14_000_000, tenant: "Abdulrahman Bello", phone: "0805 330 2288", email: "abdulrahman.bello@haven.ng", dueDay: 14, bedrooms: 2 },
+      { label: "Apartment 4", rentKobo: 17_000_000, tenant: "Chioma Nnaji", phone: "0811 990 3344", email: "chioma.nnaji@haven.ng", dueDay: 21, bedrooms: 3 },
+    ],
+  },
+  {
+    name: "Golden Court",
+    address: "3 Zik Avenue, Uwani",
+    city: "Enugu",
+    state: "Enugu",
+    tone: "forest",
+    landlordName: "Barr. Chinedu Eze",
+    landlordPhone: "0807 665 4433",
+    units: [
+      { label: "Apartment 1", rentKobo: 13_000_000, tenant: "Rita Onuoha", phone: "0803 776 1122", email: "rita.onuoha@haven.ng", dueDay: 10, bedrooms: 1 },
+      { label: "Apartment 2", rentKobo: 15_000_000, tenant: "Samuel Adeyemi", phone: "0706 445 9900", email: "samuel.adeyemi@haven.ng", dueDay: 17, bedrooms: 2 },
+      { label: "Apartment 3", rentKobo: 14_000_000, vacant: true, bedrooms: 2 },
     ],
   },
 ];
@@ -210,7 +269,9 @@ async function main() {
           rentKobo: seed.rentKobo,
           frequency: "monthly",
           status: seed.vacant ? "vacant" : "occupied",
-          bedrooms: seed.label.startsWith("Flat 4") ? 3 : seed.label.startsWith("Flat 3") ? 2 : 1,
+          bedrooms:
+            seed.bedrooms ??
+            (seed.label.startsWith("Flat 4") ? 3 : seed.label.startsWith("Flat 3") ? 2 : 1),
         })
         .returning();
 
@@ -302,14 +363,6 @@ async function main() {
     }
   }
 
-  const findUser = async (email: string) => {
-    const [row] = await db.select().from(users).where(eq(users.email, email)).limit(1);
-    return row;
-  };
-  const amaka = await findUser("amaka@haven.ng");
-  const ifeoma = await findUser("ifeoma.nwosu@haven.ng");
-  const tundeTenant = await findUser("tunde.balogun@haven.ng");
-
   const unitLookup = async (propertyName: string, label: string) => {
     const rows = await db
       .select({ id: units.id, label: units.label })
@@ -319,91 +372,235 @@ async function main() {
     return rows.find((u) => u.label === label)?.id ?? null;
   };
 
-  const tapUnit = await unitLookup("Sunrise Court", "Flat 4B");
-  const lightUnit = await unitLookup("Ocean Crest", "Flat 3A");
-  const gateUnit = await unitLookup("Palm View Estate", "Flat 2A");
+  const authorId = async (from: string) => {
+    if (from === "caretaker") return keeper.id;
+    if (from === "owner") return owner.id;
+    const [row] = await db.select({ id: users.id }).from(users).where(eq(users.email, from)).limit(1);
+    return row?.id ?? null;
+  };
 
-  const [tapRepair] = await db
-    .insert(maintenanceRequests)
-    .values({
-      workspaceId: workspace.id,
-      unitId: tapUnit,
+  const complaints: {
+    property: string;
+    unit: string;
+    email: string;
+    title: string;
+    category: "plumbing" | "electrical" | "security" | "other";
+    description: string;
+    urgency: "normal" | "urgent";
+    status: "new" | "assigned" | "in_progress" | "resolved";
+    minutesAgo: number;
+    resolvedMinutesAgo?: number;
+    assignee?: "caretaker";
+    messages?: { from: string; body: string; minutesAgo: number }[];
+  }[] = [
+    {
+      property: "Sunrise Court",
+      unit: "Flat 4B",
+      email: "amaka@haven.ng",
       title: "Leaking kitchen tap",
       category: "plumbing",
       description:
         "The kitchen tap has been dripping for three days. Water is pooling inside the cabinet and the wood is starting to swell.",
       urgency: "urgent",
       status: "new",
-      reportedBy: amaka?.id ?? null,
-      createdAt: minutesAgo(18),
-    })
-    .returning();
-
-  const [lightRepair] = await db
-    .insert(maintenanceRequests)
-    .values({
-      workspaceId: workspace.id,
-      unitId: lightUnit,
+      minutesAgo: 18,
+      messages: [
+        {
+          from: "amaka@haven.ng",
+          body: "The tap is leaking badly now. There is water under the sink and I have put a bucket there.",
+          minutesAgo: 14,
+        },
+      ],
+    },
+    {
+      property: "Ocean Crest",
+      unit: "Flat 3A",
+      email: "ifeoma.nwosu@haven.ng",
       title: "Bedroom light fault",
       category: "electrical",
       description: "The main bedroom light stopped working yesterday evening. The socket by the wardrobe also sparks.",
       urgency: "normal",
       status: "in_progress",
-      reportedBy: ifeoma?.id ?? null,
-      assigneeId: keeper.id,
-      createdAt: minutesAgo(60 * 26),
-    })
-    .returning();
-
-  const [gateRepair] = await db
-    .insert(maintenanceRequests)
-    .values({
-      workspaceId: workspace.id,
-      unitId: gateUnit,
+      minutesAgo: 60 * 26,
+      assignee: "caretaker",
+      messages: [
+        {
+          from: "ifeoma.nwosu@haven.ng",
+          body: "The bedroom light stopped working yesterday. I changed the bulb but it still does not come on.",
+          minutesAgo: 60 * 25,
+        },
+        {
+          from: "caretaker",
+          body: "I will come tomorrow morning with a replacement socket and test the wiring.",
+          minutesAgo: 60 * 21,
+        },
+      ],
+    },
+    {
+      property: "Palm View Estate",
+      unit: "Flat 2A",
+      email: "tunde.balogun@haven.ng",
       title: "Main gate lock",
       category: "security",
       description: "The estate gate padlock is jammed. Residents are leaving the gate open at night.",
       urgency: "normal",
       status: "resolved",
-      reportedBy: tundeTenant?.id ?? null,
-      assigneeId: keeper.id,
-      createdAt: minutesAgo(60 * 52),
-      resolvedAt: minutesAgo(60 * 20),
-    })
-    .returning();
+      minutesAgo: 60 * 52,
+      resolvedMinutesAgo: 60 * 20,
+      assignee: "caretaker",
+      messages: [
+        {
+          from: "tunde.balogun@haven.ng",
+          body: "The padlock will not turn. We need a new one before dark.",
+          minutesAgo: 60 * 50,
+        },
+        {
+          from: "caretaker",
+          body: "Fitted a new padlock and tested it with two keys. Gate closes properly now.",
+          minutesAgo: 60 * 22,
+        },
+      ],
+    },
+    {
+      property: "Silverline Apartments",
+      unit: "Apartment 2",
+      email: "nnamdi.obi@haven.ng",
+      title: "Water heater not working",
+      category: "electrical",
+      description:
+        "The bathroom water heater trips the switch every time it is turned on. We have been bathing with cold water since Monday.",
+      urgency: "urgent",
+      status: "new",
+      minutesAgo: 60 * 5,
+      messages: [
+        {
+          from: "nnamdi.obi@haven.ng",
+          body: "It tripped again this morning and the whole bathroom socket went off. Please send someone today.",
+          minutesAgo: 60 * 4,
+        },
+      ],
+    },
+    {
+      property: "Silverline Apartments",
+      unit: "Apartment 3",
+      email: "sade.williams@haven.ng",
+      title: "Kitchen cabinet door hanging",
+      category: "other",
+      description:
+        "The top kitchen cabinet door came off its hinge and is hanging by one screw. It is risky with a toddler in the house.",
+      urgency: "normal",
+      status: "assigned",
+      minutesAgo: 60 * 26,
+      assignee: "caretaker",
+      messages: [
+        {
+          from: "caretaker",
+          body: "I have the hinge and will fix it before the weekend.",
+          minutesAgo: 60 * 20,
+        },
+      ],
+    },
+    {
+      property: "Emerald Court",
+      unit: "Apartment 1",
+      email: "blessing.etim@haven.ng",
+      title: "Bedroom window leaking in the rain",
+      category: "other",
+      description:
+        "Rain water comes through the top corner of the bedroom window and soaks the curtain. It started after last week's storm.",
+      urgency: "normal",
+      status: "in_progress",
+      minutesAgo: 60 * 30,
+      assignee: "caretaker",
+      messages: [
+        {
+          from: "blessing.etim@haven.ng",
+          body: "It rained again last night and the floor was wet this morning.",
+          minutesAgo: 60 * 29,
+        },
+        {
+          from: "caretaker",
+          body: "I have sealed the outside frame and will check it after the next rain.",
+          minutesAgo: 60 * 22,
+        },
+      ],
+    },
+    {
+      property: "Cedar Gardens",
+      unit: "Apartment 2",
+      email: "peace.okafor@haven.ng",
+      title: "Bathroom drain blocked",
+      category: "plumbing",
+      description: "The bathroom drain is backing up. Water stands in the shower for hours after every bath.",
+      urgency: "urgent",
+      status: "assigned",
+      minutesAgo: 60 * 9,
+      assignee: "caretaker",
+      messages: [
+        {
+          from: "peace.okafor@haven.ng",
+          body: "It is smelling now and the water is not going at all.",
+          minutesAgo: 60 * 8,
+        },
+      ],
+    },
+    {
+      property: "Cedar Gardens",
+      unit: "Apartment 4",
+      email: "chioma.nnaji@haven.ng",
+      title: "Generator too loud at night",
+      category: "other",
+      description:
+        "The shared generator runs directly under my bedroom window and the noise keeps the children awake past midnight.",
+      urgency: "normal",
+      status: "new",
+      minutesAgo: 60 * 7,
+    },
+    {
+      property: "Golden Court",
+      unit: "Apartment 1",
+      email: "rita.onuoha@haven.ng",
+      title: "Main door lock faulty",
+      category: "security",
+      description:
+        "The front door lock only turns when the key is jiggled for a long time. I am worried someone will get locked out at night.",
+      urgency: "urgent",
+      status: "new",
+      minutesAgo: 60 * 3,
+    },
+  ];
 
-  await db.insert(maintenanceMessages).values([
-    {
-      requestId: tapRepair.id,
-      authorId: amaka?.id ?? null,
-      body: "The tap is leaking badly now. There is water under the sink and I have put a bucket there.",
-      createdAt: minutesAgo(14),
-    },
-    {
-      requestId: lightRepair.id,
-      authorId: ifeoma?.id ?? null,
-      body: "The bedroom light stopped working yesterday. I changed the bulb but it still does not come on.",
-      createdAt: minutesAgo(60 * 25),
-    },
-    {
-      requestId: lightRepair.id,
-      authorId: keeper.id,
-      body: "I will come tomorrow morning with a replacement socket and test the wiring.",
-      createdAt: minutesAgo(60 * 21),
-    },
-    {
-      requestId: gateRepair.id,
-      authorId: tundeTenant?.id ?? null,
-      body: "The padlock will not turn. We need a new one before dark.",
-      createdAt: minutesAgo(60 * 50),
-    },
-    {
-      requestId: gateRepair.id,
-      authorId: keeper.id,
-      body: "Fitted a new padlock and tested it with two keys. Gate closes properly now.",
-      createdAt: minutesAgo(60 * 22),
-    },
-  ]);
+  for (const item of complaints) {
+    const [repair] = await db
+      .insert(maintenanceRequests)
+      .values({
+        workspaceId: workspace.id,
+        unitId: await unitLookup(item.property, item.unit),
+        title: item.title,
+        category: item.category,
+        description: item.description,
+        urgency: item.urgency,
+        status: item.status,
+        reportedBy: await authorId(item.email),
+        assigneeId: item.assignee ? keeper.id : null,
+        createdAt: minutesAgo(item.minutesAgo),
+        resolvedAt: item.resolvedMinutesAgo ? minutesAgo(item.resolvedMinutesAgo) : null,
+      })
+      .returning();
+
+    if (item.messages?.length) {
+      const rows: (typeof maintenanceMessages.$inferInsert)[] = [];
+      for (const message of item.messages) {
+        rows.push({
+          requestId: repair.id,
+          authorId: await authorId(message.from),
+          body: message.body,
+          createdAt: minutesAgo(message.minutesAgo),
+        });
+      }
+      await db.insert(maintenanceMessages).values(rows);
+    }
+  }
 
   await db.insert(activity).values([
     {

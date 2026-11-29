@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
-import { ArrowLeft, Building2, MapPin, Plus, Receipt, Tag, Trash2, UserPlus, Wallet } from "lucide-react";
+import { ArrowLeft, Building2, ChevronRight, MapPin, Plus, Receipt, Tag, Trash2, UserPlus, Wallet } from "lucide-react";
 import { clsx } from "clsx";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/session";
 import type { PropertyDetail, UnitDetail } from "../lib/types";
 import { copyLabel, useCopyFeedback } from "../lib/clipboard";
 import { dateLabel, naira, parseNairaToKobo, phoneDigits, todayInput } from "../lib/format";
-import { Avatar, Modal, Skeleton, Spinner, StatusBadge } from "../components/ui";
+import { Avatar, ComplaintBadge, Modal, Skeleton, Spinner, StatusBadge } from "../components/ui";
 import type { ShellActions } from "../components/AppShell";
 
 const toneStyles: Record<string, string> = {
@@ -96,7 +96,7 @@ export function PropertyDetailPage() {
 
         <dl className="relative mt-6 grid grid-cols-2 gap-4 border-t border-white/15 pt-5 sm:grid-cols-4">
           {[
-            { label: "Occupied", value: String(data.totals.occupied) },
+            { label: "Tenants", value: String(data.totals.tenantCount) },
             { label: "Vacant", value: String(data.totals.vacant) },
             { label: "Monthly income", value: naira(data.totals.monthlyIncomeKobo, { compact: true }) },
             { label: "Arrears", value: naira(data.totals.arrearsKobo, { compact: true }) },
@@ -131,7 +131,10 @@ export function PropertyDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-[18px] font-semibold text-ink">Units</h2>
-          <p className="text-[12px] text-muted">Rent status, tenants and balances</p>
+          <p className="text-[12px] text-muted">
+            Rent status, tenants and balances · {data.totals.openComplaints} open complaint
+            {data.totals.openComplaints === 1 ? "" : "s"}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link to={`/app/properties/${id}/status`} className="btn-ghost h-10">
@@ -143,7 +146,7 @@ export function PropertyDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {data.units.map((unit) => (
           <article key={unit.id} className="card p-4">
             <div className="flex items-start justify-between gap-3">
@@ -154,6 +157,7 @@ export function PropertyDetailPage() {
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
+                {unit.tenant ? <ComplaintBadge count={unit.openComplaints} /> : null}
                 {!unit.tenant ? (
                   <button
                     type="button"
@@ -182,6 +186,22 @@ export function PropertyDetailPage() {
                 <p className="text-[12px] text-muted">Vacant — ready for a tenant</p>
               </div>
             )}
+
+            {unit.tenant ? (
+              <Link
+                to={`/app/repairs/house/${data.property.id}/unit/${unit.id}/tenant/${unit.tenant.id}`}
+                className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-paper px-3 py-2 text-[11px] transition hover:bg-[#F0F4F9]"
+              >
+                <span className="text-muted">
+                  {unit.complaints.length === 0
+                    ? "No complaints from this tenant"
+                    : `${unit.complaints.length} complaint${unit.complaints.length === 1 ? "" : "s"} · ${unit.openComplaints} open`}
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand">
+                  Complaints <ChevronRight size={12} />
+                </span>
+              </Link>
+            ) : null}
 
             <div className="mt-3 flex items-center justify-between border-t border-line/70 pt-3 text-[12px]">
               <div>

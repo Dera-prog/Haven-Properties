@@ -14,6 +14,11 @@ import { CaretakerPage } from "./pages/CaretakerPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DealDocumentPage, DealRecordPage } from "./pages/DealPage";
 import { HistoryPage } from "./pages/HistoryPage";
+import {
+  HouseApartmentsPage,
+  TenantComplaintsPage,
+  UnitTenantsPage,
+} from "./pages/HouseRepairsPages";
 import { LoginPage } from "./pages/LoginPage";
 import { MarketingAboutPage } from "./pages/MarketingAboutPage";
 import { MarketingContactPage } from "./pages/MarketingContactPage";
@@ -136,6 +141,12 @@ export function App() {
           <Route path="properties/:id/status" element={<PropertyStatusPage />} />
         <Route path="repairs" element={<RepairsPage />} />
         <Route path="repairs/new" element={<RepairComposePage />} />
+        <Route path="repairs/house/:houseId" element={<HouseApartmentsPage />} />
+        <Route path="repairs/house/:houseId/unit/:unitId" element={<UnitTenantsPage />} />
+        <Route
+          path="repairs/house/:houseId/unit/:unitId/tenant/:tenantId"
+          element={<TenantComplaintsPage />}
+        />
         <Route path="repairs/:id" element={<RepairDetailPage />} />
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="receipts/:id" element={<ReceiptPage />} />

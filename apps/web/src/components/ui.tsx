@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { InputHTMLAttributes, ReactNode } from "react";
-import { AlertTriangle, Check, CircleDashed, Clock, Eye, EyeOff, X } from "lucide-react";
+import { AlertTriangle, BellRing, Check, CircleDashed, Clock, Eye, EyeOff, X } from "lucide-react";
 import { clsx } from "clsx";
 
 export function HavenMark({ className }: { className: string }) {
@@ -159,6 +159,11 @@ const statusStyles: Record<string, { className: string; icon: ReactNode; label: 
     icon: <CircleDashed size={13} strokeWidth={2.2} />,
     label: "Vacant",
   },
+  occupied: {
+    className: "bg-[#E8F3ED] text-[#226B4F]",
+    icon: <Check size={13} strokeWidth={2.6} />,
+    label: "Occupied",
+  },
   new: {
     className: "bg-[#EAF2FB] text-[#1F5FA8]",
     icon: <CircleDashed size={13} strokeWidth={2.4} />,
@@ -201,6 +206,22 @@ export function UrgencyBadge({ urgency }: { urgency: string }) {
     );
   }
   return <span className="chip bg-[#EEF1EE] text-[#5C6B65]">Normal</span>;
+}
+
+export function ComplaintBadge({ count, className }: { count: number; className?: string }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      className={clsx(
+        "inline-flex items-center gap-1 rounded-full bg-[#1F8A57] px-2 py-0.5 text-[10px] font-bold text-white shadow-[0_2px_8px_rgba(31,138,87,0.4)]",
+        className,
+      )}
+      title={`${count} open complaint${count === 1 ? "" : "s"}`}
+    >
+      <BellRing size={10} strokeWidth={2.6} />
+      {count} complaint{count === 1 ? "" : "s"}
+    </span>
+  );
 }
 
 export function Modal({

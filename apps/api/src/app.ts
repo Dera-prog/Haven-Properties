@@ -5,6 +5,7 @@ import { authRoutes } from "./routes/auth.js";
 import { dashboardRoutes } from "./routes/dashboard.js";
 import { dealRoutes } from "./routes/deals.js";
 import { historyRoutes } from "./routes/history.js";
+import { houseRoutes } from "./routes/houses.js";
 import { propertyRoutes } from "./routes/properties.js";
 import { paymentRoutes } from "./routes/payments.js";
 import { repairRoutes } from "./routes/repairs.js";
@@ -70,6 +71,7 @@ export async function buildApp() {
   await app.register(historyRoutes, { prefix: "/api" });
   await app.register(dealRoutes, { prefix: "/api" });
   await app.register(propertyRoutes, { prefix: "/api" });
+  await app.register(houseRoutes, { prefix: "/api" });
   await app.register(paymentRoutes, { prefix: "/api" });
   await app.register(repairRoutes, { prefix: "/api" });
   await app.register(reportRoutes, { prefix: "/api" });

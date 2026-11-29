@@ -182,6 +182,63 @@ export type PropertySummary = {
   preview: { id: string; label: string; status: string; rentKobo: number }[];
 };
 
+export type HouseComplaint = {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  urgency: "normal" | "urgent";
+  status: "new" | "assigned" | "in_progress" | "resolved";
+  createdAt: string;
+  resolvedAt: string | null;
+};
+
+export type HouseTenant = {
+  id: string;
+  name: string;
+  initials: string;
+  phone: string;
+  email: string | null;
+  unitId: string;
+  unitLabel: string;
+  complaints: HouseComplaint[];
+  openCount: number;
+};
+
+export type HouseUnit = {
+  id: string;
+  label: string;
+  status: string;
+  rentKobo: number;
+  bedrooms: number;
+  tenant: Omit<HouseTenant, "unitId" | "unitLabel"> | null;
+};
+
+export type HouseSummary = {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  state: string;
+  tone: string;
+  photo: string | null;
+  listingStatus: ListingStatus;
+  landlordName: string | null;
+  landlordPhone: string | null;
+  unitCount: number;
+  tenantCount: number;
+  vacantCount: number;
+  complaintsCount: number;
+  openComplaints: number;
+  units: HouseUnit[];
+  tenants: HouseTenant[];
+};
+
+export type HousesData = {
+  houses: HouseSummary[];
+  totals: { houses: number; units: number; tenants: number; openComplaints: number };
+};
+
 export type PropertyDetail = {
   property: {
     id: string;
@@ -207,13 +264,15 @@ export type PropertyDetail = {
     bedrooms: number;
     tenant: { id: string; name: string; phone: string; initials: string } | null;
     leaseId: string | null;
+    complaints: HouseComplaint[];
+    openComplaints: number;
     dueDate: string | null;
     amountKobo: number;
     paidKobo: number;
     balanceKobo: number;
     status: ChargeStatus | "vacant";
   }[];
-  totals: { occupied: number; vacant: number; monthlyIncomeKobo: number; arrearsKobo: number };
+  totals: { occupied: number; vacant: number; tenantCount: number; openComplaints: number; monthlyIncomeKobo: number; arrearsKobo: number };
   dealId: string | null;
 };
 
