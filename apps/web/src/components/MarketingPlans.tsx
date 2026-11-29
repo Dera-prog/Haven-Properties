@@ -3,11 +3,26 @@ import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 import { clsx } from "clsx";
 
 export type MarketingRole = "landlord" | "tenant" | "agent";
+export type PlanId = "starter" | "growth" | "portfolio";
 
-const plans = [
+export type Plan = {
+  id: PlanId;
+  name: string;
+  price: string;
+  priceKobo: number;
+  cadence: string;
+  description: string;
+  cta: string;
+  features: string[];
+  highlighted: boolean;
+};
+
+export const planCatalogue: Plan[] = [
   {
+    id: "starter",
     name: "Starter",
     price: "Free",
+    priceKobo: 0,
     cadence: "forever",
     description: "For a landlord testing the waters with one property.",
     cta: "Get started",
@@ -15,8 +30,10 @@ const plans = [
     highlighted: false,
   },
   {
+    id: "growth",
     name: "Growth",
     price: "₦10,000",
+    priceKobo: 1_000_000,
     cadence: "per month",
     description: "For a growing portfolio with an agent or two in the mix.",
     cta: "Start with Growth",
@@ -31,8 +48,10 @@ const plans = [
     highlighted: true,
   },
   {
+    id: "portfolio",
     name: "Portfolio",
     price: "₦25,000",
+    priceKobo: 2_500_000,
     cadence: "per month",
     description: "For a rental business running several properties at once.",
     cta: "Get started",
@@ -47,12 +66,13 @@ const plans = [
   },
 ];
 
-export function PlanGrid({ role }: { role?: MarketingRole }) {
-  const signupHref = role ? `/login?mode=signup&role=${role}` : "/login?mode=signup";
+export const planById = (id: string | null | undefined): Plan =>
+  planCatalogue.find((plan) => plan.id === id) ?? planCatalogue[1];
 
+export function PlanGrid({ role }: { role?: MarketingRole }) {
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      {plans.map((plan) => (
+      {planCatalogue.map((plan) => (
         <article
           key={plan.name}
           className={clsx(
@@ -96,7 +116,7 @@ export function PlanGrid({ role }: { role?: MarketingRole }) {
           </ul>
 
           <Link
-            to={signupHref}
+            to={`/billing?plan=${plan.id}${role ? `&role=${role}` : ""}`}
             className={clsx(
               "mt-7 inline-flex h-11 items-center justify-center gap-2 rounded-xl text-[13px] font-semibold transition",
               plan.highlighted

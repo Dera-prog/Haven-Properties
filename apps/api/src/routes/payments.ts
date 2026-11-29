@@ -8,6 +8,7 @@ import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
 import { todayISO } from "../lib/money.js";
 import { recordLeasePayment } from "../lib/payments.js";
 import { paystackInitialize, paystackVerify, verifyPaystackSignature } from "../lib/paystack.js";
+import { SUBSCRIPTION_REFERENCE_PREFIX, activateSubscription } from "../lib/subscriptions.js";
 
 const paymentSchema = z.object({
   leaseId: z.string().uuid(),
@@ -387,10 +388,15 @@ export async function paymentRoutes(app: FastifyInstance) {
       data?: { reference?: string; amount?: number; status?: string; channel?: string };
     } | null;
     if (payload?.event === "charge.success" && payload.data?.reference && payload.data.status === "success") {
-      await confirmPaystackPayment(payload.data.reference, {
+      const info = {
         amountKobo: Number(payload.data.amount ?? 0),
         channel: payload.data.channel ?? null,
-      });
+      };
+      if (payload.data.reference.startsWith(SUBSCRIPTION_REFERENCE_PREFIX)) {
+        await activateSubscription(payload.data.reference, info);
+      } else {
+        await confirmPaystackPayment(payload.data.reference, info);
+      }
     }
     return { received: true };
   });

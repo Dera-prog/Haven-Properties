@@ -10,6 +10,7 @@ import type { Role } from "./lib/types";
 import { AccountPage } from "./pages/AccountPage";
 import { AddPropertyPage } from "./pages/AddPropertyPage";
 import { AgentDashboardPage } from "./pages/AgentDashboardPage";
+import { BillingPage, BillingReturnPage } from "./pages/BillingPage";
 import { CaretakerPage } from "./pages/CaretakerPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DealDocumentPage, DealRecordPage } from "./pages/DealPage";
@@ -119,6 +120,8 @@ export function App() {
       </Route>
 
       <Route path="/login" element={<LoginRoute />} />
+      <Route path="/billing" element={<BillingPage />} />
+      <Route path="/billing/return" element={<BillingReturnPage />} />
       <Route path="/tenant/login" element={<TenantAuthRoute />} />
       <Route path="/tenant/signup" element={<TenantAuthRoute />} />
 

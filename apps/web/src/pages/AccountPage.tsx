@@ -170,6 +170,14 @@ export function AccountPage() {
                     <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1">
                       <Phone size={13} /> {profile.user.phone || "No phone added"}
                     </span>
+                    {profile.user.role === "owner" ? (
+                      <Link
+                        to="/billing?plan=growth"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 transition hover:bg-white/20"
+                      >
+                        <CreditCard size={13} /> Plan & billing
+                      </Link>
+                    ) : null}
                   </div>
                 </div>
               </div>

@@ -548,3 +548,28 @@ export type TenantLease = {
     }[];
   };
 };
+
+export type BillingPayment = {
+  plan: string;
+  planLabel: string;
+  reference: string;
+  amountKobo: number;
+  status: string;
+  channel: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  paidAt: string | null;
+  createdAt: string;
+};
+
+export type BillingSummary = {
+  workspaceName: string | null;
+  paystack: boolean;
+  activePlan: string;
+  activePlanKey: string;
+  periodStart: string | null;
+  periodEnd: string | null;
+  periodDays: number;
+  prices: { growth: number; portfolio: number };
+  payments: BillingPayment[];
+};

@@ -24,6 +24,7 @@ export async function paystackInitialize(input: {
   amountKobo: number;
   reference: string;
   callbackUrl?: string;
+  channels?: string[];
   metadata: Record<string, unknown>;
 }): Promise<{ authorizationUrl: string } | { error: string }> {
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -33,7 +34,7 @@ export async function paystackInitialize(input: {
       email: input.email,
       amount: input.amountKobo,
       reference: input.reference,
-      channels: ["bank_transfer"],
+      channels: input.channels ?? ["bank_transfer"],
       callback_url: input.callbackUrl,
       metadata: input.metadata,
     }),

@@ -32,6 +32,9 @@ const accountCopy: Record<AccountType, { hint: string; title: string; subtitle: 
 export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const redirectParam = searchParams.get("redirect");
+  const redirectTo =
+    redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//") ? redirectParam : null;
   const { login, register, registerTenant } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">(
     searchParams.get("mode") === "signup" ? "signup" : "signin",
@@ -56,7 +59,7 @@ export function LoginPage() {
     setError(null);
     try {
       const user = await login(email, password);
-      navigate(landingFor(user.role), { replace: true });
+      navigate(redirectTo ?? landingFor(user.role), { replace: true });
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -93,7 +96,7 @@ export function LoginPage() {
         password: form.password,
         role: account === "agent" ? "agent" : "owner",
       });
-      navigate(landingFor(user.role), { replace: true });
+      navigate(redirectTo ?? landingFor(user.role), { replace: true });
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
