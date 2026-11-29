@@ -138,7 +138,7 @@ export function BillingPage() {
   const summaryReady = Boolean(data) && !isLoading;
   const canPayOnline = data?.paystack === true;
 
-  const primaryAction =
+  const primaryAction = (compact = false) =>
     plan.id === "starter" ? (
       user ? (
         <Link to="/app" className="btn-primary w-full">
@@ -146,7 +146,7 @@ export function BillingPage() {
         </Link>
       ) : (
         <Link to={`/login?mode=signup&role=${roleParam ?? "landlord"}`} className="btn-primary w-full">
-          Create a free workspace <ArrowRight size={15} />
+          {compact ? "Create workspace" : "Create a workspace"} <ArrowRight size={15} />
         </Link>
       )
     ) : !user ? (
@@ -155,11 +155,11 @@ export function BillingPage() {
       </Link>
     ) : !isOwner ? (
       <Link to={signUpUrl} className="btn-ghost w-full">
-        Create a landlord workspace
+        {compact ? "Create workspace" : "Create a landlord workspace"}
       </Link>
     ) : !summaryReady ? (
       <button type="button" className="btn-primary w-full" disabled>
-        <Spinner className="h-3.5 w-3.5" /> Loading billing
+        <Spinner className="h-3.5 w-3.5" /> {compact ? "Loading" : "Loading billing"}
       </button>
     ) : canPayOnline ? (
       <button type="button" className="btn-primary w-full" onClick={pay} disabled={paying}>
@@ -169,13 +169,14 @@ export function BillingPage() {
           </>
         ) : (
           <>
-            Pay {plan.price} with Paystack <ArrowRight size={15} />
+            Pay {plan.price}
+            {compact ? null : " with Paystack"} <ArrowRight size={15} />
           </>
         )}
       </button>
     ) : (
       <button type="button" className="btn-primary w-full" disabled>
-        Online payment not switched on
+        {compact ? "Checkout unavailable" : "Online payment not switched on"}
       </button>
     );
 
@@ -392,7 +393,7 @@ export function BillingPage() {
             </div>
 
             <div className="mt-5 space-y-2">
-              {primaryAction}
+              {primaryAction()}
               {plan.id === "starter" && !user ? (
                 <p className="text-center text-[12px] text-muted">
                   Already have an account?{" "}
@@ -461,7 +462,7 @@ export function BillingPage() {
               {plan.id === "starter" ? "₦0" : plan.price}
             </p>
           </div>
-          <div className="w-[58%] max-w-[260px]">{primaryAction}</div>
+          <div className="w-[58%] max-w-[260px]">{primaryAction(true)}</div>
         </div>
       </div>
     </BillingShell>
