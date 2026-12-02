@@ -16,4 +16,5 @@ apps/api/dist
 !.env.example
 
 shots/
+behance/screens/
 .env.local
