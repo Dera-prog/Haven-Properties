@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Manrope and DM Sans ship no naira sign, so ₦ fell back to a serif face mid-number. */
+@font-face {
+  font-family: "Naira";
+  src: url("./assets/naira.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20A6;
+}
+
 @theme {
   --color-ink: #17221f;
   --color-muted: #6b7a75;
@@ -19,8 +29,8 @@
   --color-amber-soft: #fdf3e3;
   --color-danger: #b42318;
   --color-danger-soft: #feeceb;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", "Naira", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope Variable", "Manrope", "Naira", ui-sans-serif, system-ui, sans-serif;
   --radius-card: 1.25rem;
 }
 
