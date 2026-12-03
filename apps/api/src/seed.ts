@@ -198,7 +198,7 @@ async function main() {
     .values([
       {
         workspaceId: workspace.id,
-        name: "Ngozi Okafor",
+        name: "Loretta Ogbodo",
         email: "ngozi@haven.ng",
         phone: "0803 123 4567",
         passwordHash,
