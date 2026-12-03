@@ -217,6 +217,7 @@ function StatementModal({
       title={statement ? `${statement.propertyName} statement` : "Statement"}
       subtitle={isAgent ? `Agent statement · ${monthLabel}` : monthLabel}
       size="md"
+      printId="print-area"
       footer={
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={share}>
@@ -229,7 +230,7 @@ function StatementModal({
       }
     >
       {statement ? (
-        <div id="print-area" className="space-y-5">
+        <div className="space-y-5">
           <div className="rounded-2xl bg-navy px-5 py-5 text-white">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>

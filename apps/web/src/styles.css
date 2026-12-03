@@ -179,6 +179,21 @@
     background: white;
   }
 
+  body.printing-sheet > *:not(#print-area) {
+    display: none !important;
+  }
+
+  body.printing-sheet > #print-area {
+    display: block !important;
+    position: static;
+    inset: auto;
+    width: 100%;
+    padding: 0;
+    background: white;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   .no-print {
     display: none !important;
   }

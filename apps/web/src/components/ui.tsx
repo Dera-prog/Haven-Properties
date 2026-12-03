@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { InputHTMLAttributes, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { AlertTriangle, BellRing, Check, CircleDashed, Clock, Eye, EyeOff, X } from "lucide-react";
 import { clsx } from "clsx";
@@ -279,9 +280,27 @@ export function Modal({
     };
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!(open && printId)) return;
+    document.body.classList.add("printing-sheet");
+    return () => document.body.classList.remove("printing-sheet");
+  }, [open, printId]);
+
   if (!open) return null;
 
+  const printSheet =
+    printId && typeof document !== "undefined"
+      ? createPortal(
+          <div id={printId} className="hidden">
+            {children}
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
+    <>
+    {printSheet}
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#0A1F36]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
       onMouseDown={(event) => {
@@ -313,7 +332,7 @@ export function Modal({
             <X size={18} />
           </button>
         </div>
-        <div id={printId} className="scrollbar-thin overflow-y-auto px-5 py-5 sm:px-6">
+        <div className="scrollbar-thin overflow-y-auto px-5 py-5 sm:px-6">
           {children}
         </div>
         {footer ? (
@@ -321,6 +340,7 @@ export function Modal({
         ) : null}
       </div>
     </div>
+    </>
   );
 }
 
