@@ -19,6 +19,12 @@ function Field({ label, value, mono = false }: { label: string; value: string; m
   );
 }
 
+const methodLabels: Record<string, string> = {
+  transfer: "Bank transfer",
+  cash: "Cash",
+  card: "Card",
+};
+
 export function ReceiptCard({ receipt, publicView = false }: { receipt: Receipt; publicView?: boolean }) {
   const verifyUrl = receiptVerifyUrl(receipt);
   const paidOn = `${dateLabel(receipt.paidAt)} · ${new Date(receipt.paidAt).toLocaleTimeString("en-GB", {
@@ -69,7 +75,7 @@ export function ReceiptCard({ receipt, publicView = false }: { receipt: Receipt;
           <Field label="Tenant" value={receipt.tenantName} />
           <Field label="Payment status" value="Paid" />
           <Field label="Payment date" value={paidOn} />
-          <Field label="Method" value={receipt.method} />
+          <Field label="Method" value={methodLabels[receipt.method] ?? receipt.method} />
           <Field label="Property" value={receipt.propertyName} />
           <Field label="Unit" value={receipt.unitLabel} />
           <Field label="Rent period" value={receipt.chargeLabel ?? "Rent"} />
