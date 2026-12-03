@@ -501,6 +501,45 @@ export type ReportsData = {
   totals: { collectedKobo: number; agentFeeKobo: number; netToOwnerKobo: number };
 };
 
+export type SettlementPayout = {
+  id: string;
+  amountKobo: number;
+  method: string;
+  reference: string | null;
+  note: string | null;
+  paidAt: string;
+};
+
+export type LandlordSettlement = {
+  key: string;
+  name: string;
+  phone: string | null;
+  collectedKobo: number;
+  feeKobo: number;
+  netKobo: number;
+  paidKobo: number;
+  balanceKobo: number;
+  carryoverKobo: number;
+  totalOwedKobo: number;
+  properties: { id: string; name: string; city: string; collectedKobo: number }[];
+  payout: SettlementPayout | null;
+};
+
+export type SettlementsData = {
+  month: string;
+  monthLabel: string;
+  agentFeeRate: number;
+  totals: {
+    collectedKobo: number;
+    feeKobo: number;
+    netKobo: number;
+    paidKobo: number;
+    pendingKobo: number;
+    carryoverKobo: number;
+  };
+  landlords: LandlordSettlement[];
+};
+
 export type TenantLease = {
   tenant: { id: string; name: string; initials: string; phone: string; email: string | null };
   lease: {

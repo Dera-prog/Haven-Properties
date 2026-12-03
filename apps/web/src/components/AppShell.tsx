@@ -17,6 +17,7 @@ import {
   UserRound,
   UserRoundCheck,
   TrendingUp,
+  Wallet,
   Wrench,
   X,
 } from "lucide-react";
@@ -49,6 +50,7 @@ const baseNavItems = [
   { to: "/app/properties", label: "Properties", icon: Building2 },
   { to: "/app/repairs", label: "Complaints", icon: MessageSquareWarning },
   { to: "/app/payments", label: "Payments", icon: CreditCard },
+  { to: "/app/settlements", label: "Settlements", icon: Wallet },
   { to: "/app/reports", label: "Reports", icon: BarChart3 },
   { to: "/app/account", label: "Account", icon: IdCard },
   { to: "/app/profile", label: "Profile", icon: UserRound },
@@ -67,6 +69,7 @@ const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app\/properties\/[^/]+$/, title: "Property", subtitle: "Units, tenants and rent records" },
   { match: /^\/app\/properties$/, title: "Properties", subtitle: "Units, occupancy and rent" },
   { match: /^\/app\/payments$/, title: "Payments", subtitle: "Every naira in one ledger" },
+  { match: /^\/app\/settlements$/, title: "Settlements", subtitle: "Rent owed to each landlord, and what has been paid out" },
   { match: /^\/app\/receipts\/[^/]+$/, title: "Receipt", subtitle: "Recorded payment, ready to share" },
   { match: /^\/app\/repairs\/new$/, title: "Log a complaint", subtitle: "Report what needs fixing" },
   { match: /^\/app\/repairs\/house\/[^/]+\/unit\/[^/]+\/tenant\/[^/]+$/, title: "Tenant complaints", subtitle: "Every complaint from this tenant" },

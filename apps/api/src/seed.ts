@@ -5,6 +5,7 @@ import {
   activity,
   announcements,
   charges,
+  landlordPayouts,
   leases,
   maintenanceMessages,
   maintenanceRequests,
@@ -17,7 +18,7 @@ import {
   workspaces,
 } from "./db/schema.js";
 import { hashPassword } from "./lib/auth.js";
-import { monthLabel, receiptReference } from "./lib/money.js";
+import { AGENT_FEE_RATE, monthLabel, receiptReference } from "./lib/money.js";
 
 const DEMO_PASSWORD = "haven2026";
 
@@ -393,6 +394,52 @@ async function main() {
       }
     }
   }
+
+  // Every month before the current one is settled with landlords, except Mrs. Folake
+  // Ajayi's most recent month, so the demo shows a real carry-over balance.
+  const settlementPayments = await db
+    .select({
+      amountKobo: payments.amountKobo,
+      paidAt: payments.paidAt,
+      landlordName: properties.landlordName,
+    })
+    .from(payments)
+    .innerJoin(leases, eq(payments.leaseId, leases.id))
+    .innerJoin(units, eq(leases.unitId, units.id))
+    .innerJoin(properties, eq(units.propertyId, properties.id));
+
+  const settled = new Map<string, { landlordName: string; month: string; collectedKobo: number }>();
+  for (const row of settlementPayments) {
+    const month = new Date(row.paidAt).toISOString().slice(0, 7);
+    if (month >= currentMonthKey) continue;
+    const landlordName = row.landlordName?.trim() || "Unassigned landlord";
+    const landlordKey = landlordName.replace(/\s+/g, " ").toLowerCase();
+    if (landlordKey === "mrs. folake ajayi" && month === previousMonthKey) continue;
+    const key = `${landlordKey}::${month}`;
+    const bucket = settled.get(key);
+    if (bucket) {
+      bucket.collectedKobo += Number(row.amountKobo);
+    } else {
+      settled.set(key, { landlordName, month, collectedKobo: Number(row.amountKobo) });
+    }
+  }
+
+  const payoutRows = [...settled.entries()].map(([key, bucket], index) => {
+    const fee = Math.round(bucket.collectedKobo * AGENT_FEE_RATE);
+    const [year, monthNumber] = bucket.month.split("-").map(Number);
+    return {
+      workspaceId: workspace.id,
+      landlordKey: key.slice(0, key.indexOf("::")),
+      landlordName: bucket.landlordName,
+      month: bucket.month,
+      amountKobo: bucket.collectedKobo - fee,
+      method: "transfer",
+      reference: `HVN-PAYOUT-${bucket.month}-${String(index + 1).padStart(3, "0")}`,
+      recordedBy: owner.id,
+      paidAt: new Date(Date.UTC(year, monthNumber, 5)),
+    };
+  });
+  if (payoutRows.length > 0) await db.insert(landlordPayouts).values(payoutRows);
 
   const unitLookup = async (propertyName: string, label: string) => {
     const rows = await db

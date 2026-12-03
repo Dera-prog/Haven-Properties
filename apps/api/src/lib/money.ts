@@ -1,4 +1,5 @@
 export const KOBO = 100;
+export const AGENT_FEE_RATE = 0.05;
 
 export function todayISO(now = new Date()): string {
   return now.toISOString().slice(0, 10);

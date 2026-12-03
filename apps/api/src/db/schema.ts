@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -243,6 +244,27 @@ export const announcements = pgTable("announcements", {
   authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const landlordPayouts = pgTable(
+  "landlord_payouts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    landlordKey: text("landlord_key").notNull(),
+    landlordName: text("landlord_name").notNull(),
+    month: text("month").notNull(), // YYYY-MM
+    amountKobo: bigint("amount_kobo", { mode: "number" }).notNull(),
+    method: text("method").notNull().default("transfer"), // transfer | cash | card
+    reference: text("reference"),
+    note: text("note"),
+    recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    paidAt: timestamp("paid_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("landlord_payouts_workspace_month_idx").on(t.workspaceId, t.landlordKey, t.month)],
+);
 
 export const reminders = pgTable(
   "reminders",

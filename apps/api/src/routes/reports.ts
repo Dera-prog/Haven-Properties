@@ -3,9 +3,8 @@ import { and, eq, gte, lt } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { leases, payments, properties, tenants, units } from "../db/schema.js";
 import { requireRole, requireUser, workspaceOf } from "../lib/guards.js";
-import { monthLabel } from "../lib/money.js";
+import { AGENT_FEE_RATE, monthLabel } from "../lib/money.js";
 
-const AGENT_FEE_RATE = 0.05;
 const AGENT_STATEMENT_LIMIT = 40;
 
 export async function reportRoutes(app: FastifyInstance) {

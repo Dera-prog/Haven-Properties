@@ -11,6 +11,7 @@ import { propertyRoutes } from "./routes/properties.js";
 import { paymentRoutes } from "./routes/payments.js";
 import { repairRoutes } from "./routes/repairs.js";
 import { reportRoutes } from "./routes/reports.js";
+import { settlementRoutes } from "./routes/settlements.js";
 import { workspaceRoutes } from "./routes/workspace.js";
 import { portalRoutes } from "./routes/portal.js";
 import { reminderRoutes } from "./routes/reminders.js";
@@ -79,6 +80,7 @@ export async function buildApp() {
   await app.register(billingRoutes, { prefix: "/api" });
   await app.register(repairRoutes, { prefix: "/api" });
   await app.register(reportRoutes, { prefix: "/api" });
+  await app.register(settlementRoutes, { prefix: "/api" });
   await app.register(workspaceRoutes, { prefix: "/api" });
   await app.register(portalRoutes, { prefix: "/api" });
   await app.register(reminderRoutes, { prefix: "/api" });

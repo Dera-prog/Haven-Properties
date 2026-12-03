@@ -40,6 +40,7 @@ import { RepairComposePage } from "./pages/RepairComposePage";
 import { RepairsPage } from "./pages/RepairsPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SettlementsPage } from "./pages/SettlementsPage";
 import { TenantAuthPage } from "./pages/TenantAuthPage";
 import { TenantHistoryPage } from "./pages/TenantHistoryPage";
 import { TenantLeasePage } from "./pages/TenantLeasePage";
@@ -154,6 +155,7 @@ export function App() {
         />
         <Route path="repairs/:id" element={<RepairDetailPage />} />
         <Route path="payments" element={<PaymentsPage />} />
+        <Route path="settlements" element={<SettlementsPage />} />
         <Route path="receipts/:id" element={<ReceiptPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="registrations" element={<RegistrationsPage />} />

@@ -78,6 +78,13 @@
       "when": 1796315182427,
       "tag": "0010_platform_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796320678207,
+      "tag": "0011_omniscient_scrambler",
+      "breakpoints": true
     }
   ]
 }
