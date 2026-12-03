@@ -75,7 +75,7 @@ const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app\/repairs\/[^/]+$/, title: "Complaint", subtitle: "Thread, status and next step" },
   { match: /^\/app\/repairs$/, title: "Complaints", subtitle: "Every complaint has an owner" },
   { match: /^\/app\/reports$/, title: "Reports", subtitle: "Owner statements, ready to share" },
-  { match: /^\/app\/registrations$/, title: "Access requests", subtitle: "Approve who can use Haven" },
+  { match: /^\/app\/registrations$/, title: "Access requests", subtitle: "Approve — or remove — who can use Haven" },
   { match: /^\/app\/account$/, title: "Account", subtitle: "Your identity, portfolio and history" },
   { match: /^\/app\/settings$/, title: "Settings", subtitle: "Workspace, notifications and team" },
   { match: /^\/app\/profile$/, title: "Profile", subtitle: "Your account and how you appear" },

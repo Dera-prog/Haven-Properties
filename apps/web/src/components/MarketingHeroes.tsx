@@ -233,7 +233,140 @@ export function HeroOptionA() {
   );
 }
 
-export function HeroOptionB() {
+function BuildingBackdrop() {
+  const windows: { x: number; y: number; lit: boolean }[] = [];
+  for (let row = 0; row < 6; row += 1) {
+    for (let col = 0; col < 5; col += 1) {
+      windows.push({ x: 192 + col * 55, y: 156 + row * 62, lit: (row + col) % 4 === 0 });
+    }
+  }
+
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute left-1/2 top-1/2 w-[560px] max-w-none -translate-x-1/2 -translate-y-[52%] opacity-95 sm:w-[640px]"
+    >
+      <svg viewBox="0 0 640 620" fill="none" className="h-auto w-full">
+        <defs>
+          <linearGradient id="c-facade" x1="170" y1="120" x2="470" y2="570" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#EAF2FA" />
+            <stop offset="1" stopColor="#C3D7EC" />
+          </linearGradient>
+          <linearGradient id="c-wing" x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor="#D7E5F3" />
+            <stop offset="1" stopColor="#B7CDE4" />
+          </linearGradient>
+          <radialGradient id="c-glow" cx="0.5" cy="0.45" r="0.5">
+            <stop stopColor="#B9DCFF" stopOpacity="0.28" />
+            <stop offset="1" stopColor="#B9DCFF" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        <circle cx="320" cy="300" r="290" fill="url(#c-glow)" />
+        <ellipse cx="324" cy="586" rx="286" ry="24" fill="#04101F" fillOpacity="0.55" />
+
+        {/* left wing */}
+        <rect x="62" y="322" width="122" height="264" rx="7" fill="url(#c-wing)" />
+        <rect x="52" y="308" width="142" height="16" rx="4" fill="#174F8F" fillOpacity="0.55" />
+        {[0, 1, 2].flatMap((row) =>
+          [0, 1].map((col) => (
+            <rect
+              key={`cw-${row}-${col}`}
+              x={84 + col * 50}
+              y={342 + row * 68}
+              width={30}
+              height={42}
+              rx="3"
+              fill="#F8FBFF"
+              fillOpacity="0.9"
+              stroke="#174F8F"
+              strokeOpacity="0.3"
+            />
+          )),
+        )}
+
+        {/* right wing */}
+        <rect x="456" y="392" width="122" height="194" rx="7" fill="url(#c-wing)" />
+        <rect x="446" y="378" width="142" height="16" rx="4" fill="#174F8F" fillOpacity="0.55" />
+        {[0, 1].flatMap((row) =>
+          [0, 1].map((col) => (
+            <rect
+              key={`rw-${row}-${col}`}
+              x={478 + col * 50}
+              y={412 + row * 66}
+              width={30}
+              height={40}
+              rx="3"
+              fill="#F8FBFF"
+              fillOpacity="0.9"
+              stroke="#174F8F"
+              strokeOpacity="0.3"
+            />
+          )),
+        )}
+
+        {/* rooftop penthouse */}
+        <rect x="232" y="60" width="176" height="52" rx="6" fill="#CFE1F2" />
+        <rect x="218" y="46" width="204" height="16" rx="4" fill="#174F8F" fillOpacity="0.6" />
+        <rect x="286" y="76" width="68" height="20" rx="3" fill="#174F8F" fillOpacity="0.3" />
+        <path d="M404 46V22" stroke="#B9DCFF" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="404" cy="18" r="5" fill="#B9DCFF" />
+
+        {/* main tower */}
+        <rect x="170" y="112" width="300" height="474" rx="8" fill="url(#c-facade)" />
+        <rect x="156" y="92" width="328" height="22" rx="5" fill="#174F8F" fillOpacity="0.65" />
+        <rect x="248" y="112" width="10" height="474" fill="#B9CEE6" fillOpacity="0.7" />
+        <rect x="382" y="112" width="10" height="474" fill="#B9CEE6" fillOpacity="0.7" />
+
+        {windows.map((win) => (
+          <g key={`mw-${win.x}-${win.y}`}>
+            <rect
+              x={win.x}
+              y={win.y}
+              width={36}
+              height={40}
+              rx="3"
+              fill={win.lit ? "#FFF7E2" : "#F8FBFF"}
+              fillOpacity={win.lit ? 0.98 : 0.9}
+              stroke="#174F8F"
+              strokeOpacity="0.3"
+            />
+            <rect x={win.x} y={win.y + 24} width={36} height={16} rx="2" fill="#174F8F" fillOpacity="0.08" />
+          </g>
+        ))}
+
+        {/* balcony ledges */}
+        {[206, 330, 454].map((y) => (
+          <g key={`bal-${y}`}>
+            <rect x={176} y={y} width={288} height={7} rx="3" fill="#174F8F" fillOpacity="0.35" />
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+              <rect key={`rail-${y}-${i}`} x={188 + i * 35} y={y - 14} width={2.5} height={14} fill="#174F8F" fillOpacity="0.22" />
+            ))}
+          </g>
+        ))}
+
+        {/* entrance */}
+        <rect x="286" y="488" width="68" height="98" rx="4" fill="#174F8F" fillOpacity="0.85" />
+        <rect x="274" y="476" width="92" height="12" rx="3" fill="#2F7D5F" fillOpacity="0.9" />
+        <rect x="318" y="514" width="4" height="46" fill="#B9DCFF" fillOpacity="0.7" />
+        <rect x="270" y="586" width="100" height="8" rx="3" fill="#DCE8F5" fillOpacity="0.7" />
+        <rect x="282" y="578" width="76" height="8" rx="3" fill="#DCE8F5" fillOpacity="0.5" />
+
+        {/* landscaping */}
+        <circle cx="112" cy="516" r="40" fill="#2F7D5F" fillOpacity="0.55" />
+        <circle cx="146" cy="546" r="30" fill="#2F7D5F" fillOpacity="0.45" />
+        <circle cx="536" cy="528" r="36" fill="#2F7D5F" fillOpacity="0.5" />
+        <rect x="108" y="548" width="7" height="42" rx="3" fill="#174F8F" fillOpacity="0.5" />
+        <rect x="532" y="556" width="7" height="34" rx="3" fill="#174F8F" fillOpacity="0.5" />
+        {Array.from({ length: 9 }).map((_, i) => (
+          <circle key={`hedge-${i}`} cx={198 + i * 30} cy={588} r={13} fill="#2F7D5F" fillOpacity="0.45" />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function SplitHero({ withBuilding = false }: { withBuilding?: boolean }) {
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] text-white">
       <div
@@ -297,7 +430,8 @@ export function HeroOptionB() {
         </div>
 
         <div className="relative mx-auto w-full max-w-[320px]">
-          <div className="rounded-[2.4rem] border-[7px] border-[#0B1F38] bg-[#0B1F38] p-1 shadow-[0_50px_100px_-40px_rgba(3,12,24,0.9)]">
+          {withBuilding ? <BuildingBackdrop /> : null}
+          <div className="relative z-10 rounded-[2.4rem] border-[7px] border-[#0B1F38] bg-[#0B1F38] p-1 shadow-[0_50px_100px_-40px_rgba(3,12,24,0.9)]">
             <div className="overflow-hidden rounded-[2rem] bg-paper text-ink">
               <div className="bg-navy px-4 pb-5 pt-4 text-white">
                 <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">
@@ -336,4 +470,13 @@ export function HeroOptionB() {
       </div>
     </section>
   );
+}
+
+
+export function HeroOptionB() {
+  return <SplitHero />;
+}
+
+export function HeroOptionC() {
+  return <SplitHero withBuilding />;
 }

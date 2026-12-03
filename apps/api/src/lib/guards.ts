@@ -12,7 +12,7 @@ declare module "fastify" {
 
 export function isAdminAccount(user: { email: string; isAdmin?: boolean }): boolean {
   if (user.isAdmin) return true;
-  const configured = (process.env.ADMIN_EMAILS ?? "ngozi@haven.ng")
+  const configured = (process.env.ADMIN_EMAILS ?? "uzomachidera676@gmail.com")
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);

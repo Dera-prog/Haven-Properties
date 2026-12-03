@@ -33,6 +33,18 @@ export type AccessRequest = {
   workspaceName: string | null;
 };
 
+export type AccessAccount = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: Role;
+  status: "active" | "denied";
+  isAdmin: boolean;
+  createdAt: string;
+  workspaceName: string | null;
+};
+
 export type ProfileData = {
   user: {
     id: string;

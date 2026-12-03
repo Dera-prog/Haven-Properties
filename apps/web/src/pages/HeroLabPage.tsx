@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { HeroOptionA, HeroOptionB } from "../components/MarketingHeroes";
+import { HeroOptionA, HeroOptionB, HeroOptionC } from "../components/MarketingHeroes";
 
 const options = {
   a: { label: "Option A", title: "Proof-led", body: "Centred, light, receipt as the hero visual. Calm and editorial." },
   b: { label: "Option B", title: "Board-led", body: "Dark split with the rent board in a phone frame. Product-forward." },
+  c: {
+    label: "Option C",
+    title: "Board-led with the home",
+    body: "The same dark split, with a structured apartment building behind the board.",
+  },
 } as const;
 
 type OptionKey = keyof typeof options;
@@ -82,7 +87,8 @@ function PhoneFrame({ option }: { option: OptionKey }) {
 export function HeroLabPage() {
   const [params] = useSearchParams();
   const isFrame = params.get("frame") === "1";
-  const option = (params.get("option") === "b" ? "b" : "a") as OptionKey;
+  const optionParam = params.get("option");
+  const option = (optionParam === "b" || optionParam === "c" ? optionParam : "a") as OptionKey;
   const frameId = params.get("fid") ?? `frame-${option}`;
 
   useEffect(() => {
@@ -109,6 +115,7 @@ export function HeroLabPage() {
   }, [isFrame, frameId]);
 
   if (isFrame) {
+    if (option === "c") return <HeroOptionC />;
     return option === "b" ? <HeroOptionB /> : <HeroOptionA />;
   }
 
@@ -125,8 +132,8 @@ export function HeroLabPage() {
             </h1>
           </div>
           <p className="text-[12px] leading-6 text-muted">
-            Same product, same tokens, two different openings. Reply with <strong>A</strong> or{" "}
-            <strong>B</strong>.
+            Same product, same tokens, three different openings. Reply with <strong>A</strong>,{" "}
+            <strong>B</strong> or <strong>C</strong>.
           </p>
         </div>
       </header>
@@ -138,13 +145,16 @@ export function HeroLabPage() {
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_0_rgba(16,45,80,0.04)]">
           <DesktopFrame option="b" />
         </section>
+        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_0_rgba(16,45,80,0.04)]">
+          <DesktopFrame option="c" />
+        </section>
 
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Mobile</p>
               <h2 className="mt-1 font-display text-[20px] font-bold tracking-[-0.02em]">
-                Both at phone width
+                All three at phone width
               </h2>
             </div>
             <p className="text-[12px] text-muted">390px, the width most visitors will use.</p>
@@ -152,6 +162,7 @@ export function HeroLabPage() {
           <div className="flex flex-wrap items-start gap-8">
             <PhoneFrame option="a" />
             <PhoneFrame option="b" />
+            <PhoneFrame option="c" />
           </div>
         </section>
       </main>
