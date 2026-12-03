@@ -17,4 +17,5 @@ apps/api/dist
 
 shots/
 behance/screens/
+.scratch/
 .env.local

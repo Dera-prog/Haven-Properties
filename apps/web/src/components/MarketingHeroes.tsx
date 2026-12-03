@@ -1,0 +1,267 @@
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Landmark,
+  ReceiptText,
+  ShieldCheck,
+  Smartphone,
+  Users,
+} from "lucide-react";
+import { Logo } from "./ui";
+
+function RoleLinks({ dark = false }: { dark?: boolean }) {
+  const base = dark ? "text-white/70 hover:text-white" : "text-muted hover:text-ink";
+  return (
+    <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] font-medium ${base}`}>
+      <Link to="/login?mode=signup&role=landlord" className="underline-offset-4 hover:underline">
+        I'm a landlord
+      </Link>
+      <span aria-hidden className={dark ? "text-white/20" : "text-line"}>·</span>
+      <Link to="/tenant/signup" className="underline-offset-4 hover:underline">
+        I'm a tenant
+      </Link>
+      <span aria-hidden className={dark ? "text-white/20" : "text-line"}>·</span>
+      <Link to="/login?mode=signup&role=agent" className="underline-offset-4 hover:underline">
+        I'm an agent
+      </Link>
+    </div>
+  );
+}
+
+function BoardRows() {
+  const rows = [
+    { initials: "YA", name: "Yemi Alade", unit: "Sunrise Court · 4A", amount: "₦170,000", state: "Paid" },
+    { initials: "TB", name: "Tunde Balogun", unit: "Palm View · 2A", amount: "₦200,000", state: "Overdue" },
+    { initials: "IN", name: "Ifeoma Nwosu", unit: "Ocean Crest · 3A", amount: "₦240,000", state: "Due soon" },
+  ];
+
+  return (
+    <div className="space-y-2">
+      {rows.map((row) => (
+        <div key={row.name} className="flex items-center gap-2.5 rounded-xl border border-line/70 px-2.5 py-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E7EEF7] text-[9px] font-bold text-[#174F8F]">
+            {row.initials}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[11px] font-semibold">{row.name}</p>
+            <p className="truncate text-[9px] text-muted">{row.unit}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-[11px] font-semibold">{row.amount}</p>
+            <p
+              className={
+                row.state === "Paid"
+                  ? "text-[9px] font-semibold text-forest"
+                  : row.state === "Overdue"
+                    ? "text-[9px] font-semibold text-danger"
+                    : "text-[9px] font-semibold text-amber"
+              }
+            >
+              {row.state}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function HeroOptionA() {
+  return (
+    <section className="relative overflow-hidden bg-paper">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(65%_60%_at_50%_0%,#E7EEF7_0%,rgba(245,246,243,0)_72%)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -left-24 top-40 h-64 w-64 rounded-full bg-mint/60 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-24 top-24 h-64 w-64 rounded-full bg-lime/50 blur-3xl"
+      />
+
+      <div className="relative mx-auto max-w-5xl px-5 pb-16 pt-12 text-center sm:pb-24 sm:pt-20">
+        <p className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-[12px] font-semibold text-muted shadow-[0_1px_0_rgba(16,45,80,0.04)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-forest" aria-hidden />
+          For landlords, tenants and agents
+        </p>
+
+        <h1 className="mx-auto mt-6 max-w-3xl font-display text-[42px] font-bold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[68px]">
+          Proof that rent
+          <br className="hidden sm:block" /> was paid.
+        </h1>
+
+        <p className="mx-auto mt-5 max-w-xl text-[15px] leading-7 text-muted sm:text-[17px] sm:leading-8">
+          Haven keeps one rent record for the landlord, the tenant and the agent — so the board, the
+          receipt and the statement always agree.
+        </p>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Link to="/login?mode=signup" className="btn-primary h-12 px-6 text-[14px]">
+            Create a free account <ArrowRight size={16} />
+          </Link>
+          <Link
+            to="/features"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-6 text-[14px] font-semibold text-ink transition hover:bg-paper"
+          >
+            See how it works
+          </Link>
+        </div>
+
+        <div className="mt-5 flex justify-center">
+          <RoleLinks />
+        </div>
+
+        <div className="relative mx-auto mt-12 w-full max-w-[420px] sm:mt-16">
+          <div aria-hidden className="absolute inset-0 -rotate-2 rounded-[1.75rem] bg-mint" />
+          <div aria-hidden className="absolute inset-0 rotate-1 rounded-[1.75rem] border border-line bg-white/60" />
+
+          <div className="relative overflow-hidden rounded-[1.5rem] border border-line bg-white text-left shadow-[0_40px_90px_-50px_rgba(16,45,80,0.55)]">
+            <div className="flex items-center justify-between bg-navy px-5 py-4 text-white">
+              <Logo tone="dark" size="sm" />
+              <div className="text-right">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Receipt</p>
+                <p className="text-[11px] font-semibold">HVN-2026-TVC7RG</p>
+              </div>
+            </div>
+
+            <div className="px-5 py-5">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E8F3ED] px-2.5 py-1 text-[10px] font-semibold text-[#226B4F]">
+                <CheckCircle2 size={12} /> Verified by Haven
+              </span>
+              <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Amount received
+              </p>
+              <p className="mt-0.5 font-display text-[34px] font-bold tracking-[-0.02em]">₦170,000</p>
+              <p className="mt-1 text-[12px] text-muted">27 Nov 2026 · bank transfer · November rent</p>
+
+              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-dashed border-line pt-4 text-[11px]">
+                <div>
+                  <dt className="uppercase tracking-[0.1em] text-muted">Tenant</dt>
+                  <dd className="mt-0.5 font-medium">Yemi Alade</dd>
+                </div>
+                <div>
+                  <dt className="uppercase tracking-[0.1em] text-muted">Unit</dt>
+                  <dd className="mt-0.5 font-medium">Sunrise Court · 4A</dd>
+                </div>
+              </dl>
+
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-paper px-3 py-2.5">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">Public check</p>
+                <p className="truncate text-[11px] font-semibold text-brand">haven.ng/r/HVN-2026-TVC7RG</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function HeroOptionB() {
+  return (
+    <section className="relative overflow-hidden bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] text-white">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#B9DCFF]/15 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-40 left-1/4 h-[360px] w-[360px] rounded-full bg-[#2F7D5F]/20 blur-3xl"
+      />
+
+      <div className="relative mx-auto grid max-w-6xl gap-12 px-5 py-16 sm:py-24 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-semibold text-lime">
+            <Users size={13} /> One workspace · Three views
+          </p>
+
+          <h1 className="mt-5 max-w-xl font-display text-[38px] font-bold leading-[1.03] tracking-[-0.03em] sm:text-[56px]">
+            Every unit.
+            <br />
+            Every payment.
+            <br />
+            One board.
+          </h1>
+
+          <p className="mt-5 max-w-lg text-[15px] leading-7 text-white/65 sm:text-[16px]">
+            Watch rent land, see what is late and close the month with a statement — without a notebook,
+            a spreadsheet or a single phone call.
+          </p>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              to="/login?mode=signup"
+              className="btn-primary h-12 bg-white px-6 text-[14px] text-navy hover:bg-white/90"
+            >
+              Get started free <ArrowRight size={16} />
+            </Link>
+            <Link
+              to="/#roles"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/25 px-6 text-[14px] font-semibold text-white transition hover:bg-white/10"
+            >
+              Pick your role
+            </Link>
+          </div>
+
+          <div className="mt-6">
+            <RoleLinks dark />
+          </div>
+
+          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-white/55">
+            {[
+              { icon: Smartphone, label: "Works on any phone" },
+              { icon: ShieldCheck, label: "Naira-first" },
+              { icon: ReceiptText, label: "Every receipt verifiable" },
+            ].map((item) => (
+              <li key={item.label} className="flex items-center gap-1.5">
+                <item.icon size={13} className="text-lime" /> {item.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="relative mx-auto w-full max-w-[320px]">
+          <div className="rounded-[2.4rem] border-[7px] border-[#0B1F38] bg-[#0B1F38] p-1 shadow-[0_50px_100px_-40px_rgba(3,12,24,0.9)]">
+            <div className="overflow-hidden rounded-[2rem] bg-paper text-ink">
+              <div className="bg-navy px-4 pb-5 pt-4 text-white">
+                <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">
+                  <span>Rent board</span>
+                  <span>Dec 2026</span>
+                </div>
+                <p className="mt-2 font-display text-[26px] font-bold">₦4,430,000</p>
+                <p className="text-[10px] text-white/55">collected of ₦5,170,000 expected</p>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
+                  <div className="h-full w-[86%] rounded-full bg-lime" />
+                </div>
+              </div>
+
+              <div className="px-3 pb-4 pt-3">
+                <BoardRows />
+
+                <div className="mt-2 flex items-center justify-between rounded-lg bg-[#E8F3ED] px-2.5 py-2 text-[9px] font-semibold text-[#226B4F]">
+                  <span className="flex items-center gap-1">
+                    <CheckCircle2 size={10} /> Receipt ready
+                  </span>
+                  <span>HVN-2026-TVC7RG</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-around border-t border-line bg-white px-3 py-2.5 text-[9px] font-semibold text-muted">
+                <span className="flex items-center gap-1 text-brand">
+                  <Landmark size={11} /> Board
+                </span>
+                <span>Payments</span>
+                <span>Repairs</span>
+                <span>Reports</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

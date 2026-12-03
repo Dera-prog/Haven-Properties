@@ -14,6 +14,7 @@ import { BillingPage, BillingReturnPage } from "./pages/BillingPage";
 import { CaretakerPage } from "./pages/CaretakerPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DealDocumentPage, DealRecordPage } from "./pages/DealPage";
+import { HeroLabPage } from "./pages/HeroLabPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import {
   HouseApartmentsPage,
@@ -119,6 +120,7 @@ export function App() {
         <Route path="/contact" element={<MarketingContactPage />} />
       </Route>
 
+      <Route path="/hero-lab" element={<HeroLabPage />} />
       <Route path="/login" element={<LoginRoute />} />
       <Route path="/billing" element={<BillingPage />} />
       <Route path="/billing/return" element={<BillingReturnPage />} />
