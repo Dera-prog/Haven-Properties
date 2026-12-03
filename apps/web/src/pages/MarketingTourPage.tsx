@@ -497,7 +497,7 @@ function HeroMockup() {
         </p>
       </div>
       <div
-        className="tour-float absolute -top-5 right-6 hidden rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-xl sm:block"
+        className="tour-float absolute -top-12 right-8 hidden rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-xl sm:block"
         style={{ animationDelay: "1.2s" }}
       >
         <p className="text-[8px] font-semibold uppercase tracking-[0.14em] text-muted">Payout recorded</p>
