@@ -198,8 +198,8 @@ async function main() {
     .values([
       {
         workspaceId: workspace.id,
-        name: "Loretta Ogbodo",
-        email: "loretta@haven.ng",
+        name: "Ngozi Okafor",
+        email: "ngozi@haven.ng",
         phone: "0803 123 4567",
         passwordHash,
         role: "owner",
@@ -207,8 +207,8 @@ async function main() {
       },
       {
         workspaceId: workspace.id,
-        name: "Tunde Adeyemi",
-        email: "tunde.adeyemi@haven.ng",
+        name: "Loretta Ogbodo",
+        email: "loretta@haven.ng",
         phone: "0805 555 1200",
         passwordHash,
         role: "agent",
@@ -652,7 +652,7 @@ async function main() {
 
   const counts = await db.select().from(leases);
   console.log(`Seeded ${counts.length} leases across ${portfolio.length} properties.`);
-  console.log("Demo logins (password: haven2026): loretta@haven.ng, tunde.adeyemi@haven.ng, amaka@haven.ng, musa@haven.ng");
+  console.log("Demo logins (password: haven2026): ngozi@haven.ng, loretta@haven.ng, amaka@haven.ng, musa@haven.ng");
   await pool.end();
 }
 

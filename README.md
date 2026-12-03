@@ -429,7 +429,8 @@ Base path: `/api`. All responses are JSON. Errors use `{ "error": "code", "messa
 
 | Email | Password | Role |
 | --- | --- | --- |
-| `loretta@haven.ng` | `haven2026` | Owner (landlord dashboard, portfolio, statements) |
+| `ngozi@haven.ng` | `haven2026` | Owner (landlord dashboard, portfolio, statements) |
+| `loretta@haven.ng` | `haven2026` | Agent (Haven workspace — the tenant-facing property manager) |
 | `tunde@haven.ng` | `haven2026` | Agent (commission, deals, agency properties) |
 | `musa@haven.ng` | `haven2026` | Caretaker (tasks, repairs) |
 | `amaka@haven.ng` | `haven2026` | Tenant (portal, rent, receipts) |

@@ -157,7 +157,7 @@ export async function portalRoutes(app: FastifyInstance) {
           )
           .orderBy(asc(users.createdAt))
       : [];
-    const manager = managerRows.find((row) => row.role === "owner") ?? managerRows[0] ?? null;
+    const manager = managerRows.find((row) => row.role === "agent") ?? managerRows[0] ?? null;
     const [workspace] = tenant.workspaceId
       ? await db
           .select({ name: workspaces.name })
