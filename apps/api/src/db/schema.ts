@@ -25,6 +25,8 @@ export const users = pgTable("users", {
   phone: text("phone"),
   passwordHash: text("password_hash").notNull(),
   role: text("role").notNull().default("owner"), // owner | agent | caretaker | tenant
+  status: text("status").notNull().default("active"), // active | pending | denied
+  isAdmin: boolean("is_admin").notNull().default(false),
   avatarTone: text("avatar_tone").notNull().default("navy"),
   moveInDate: date("move_in_date"),
   preferredUnit: text("preferred_unit"),

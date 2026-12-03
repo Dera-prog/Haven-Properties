@@ -19,6 +19,7 @@ export function TenantAuthPage() {
   const { login, registerTenant } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [requested, setRequested] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -39,23 +40,21 @@ export function TenantAuthPage() {
     setBusy(true);
     setError(null);
     try {
-      const user =
-        mode === "signin"
-          ? await login(form.email.trim(), form.password)
-          : await registerTenant({
-              name: form.name.trim(),
-              email: form.email.trim(),
-              phone: form.phone.trim(),
-              password: form.password,
-              moveInDate: form.moveInDate || undefined,
-              preferredUnit: form.preferredUnit.trim() || undefined,
-            });
-      if (user.role === "tenant") {
-        if (mode === "signup") sessionStorage.setItem("haven.welcome", "1");
-        navigate("/portal", { replace: true });
+      if (mode === "signin") {
+        const user = await login(form.email.trim(), form.password);
+        navigate(landingFor(user.role), { replace: true });
         return;
       }
-      navigate(landingFor(user.role), { replace: true });
+      await registerTenant({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        password: form.password,
+        moveInDate: form.moveInDate || undefined,
+        preferredUnit: form.preferredUnit.trim() || undefined,
+      });
+      setBusy(false);
+      setRequested(true);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -117,6 +116,37 @@ export function TenantAuthPage() {
             <Logo />
           </div>
 
+          {requested ? (
+            <div className="rounded-2xl border border-line bg-white p-6 text-center shadow-[0_30px_70px_-50px_rgba(16,45,80,0.45)]">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-mint text-forest">
+                <CheckCircle2 size={24} />
+              </span>
+              <h2 className="mt-4 font-display text-[22px] font-bold tracking-[-0.02em] text-ink">
+                Request received
+              </h2>
+              <p className="mt-2 text-[13px] leading-6 text-muted">
+                Thanks{form.name.trim() ? `, ${form.name.trim().split(" ")[0]}` : ""}. Every new Haven account is
+                reviewed before it can sign in, so tenant records stay clean.
+              </p>
+              <p className="mt-3 rounded-xl bg-paper px-3.5 py-3 text-[12px] leading-5 text-ink">
+                Once you are approved, sign in with <span className="font-semibold">{form.email.trim()}</span> and
+                the password you just chose.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setRequested(false);
+                  setError(null);
+                  setBusy(false);
+                  switchMode("signin");
+                }}
+                className="btn-primary mt-5 w-full"
+              >
+                Back to sign in
+              </button>
+            </div>
+          ) : (
+            <>
           <div className="mb-6">
             <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] text-ink">
               {mode === "signin" ? "Welcome back" : "Create your tenant account"}
@@ -261,6 +291,8 @@ export function TenantAuthPage() {
               Go to Haven
             </Link>
           </p>
+            </>
+          )}
         </div>
       </main>
     </div>

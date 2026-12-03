@@ -7,6 +7,7 @@ export type SessionUser = {
   phone?: string | null;
   role: Role;
   workspaceId: string | null;
+  isAdmin?: boolean;
   workspaceName?: string | null;
   moveInDate?: string | null;
   preferredUnit?: string | null;
@@ -18,6 +19,18 @@ export type NotificationSettings = {
   sms: boolean;
   email: boolean;
   reminderDays: number;
+};
+
+export type AccessRequest = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: Role;
+  createdAt: string;
+  moveInDate: string | null;
+  preferredUnit: string | null;
+  workspaceName: string | null;
 };
 
 export type ProfileData = {

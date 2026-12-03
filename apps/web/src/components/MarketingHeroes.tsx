@@ -67,6 +67,76 @@ function BoardRows() {
   );
 }
 
+function EstateBackdrop() {
+  const windows: { x: number; y: number }[] = [];
+  for (const row of [0, 1, 2]) {
+    for (const col of [0, 1, 2, 3, 4, 5]) {
+      windows.push({ x: 812 + col * 52, y: 172 + row * 78 });
+    }
+  }
+
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[420px] overflow-hidden sm:h-[520px]"
+    >
+      <svg
+        viewBox="0 0 1440 460"
+        preserveAspectRatio="xMidYMax slice"
+        className="h-full w-full"
+        fill="none"
+      >
+        <circle cx="1215" cy="96" r="54" fill="#B9DCFF" fillOpacity="0.55" />
+
+        {/* left wing */}
+        <rect x="332" y="262" width="308" height="168" rx="6" fill="#D2E0EF" />
+        <rect x="322" y="250" width="328" height="16" rx="4" fill="#174F8F" fillOpacity="0.22" />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <rect key={`lw-${i}`} x={356 + i * 56} y={292} width={30} height={40} rx="4" fill="#FFFFFF" stroke="#174F8F" strokeOpacity="0.16" />
+        ))}
+        {[0, 1, 2, 3, 4].map((i) => (
+          <rect key={`lw2-${i}`} x={356 + i * 56} y={358} width={30} height={40} rx="4" fill="#FFFFFF" stroke="#174F8F" strokeOpacity="0.16" />
+        ))}
+
+        {/* main block */}
+        <rect x="800" y="158" width="344" height="272" rx="6" fill="#C3D5E9" />
+        <rect x="790" y="144" width="364" height="18" rx="4" fill="#174F8F" fillOpacity="0.24" />
+        <rect x="906" y="158" width="4" height="272" fill="#174F8F" fillOpacity="0.08" />
+        <rect x="1038" y="158" width="4" height="272" fill="#174F8F" fillOpacity="0.08" />
+        {windows.map((win) => (
+          <rect
+            key={`mw-${win.x}-${win.y}`}
+            x={win.x}
+            y={win.y}
+            width={30}
+            height={42}
+            rx="4"
+            fill="#FFFFFF"
+            stroke="#174F8F"
+            strokeOpacity="0.18"
+          />
+        ))}
+        <rect x="930" y="366" width="44" height="64" rx="4" fill="#174F8F" fillOpacity="0.16" />
+
+        {/* right wing */}
+        <rect x="1156" y="300" width="196" height="130" rx="6" fill="#D2E0EF" />
+        <rect x="1146" y="288" width="216" height="16" rx="4" fill="#174F8F" fillOpacity="0.22" />
+        {[0, 1, 2].map((i) => (
+          <rect key={`rw-${i}`} x={1180 + i * 54} y={328} width={30} height={38} rx="4" fill="#FFFFFF" stroke="#174F8F" strokeOpacity="0.16" />
+        ))}
+
+        {/* trees and ground */}
+        <circle cx="262" cy="236" r="34" fill="#2F7D5F" fillOpacity="0.16" />
+        <circle cx="296" cy="258" r="24" fill="#2F7D5F" fillOpacity="0.13" />
+        <rect x="270" y="258" width="6" height="40" rx="3" fill="#174F8F" fillOpacity="0.18" />
+        <circle cx="1380" cy="268" r="30" fill="#2F7D5F" fillOpacity="0.16" />
+        <rect x="1376" y="292" width="6" height="34" rx="3" fill="#174F8F" fillOpacity="0.18" />
+        <path d="M96 430H1356" stroke="#174F8F" strokeOpacity="0.2" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
 export function HeroOptionA() {
   return (
     <section className="relative overflow-hidden bg-paper">
@@ -82,6 +152,8 @@ export function HeroOptionA() {
         aria-hidden
         className="pointer-events-none absolute -right-24 top-24 h-64 w-64 rounded-full bg-lime/50 blur-3xl"
       />
+
+      <EstateBackdrop />
 
       <div className="relative mx-auto max-w-5xl px-5 pb-16 pt-12 text-center sm:pb-24 sm:pt-20">
         <p className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-[12px] font-semibold text-muted shadow-[0_1px_0_rgba(16,45,80,0.04)]">

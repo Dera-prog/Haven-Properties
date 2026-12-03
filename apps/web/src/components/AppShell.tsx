@@ -15,6 +15,7 @@ import {
   Search,
   Settings,
   UserRound,
+  UserRoundCheck,
   TrendingUp,
   Wrench,
   X,
@@ -74,6 +75,7 @@ const pageMeta: { match: RegExp; title: string; subtitle: string }[] = [
   { match: /^\/app\/repairs\/[^/]+$/, title: "Complaint", subtitle: "Thread, status and next step" },
   { match: /^\/app\/repairs$/, title: "Complaints", subtitle: "Every complaint has an owner" },
   { match: /^\/app\/reports$/, title: "Reports", subtitle: "Owner statements, ready to share" },
+  { match: /^\/app\/registrations$/, title: "Access requests", subtitle: "Approve who can use Haven" },
   { match: /^\/app\/account$/, title: "Account", subtitle: "Your identity, portfolio and history" },
   { match: /^\/app\/settings$/, title: "Settings", subtitle: "Workspace, notifications and team" },
   { match: /^\/app\/profile$/, title: "Profile", subtitle: "Your account and how you appear" },
@@ -108,6 +110,14 @@ export function AppShell() {
     enabled: Boolean(user),
   });
 
+  const { data: pendingAccess } = useQuery({
+    queryKey: ["admin-pending-count"],
+    queryFn: () => api<{ pending: number }>("/admin/registrations/count"),
+    enabled: Boolean(user?.isAdmin),
+    refetchInterval: 60_000,
+  });
+  const pendingCount = pendingAccess?.pending ?? 0;
+
   const actions = useMemo<ShellActions>(
     () => ({
       openRecord: (leaseId) => {
@@ -138,8 +148,15 @@ export function AppShell() {
   }, [location.pathname]);
 
   const initials = user?.name ?? "Haven";
-  const navItems =
+  const roleNavItems =
     user?.role === "agent" ? baseNavItems.filter((item) => item.to !== "/app/repairs") : baseNavItems;
+  const navItems = user?.isAdmin
+    ? [
+        roleNavItems[0],
+        { to: "/app/registrations", label: "Access requests", icon: UserRoundCheck },
+        ...roleNavItems.slice(1),
+      ]
+    : roleNavItems;
 
   return (
     <ShellContext.Provider value={actions}>
@@ -163,6 +180,11 @@ export function AppShell() {
                   {item.label === "Complaints" && dashboard?.stats.openRepairs ? (
                     <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-navy">
                       {dashboard.stats.openRepairs}
+                    </span>
+                  ) : null}
+                  {item.label === "Access requests" && pendingCount > 0 ? (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-lime px-1.5 text-[11px] font-bold text-navy">
+                      {pendingCount}
                     </span>
                   ) : null}
                 </NavLink>
@@ -273,7 +295,7 @@ export function AppShell() {
                 aria-label="Notifications"
               >
                 <Bell size={17} />
-                {dashboard?.activity?.length ? (
+                {dashboard?.activity?.length || pendingCount > 0 ? (
                   <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-danger ring-2 ring-white" />
                 ) : null}
               </button>
@@ -303,7 +325,7 @@ export function AppShell() {
                 aria-label="Notifications"
               >
                 <Bell size={18} />
-                {dashboard?.activity?.length ? (
+                {dashboard?.activity?.length || pendingCount > 0 ? (
                   <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-danger" />
                 ) : null}
               </button>
@@ -360,6 +382,20 @@ export function AppShell() {
                       >
                         <BarChart3 size={15} /> Reports
                       </Link>
+                      {user?.isAdmin ? (
+                        <Link
+                          to="/app/registrations"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-paper"
+                        >
+                          <UserRoundCheck size={15} /> Access requests
+                          {pendingCount > 0 ? (
+                            <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-soft px-1.5 text-[10px] font-bold text-danger">
+                              {pendingCount}
+                            </span>
+                          ) : null}
+                        </Link>
+                      ) : null}
                       <Link
                         to="/app/settings"
                         onClick={() => setMenuOpen(false)}
@@ -444,6 +480,7 @@ export function AppShell() {
       <NotificationsModal
         open={bellOpen}
         onClose={() => setBellOpen(false)}
+        pendingCount={pendingCount}
         activity={(user?.role === "agent"
           ? (dashboard?.activity ?? []).filter((item) => item.type !== "repair")
           : dashboard?.activity ?? [])}
@@ -612,15 +649,36 @@ function NotificationsModal({
   onClose,
   activity,
   subtitle,
+  pendingCount,
 }: {
   open: boolean;
   onClose: () => void;
   activity: DashboardData["activity"];
   subtitle: string;
+  pendingCount: number;
 }) {
   return (
     <Modal open={open} onClose={onClose} title="Notifications" subtitle={subtitle} size="sm">
       <div className="space-y-3">
+        {pendingCount > 0 ? (
+          <Link
+            to="/app/registrations"
+            onClick={onClose}
+            className="flex items-start gap-3 rounded-xl border border-[#F0DCB4] bg-[#FDF6E7] px-3 py-3 transition hover:bg-[#FBEFD7]"
+          >
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBE7C4] text-[#A65F00]">
+              <UserRoundCheck size={15} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[13px] font-semibold text-ink">
+                {pendingCount} access {pendingCount === 1 ? "request" : "requests"} waiting
+              </span>
+              <span className="block text-[12px] text-muted">
+                Review and approve who can sign in to Haven.
+              </span>
+            </span>
+          </Link>
+        ) : null}
         {activity.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-muted">No activity yet.</p>
         ) : (

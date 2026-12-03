@@ -34,6 +34,7 @@ import { PropertyDetailPage } from "./pages/PropertyDetailPage";
 import { PropertyStatusPage } from "./pages/PropertyStatusPage";
 import { PublicReceiptPage } from "./pages/PublicReceiptPage";
 import { ReceiptPage } from "./pages/ReceiptPage";
+import { RegistrationsPage } from "./pages/RegistrationsPage";
 import { RepairDetailPage } from "./pages/RepairDetailPage";
 import { RepairComposePage } from "./pages/RepairComposePage";
 import { RepairsPage } from "./pages/RepairsPage";
@@ -155,6 +156,7 @@ export function App() {
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="receipts/:id" element={<ReceiptPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route path="registrations" element={<RegistrationsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="account" element={<AccountPage />} />
         <Route path="profile" element={<ProfilePage />} />

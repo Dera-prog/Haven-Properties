@@ -79,22 +79,6 @@ function PhoneFrame({ option }: { option: OptionKey }) {
   );
 }
 
-function ReviewBlock({ option }: { option: OptionKey }) {
-  const meta = options[option];
-  return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_0_rgba(16,45,80,0.04)]">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line/70 px-5 py-4 sm:px-6">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">{meta.label}</p>
-          <h2 className="mt-1 font-display text-[20px] font-bold tracking-[-0.02em]">{meta.title}</h2>
-        </div>
-        <p className="max-w-md text-[12px] leading-6 text-muted">{meta.body}</p>
-      </div>
-      <DesktopFrame option={option} />
-    </section>
-  );
-}
-
 export function HeroLabPage() {
   const [params] = useSearchParams();
   const isFrame = params.get("frame") === "1";
@@ -148,8 +132,12 @@ export function HeroLabPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-8 px-5 py-8">
-        <ReviewBlock option="a" />
-        <ReviewBlock option="b" />
+        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_0_rgba(16,45,80,0.04)]">
+          <DesktopFrame option="a" />
+        </section>
+        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_0_rgba(16,45,80,0.04)]">
+          <DesktopFrame option="b" />
+        </section>
 
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">

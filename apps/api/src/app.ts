@@ -16,6 +16,7 @@ import { portalRoutes } from "./routes/portal.js";
 import { reminderRoutes } from "./routes/reminders.js";
 import { whatsappRoutes } from "./routes/whatsapp.js";
 import { cronRoutes } from "./routes/cron.js";
+import { adminRoutes } from "./routes/admin.js";
 
 export async function buildApp() {
   const app = Fastify({ logger: false, bodyLimit: 6 * 1024 * 1024 });
@@ -68,6 +69,7 @@ export async function buildApp() {
   app.get("/api/health", async () => ({ ok: true, service: "haven-api" }));
 
   await app.register(authRoutes, { prefix: "/api" });
+  await app.register(adminRoutes, { prefix: "/api" });
   await app.register(dashboardRoutes, { prefix: "/api" });
   await app.register(historyRoutes, { prefix: "/api" });
   await app.register(dealRoutes, { prefix: "/api" });

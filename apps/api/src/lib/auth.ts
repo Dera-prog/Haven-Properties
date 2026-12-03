@@ -9,6 +9,7 @@ export type SessionUser = {
   email: string;
   role: "owner" | "agent" | "caretaker" | "tenant";
   workspaceId: string | null;
+  isAdmin?: boolean;
 };
 
 export function hashPassword(password: string): string {

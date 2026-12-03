@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "../db/index.js";
 import { activity, properties, tenants, userSettings, users, workspaces } from "../db/schema.js";
 import { hashPassword, signToken, verifyPassword, type SessionUser } from "../lib/auth.js";
-import { requireUser } from "../lib/guards.js";
+import { isAdminAccount, requireUser } from "../lib/guards.js";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -40,6 +40,19 @@ export async function authRoutes(app: FastifyInstance) {
     if (!user || !verifyPassword(body.password, user.passwordHash)) {
       return reply.code(401).send({ error: "invalid_credentials", message: "Email or password is incorrect" });
     }
+    if (user.status === "pending") {
+      return reply.code(403).send({
+        error: "pending_approval",
+        message:
+          "Your access request is still waiting for approval. Once the Haven team approves it, sign in with the same email and password.",
+      });
+    }
+    if (user.status === "denied") {
+      return reply.code(403).send({
+        error: "access_denied",
+        message: "Your access request was declined. Email support@haven.ng if you think this is a mistake.",
+      });
+    }
     const [workspace] = user.workspaceId
       ? await db.select().from(workspaces).where(eq(workspaces.id, user.workspaceId)).limit(1)
       : [];
@@ -49,6 +62,7 @@ export async function authRoutes(app: FastifyInstance) {
       email: user.email,
       role: user.role as SessionUser["role"],
       workspaceId: user.workspaceId,
+      isAdmin: isAdminAccount({ email: user.email, isAdmin: user.isAdmin }),
     };
     return {
       token: signToken(session),
@@ -78,20 +92,15 @@ export async function authRoutes(app: FastifyInstance) {
         phone: body.phone.trim(),
         passwordHash: hashPassword(body.password),
         role,
+        status: "pending",
       })
       .returning();
     await db.insert(userSettings).values({ userId: user.id });
 
-    const session: SessionUser = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role,
-      workspaceId: workspace.id,
-    };
-    return reply.code(201).send({
-      token: signToken(session),
-      user: { ...session, phone: user.phone, workspaceName: workspace.name },
+    return reply.code(202).send({
+      status: "pending",
+      message:
+        "Request received. The Haven team reviews every new account — once yours is approved, sign in with the email and password you just used.",
     });
   });
 
@@ -114,28 +123,17 @@ export async function authRoutes(app: FastifyInstance) {
         phone: body.phone.trim(),
         passwordHash: hashPassword(body.password),
         role: "tenant",
+        status: "pending",
         moveInDate: body.moveInDate ?? null,
         preferredUnit: body.preferredUnit || null,
       })
       .returning();
     await db.insert(userSettings).values({ userId: user.id });
 
-    const session: SessionUser = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: "tenant",
-      workspaceId: null,
-    };
-    return reply.code(201).send({
-      token: signToken(session),
-      user: {
-        ...session,
-        phone: user.phone,
-        workspaceName: null,
-        moveInDate: user.moveInDate,
-        preferredUnit: user.preferredUnit,
-      },
+    return reply.code(202).send({
+      status: "pending",
+      message:
+        "Request received. The Haven team reviews every new account — once yours is approved, sign in with the email and password you just used.",
     });
   });
 

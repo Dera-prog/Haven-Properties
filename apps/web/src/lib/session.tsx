@@ -13,7 +13,7 @@ type AuthContextValue = {
     password: string;
     role?: "owner" | "agent";
     workspaceName?: string;
-  }) => Promise<SessionUser>;
+  }) => Promise<{ status: "pending"; message: string }>;
   registerTenant: (input: {
     name: string;
     email: string;
@@ -21,7 +21,7 @@ type AuthContextValue = {
     password: string;
     moveInDate?: string;
     preferredUnit?: string;
-  }) => Promise<SessionUser>;
+  }) => Promise<{ status: "pending"; message: string }>;
   refresh: () => Promise<SessionUser | null>;
   logout: () => void;
 };
@@ -79,23 +79,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const register = useCallback<AuthContextValue["register"]>(async (input) => {
-    const result = await api<{ token: string; user: SessionUser }>("/auth/register", {
+    return api<{ status: "pending"; message: string }>("/auth/register", {
       method: "POST",
       body: JSON.stringify(input),
     });
-    setSession(result.token, result.user);
-    setUser(result.user);
-    return result.user;
   }, []);
 
   const registerTenant = useCallback<AuthContextValue["registerTenant"]>(async (input) => {
-    const result = await api<{ token: string; user: SessionUser }>("/auth/tenant/register", {
+    return api<{ status: "pending"; message: string }>("/auth/tenant/register", {
       method: "POST",
       body: JSON.stringify(input),
     });
-    setSession(result.token, result.user);
-    setUser(result.user);
-    return result.user;
   }, []);
 
   const refresh = useCallback(async () => {

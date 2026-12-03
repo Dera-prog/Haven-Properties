@@ -45,6 +45,7 @@ export function LoginPage() {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [requested, setRequested] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -85,18 +86,19 @@ export function LoginPage() {
           moveInDate: form.moveInDate || undefined,
           preferredUnit: form.preferredUnit.trim() || undefined,
         });
-        sessionStorage.setItem("haven.welcome", "1");
-        navigate("/portal", { replace: true });
+        setBusy(false);
+        setRequested(true);
         return;
       }
-      const user = await register({
+      await register({
         name: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         password: form.password,
         role: account === "agent" ? "agent" : "owner",
       });
-      navigate(redirectTo ?? landingFor(user.role), { replace: true });
+      setBusy(false);
+      setRequested(true);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -161,6 +163,37 @@ export function LoginPage() {
             <Logo />
           </div>
 
+          {requested ? (
+            <div className="rounded-2xl border border-line bg-white p-6 text-center shadow-[0_30px_70px_-50px_rgba(16,45,80,0.45)]">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-mint text-forest">
+                <CheckCircle2 size={24} />
+              </span>
+              <h2 className="mt-4 font-display text-[22px] font-bold tracking-[-0.02em] text-ink">
+                Request received
+              </h2>
+              <p className="mt-2 text-[13px] leading-6 text-muted">
+                Thanks{form.name.trim() ? `, ${form.name.trim().split(" ")[0]}` : ""}. Every new Haven account is
+                reviewed before it can sign in — that keeps the rent records clean.
+              </p>
+              <p className="mt-3 rounded-xl bg-paper px-3.5 py-3 text-[12px] leading-5 text-ink">
+                Once you are approved, sign in with <span className="font-semibold">{form.email.trim()}</span> and
+                the password you just chose.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setRequested(false);
+                  setMode("signin");
+                  setError(null);
+                  setBusy(false);
+                }}
+                className="btn-primary mt-5 w-full"
+              >
+                Back to sign in
+              </button>
+            </div>
+          ) : (
+            <>
           <div className="mb-6">
             <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] text-ink">
               {mode === "signin" ? "Welcome back" : accountCopy[account].title}
@@ -337,6 +370,8 @@ export function LoginPage() {
               Open your tenant portal
             </Link>
           </p>
+            </>
+          )}
         </div>
       </main>
     </div>

@@ -10,6 +10,15 @@ declare module "fastify" {
   }
 }
 
+export function isAdminAccount(user: { email: string; isAdmin?: boolean }): boolean {
+  if (user.isAdmin) return true;
+  const configured = (process.env.ADMIN_EMAILS ?? "ngozi@haven.ng")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  return configured.includes(user.email.toLowerCase());
+}
+
 export async function requireUser(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   const header = request.headers.authorization;
   const token = header?.startsWith("Bearer ") ? header.slice(7) : null;
@@ -19,12 +28,26 @@ export async function requireUser(request: FastifyRequest, reply: FastifyReply):
     return;
   }
   const [row] = await db
-    .select({ role: users.role, name: users.name, email: users.email, workspaceId: users.workspaceId })
+    .select({
+      role: users.role,
+      name: users.name,
+      email: users.email,
+      workspaceId: users.workspaceId,
+      status: users.status,
+      isAdmin: users.isAdmin,
+    })
     .from(users)
     .where(eq(users.id, session.id))
     .limit(1);
   if (!row) {
     reply.code(401).send({ error: "unauthorized", message: "Account no longer exists" });
+    return;
+  }
+  if (row.status !== "active") {
+    reply.code(403).send({
+      error: "account_inactive",
+      message: "Your access request is not approved yet. The Haven team reviews every request.",
+    });
     return;
   }
   request.user = {
@@ -33,7 +56,16 @@ export async function requireUser(request: FastifyRequest, reply: FastifyReply):
     email: row.email,
     role: row.role as SessionUser["role"],
     workspaceId: row.workspaceId,
+    isAdmin: isAdminAccount(row),
   };
+}
+
+export async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  await requireUser(request, reply);
+  if (reply.sent) return;
+  if (!request.user?.isAdmin) {
+    reply.code(403).send({ error: "forbidden", message: "Only the platform owner can review access requests" });
+  }
 }
 
 export function requireRole(...roles: SessionUser["role"][]) {
