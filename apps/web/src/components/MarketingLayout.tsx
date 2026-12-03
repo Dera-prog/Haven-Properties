@@ -5,6 +5,7 @@ import { clsx } from "clsx";
 import { Logo } from "./ui";
 
 const navItems = [
+  { to: "/tour", label: "Tour" },
   { to: "/features", label: "Features" },
   { to: "/pricing", label: "Pricing" },
   { to: "/about", label: "About" },
@@ -116,6 +117,7 @@ export function MarketingLayout() {
           <FooterColumn
             title="Product"
             links={[
+              { to: "/tour", label: "Product tour" },
               { to: "/features", label: "Features" },
               { to: "/pricing", label: "Pricing" },
               { to: "/features#receipts", label: "Receipts & records" },

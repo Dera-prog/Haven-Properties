@@ -26,6 +26,7 @@ import { MarketingAboutPage } from "./pages/MarketingAboutPage";
 import { MarketingContactPage } from "./pages/MarketingContactPage";
 import { MarketingFeaturesPage } from "./pages/MarketingFeaturesPage";
 import { MarketingHomePage } from "./pages/MarketingHomePage";
+import { MarketingTourPage } from "./pages/MarketingTourPage";
 import { MarketingPricingPage } from "./pages/MarketingPricingPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -116,6 +117,7 @@ export function App() {
       <Routes>
       <Route element={<MarketingLayout />}>
         <Route path="/" element={<MarketingHomePage />} />
+        <Route path="/tour" element={<MarketingTourPage />} />
         <Route path="/features" element={<MarketingFeaturesPage />} />
         <Route path="/pricing" element={<MarketingPricingPage />} />
         <Route path="/about" element={<MarketingAboutPage />} />
