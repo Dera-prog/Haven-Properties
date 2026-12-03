@@ -99,7 +99,7 @@ export function SettlementsPage() {
               <p className="text-[11px] uppercase tracking-[0.1em] text-muted">Paid out</p>
               <p className="mt-1 font-display text-[19px] font-bold text-[#226B4F]">{naira(data?.totals.paidKobo ?? 0)}</p>
             </div>
-            <div className="card p-4">
+            <div className="card col-span-2 p-4 lg:col-span-1">
               <p className="text-[11px] uppercase tracking-[0.1em] text-muted">Still to pay</p>
               <p className="mt-1 font-display text-[19px] font-bold text-[#A65F00]">{naira(data?.totals.pendingKobo ?? 0)}</p>
               {(data?.totals.carryoverKobo ?? 0) > 0 ? (

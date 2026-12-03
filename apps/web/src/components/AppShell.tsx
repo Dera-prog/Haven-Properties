@@ -379,6 +379,13 @@ export function AppShell() {
                         <UserRound size={15} /> Profile
                       </Link>
                       <Link
+                        to="/app/settlements"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-paper"
+                      >
+                        <Wallet size={15} /> Settlements
+                      </Link>
+                      <Link
                         to="/app/reports"
                         onClick={() => setMenuOpen(false)}
                         className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-paper"
