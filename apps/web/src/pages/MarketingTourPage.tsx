@@ -121,6 +121,31 @@ function useWalkthroughProgress() {
   return { trackRef, progress };
 }
 
+function useParallax(speed = 0.08, max = 120) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const element = ref.current;
+    if (!element) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const offset = Math.min(max, Math.max(0, window.scrollY * speed));
+      element.style.transform = `translate3d(0, ${offset}px, 0)`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [speed, max]);
+  return ref;
+}
+
 function CountUp({
   to,
   prefix = "",
@@ -183,7 +208,7 @@ function CountUp({
 function PhoneFrame({ active = 0, compact = false }: { active?: number; compact?: boolean }) {
   return (
     <div
-      className={`relative mx-auto rounded-[2.6rem] border border-[#0d1b2a]/10 bg-[#0d1b2a] p-2.5 shadow-[0_40px_90px_-40px_rgba(16,45,80,0.65)] ${
+      className={`tour-float-slow relative mx-auto rounded-[2.6rem] border border-[#0d1b2a]/10 bg-[#0d1b2a] p-2.5 shadow-[0_40px_90px_-40px_rgba(16,45,80,0.65)] ${
         compact ? "w-[268px]" : "w-[300px]"
       }`}
     >
@@ -197,14 +222,14 @@ function PhoneFrame({ active = 0, compact = false }: { active?: number; compact?
           </span>
         </div>
         <div className="relative h-[calc(100%-28px)]">
-          <div className={`absolute inset-0 transition-all duration-500 ${active === 0 ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
-            <CollectScreen />
+          <div className={`absolute inset-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${active === 0 ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-8 scale-[0.97] opacity-0"}`}>
+            <CollectScreen key={active === 0 ? "on" : "off"} />
           </div>
-          <div className={`absolute inset-0 transition-all duration-500 ${active === 1 ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
-            <OwnerScreen />
+          <div className={`absolute inset-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${active === 1 ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-8 scale-[0.97] opacity-0"}`}>
+            <OwnerScreen key={active === 1 ? "on" : "off"} />
           </div>
-          <div className={`absolute inset-0 transition-all duration-500 ${active === 2 ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
-            <TenantScreen />
+          <div className={`absolute inset-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${active === 2 ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-8 scale-[0.97] opacity-0"}`}>
+            <TenantScreen key={active === 2 ? "on" : "off"} />
           </div>
         </div>
       </div>
@@ -243,15 +268,22 @@ function CollectScreen() {
           { label: "Transfer sent", done: true },
           { label: "Confirmed by Haven", done: true },
           { label: "Receipt issued", done: false },
-        ].map((row) => (
-          <div key={row.label} className="flex items-center gap-2.5">
-            <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full ${
-                row.done ? "bg-[#DCEFE5] text-forest" : "bg-[#EAF2FB] text-brand"
-              }`}
-            >
-              <CheckCircle2 size={12} />
-            </span>
+        ].map((row, index) => (
+          <div
+            key={row.label}
+            className="tour-row flex items-center gap-2.5"
+            style={{ animationDelay: `${index * 130 + 120}ms` }}
+          >
+            {row.done ? (
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#DCEFE5] text-forest">
+                <CheckCircle2 size={12} />
+              </span>
+            ) : (
+              <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-[#EAF2FB] text-brand">
+                <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-3 w-3 rounded-full bg-brand/30" />
+                <CheckCircle2 size={12} className="relative" />
+              </span>
+            )}
             <span className="text-[11px] font-medium text-ink">{row.label}</span>
           </div>
         ))}
@@ -259,8 +291,9 @@ function CollectScreen() {
       <button
         type="button"
         tabIndex={-1}
-        className="mt-auto flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand text-[12px] font-semibold text-white"
+        className="relative mt-auto flex h-10 items-center justify-center gap-1.5 overflow-hidden rounded-xl bg-brand text-[12px] font-semibold text-white"
       >
+        <span className="tour-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/25 blur-md" aria-hidden="true" />
         Pay ₦150,000 <ArrowRight size={13} />
       </button>
       <p className="mt-2 text-center text-[9px] text-muted">Payments are confirmed and receipted automatically</p>
@@ -277,7 +310,7 @@ function OwnerScreen() {
         <p className="text-[10px] uppercase tracking-[0.14em] text-white/60">December · rent collected</p>
         <p className="mt-1 font-display text-[24px] font-bold">₦1,640,000</p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
-          <div className="h-full w-[32%] rounded-full bg-[#B9DCFF]" />
+          <div className="tour-fill h-full w-[32%] rounded-full bg-[#B9DCFF]" />
         </div>
         <p className="mt-1.5 text-[9px] text-white/60">32% of ₦5,170,000 expected</p>
       </div>
@@ -285,8 +318,8 @@ function OwnerScreen() {
         {bars.map((height, index) => (
           <span
             key={index}
-            className={`tour-bar flex-1 rounded-t-[3px] ${index === 11 ? "bg-[#B9DCFF]" : "bg-brand/70"}`}
-            style={{ height: `${height}%`, animationDelay: `${index * 40}ms` }}
+            className={`tour-bar-live flex-1 rounded-t-[3px] ${index === 11 ? "bg-[#B9DCFF]" : "bg-brand/70"}`}
+            style={{ height: `${height}%`, animationDelay: `${index * 40}ms, ${index * 40}ms` }}
           />
         ))}
       </div>
@@ -332,7 +365,7 @@ function TenantScreen() {
             <p className="text-[9px] uppercase tracking-[0.14em] text-white/60">December rent</p>
             <p className="mt-1 font-display text-[24px] font-bold">₦0 due</p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#B9DCFF] px-2 py-1 text-[9px] font-bold text-navy">
+          <span className="tour-pop inline-flex items-center gap-1 rounded-full bg-[#B9DCFF] px-2 py-1 text-[9px] font-bold text-navy">
             <CheckCircle2 size={10} /> Paid
           </span>
         </div>
@@ -355,8 +388,12 @@ function TenantScreen() {
           { amount: "₦150,000", date: "03 Dec · December rent" },
           { amount: "₦150,000", date: "05 Nov · November rent" },
           { amount: "₦150,000", date: "05 Oct · October rent" },
-        ].map((row) => (
-          <div key={row.date} className="flex items-center gap-2 rounded-xl border border-line/70 px-2.5 py-2">
+        ].map((row, index) => (
+          <div
+            key={row.date}
+            className="tour-row flex items-center gap-2 rounded-xl border border-line/70 px-2.5 py-2"
+            style={{ animationDelay: `${index * 140 + 150}ms` }}
+          >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-mint text-forest">
               <ReceiptText size={11} />
             </span>
@@ -391,7 +428,13 @@ function HeroMockup() {
           <span className="ml-2 flex-1 truncate rounded-md bg-paper px-2.5 py-1 text-[9px] text-muted">
             haven.ng/app/dashboard
           </span>
-          <span className="chip bg-mint text-forest">Live</span>
+          <span className="chip inline-flex items-center gap-1.5 bg-mint text-forest">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-forest/70" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-forest" />
+            </span>
+            Live
+          </span>
         </div>
         <div className="p-4 text-ink sm:p-5">
           <div className="flex items-start justify-between gap-3">
@@ -428,8 +471,8 @@ function HeroMockup() {
               {bars.map((height, index) => (
                 <span
                   key={index}
-                  className={`tour-bar flex-1 rounded-t-[3px] ${index === 11 ? "bg-[#B9DCFF]" : "bg-brand/75"}`}
-                  style={{ height: `${height}%`, animationDelay: `${index * 50}ms` }}
+                  className={`tour-bar-live flex-1 rounded-t-[3px] ${index === 11 ? "bg-[#B9DCFF]" : "bg-brand/75"}`}
+                  style={{ height: `${height}%`, animationDelay: `${index * 50}ms, ${index * 50}ms` }}
                 />
               ))}
             </div>
@@ -459,7 +502,11 @@ function HeroMockup() {
       >
         <p className="text-[8px] font-semibold uppercase tracking-[0.14em] text-muted">Payout recorded</p>
         <p className="mt-0.5 flex items-center gap-1.5 text-[10px] font-semibold text-ink">
-          <CheckCircle2 size={12} className="text-forest" /> ₦10.3M · Chief Adebayo
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-forest/70" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-forest" />
+          </span>
+          ₦10.3M · Chief Adebayo
         </p>
       </div>
     </div>
@@ -475,6 +522,7 @@ export function MarketingTourPage() {
   });
   useReveal();
   const { trackRef, progress } = useWalkthroughProgress();
+  const parallaxRef = useParallax(0.07, 110);
   const stepRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [activeStep, setActiveStep] = useState(0);
 
@@ -512,9 +560,12 @@ export function MarketingTourPage() {
   return (
     <div className="overflow-x-clip">
       <section className="relative overflow-hidden bg-[linear-gradient(180deg,#E8F2FC_0%,#F5F6F3_58%,#EAF3ED_100%)]">
-        <div className="pointer-events-none absolute -left-24 top-10 h-[420px] w-[420px] rounded-full bg-[#174F8F]/10 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-28 top-40 h-[460px] w-[460px] rounded-full bg-[#B9DCFF]/60 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute bottom-0 left-1/3 h-[300px] w-[300px] rounded-full bg-[#DCEFE5]/80 blur-3xl" aria-hidden="true" />
+        <div className="tour-drift pointer-events-none absolute -left-24 top-10 h-[420px] w-[420px] rounded-full bg-[#174F8F]/10 blur-3xl" aria-hidden="true" />
+        <div className="tour-drift-slow pointer-events-none absolute -right-28 top-40 h-[460px] w-[460px] rounded-full bg-[#B9DCFF]/60 blur-3xl" aria-hidden="true" />
+        <div className="tour-drift pointer-events-none absolute bottom-0 left-1/3 h-[300px] w-[300px] rounded-full bg-[#DCEFE5]/80 blur-3xl" aria-hidden="true" style={{ animationDelay: "-6s" }} />
+        <div className="pointer-events-none absolute right-[12%] top-[46%] hidden h-[440px] w-[440px] rounded-full border border-brand/10 sm:block [mask-image:radial-gradient(circle,transparent_55%,black_65%)]" aria-hidden="true">
+          <div className="tour-spin-slow h-full w-full rounded-full border-t-2 border-brand/25" />
+        </div>
 
         <div className="relative mx-auto max-w-6xl px-5 pb-0 pt-14 sm:pt-20">
           <div className="mx-auto max-w-3xl text-center">
@@ -526,7 +577,9 @@ export function MarketingTourPage() {
               <br />
               It’s Time To{" "}
               <span className="relative inline-block px-2">
-                <span className="tour-marker absolute inset-0 -rotate-[1.5deg] rounded-lg bg-brand" aria-hidden="true" />
+                <span className="tour-marker absolute inset-0 -rotate-[1.5deg] overflow-hidden rounded-lg bg-brand" aria-hidden="true">
+                  <span className="tour-sheen absolute inset-y-0 left-0 w-1/3 bg-white/20 blur-md" />
+                </span>
                 <span className="relative text-white">See It.</span>
               </span>
             </h1>
@@ -558,12 +611,39 @@ export function MarketingTourPage() {
           </div>
 
           <div className="tour-rise relative mx-auto mt-12 max-w-[820px] px-2 sm:mt-14" style={{ animationDelay: "380ms" }}>
-            <HeroMockup />
+            <div ref={parallaxRef} className="will-change-transform">
+              <HeroMockup />
+            </div>
           </div>
           <div className="flex justify-center pb-10 pt-8 text-muted" aria-hidden="true">
             <span className="tour-bob inline-flex h-10 w-6 items-start justify-center rounded-full border border-muted/30 p-1.5">
               <span className="h-2 w-1 rounded-full bg-muted/60" />
             </span>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="What Haven handles" className="relative overflow-hidden bg-[#102D50] py-3.5">
+        <div className="tour-marquee-wrap flex overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_7%,black_93%,transparent)]">
+          <div className="tour-marquee flex w-max shrink-0 items-center gap-9 pr-9">
+            {[...Array(2)].flatMap((_, copy) =>
+              [
+                "Bank transfer confirmed",
+                "Verified receipt issued",
+                "₦10.3M payout recorded",
+                "WhatsApp reminder delivered",
+                "Owner statement printed",
+                "Repair routed to the caretaker",
+                "Carry-over tracked to the naira",
+              ].map((phrase) => (
+                <span key={`${copy}-${phrase}`} className="flex items-center gap-9 text-[12px] font-medium tracking-wide text-white/65">
+                  <span className="flex items-center gap-2.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#B9DCFF]" />
+                    {phrase}
+                  </span>
+                </span>
+              )),
+            )}
           </div>
         </div>
       </section>
@@ -616,8 +696,9 @@ export function MarketingTourPage() {
                   >
                     <div className="flex items-center gap-3" data-reveal>
                       <span
+                        key={`${index}-${index === activeStep}`}
                         className={`flex h-10 w-10 items-center justify-center rounded-xl font-display text-[13px] font-bold transition-colors ${
-                          index === activeStep ? "bg-brand text-white" : "bg-[#EAF2FB] text-brand"
+                          index === activeStep ? "tour-pop bg-brand text-white" : "bg-[#EAF2FB] text-brand"
                         }`}
                       >
                         {step.number}
@@ -647,8 +728,10 @@ export function MarketingTourPage() {
         </div>
       </section>
 
-      <section className="bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] text-white">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] text-white">
+        <div className="tour-drift-slow pointer-events-none absolute -left-24 top-0 h-[380px] w-[380px] rounded-full bg-[#B9DCFF]/10 blur-3xl" aria-hidden="true" />
+        <div className="tour-sheen pointer-events-none absolute -inset-y-10 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent" aria-hidden="true" />
+        <div className="relative mx-auto max-w-6xl px-5 py-16 sm:py-20">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between" data-reveal>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">Proof, not promises</p>
@@ -664,8 +747,13 @@ export function MarketingTourPage() {
               { label: "Rent settled", value: 99, suffix: "%" },
               { label: "Months of records", value: 11 },
               { label: "Portfolios on the board", value: 7 },
-            ].map((stat) => (
-              <div key={stat.label} className="rounded-2xl bg-white/[0.07] px-5 py-5 ring-1 ring-white/10" data-reveal>
+            ].map((stat, index) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl bg-white/[0.07] px-5 py-5 ring-1 ring-white/10"
+                data-reveal
+                style={{ transitionDelay: `${index * 90}ms` }}
+              >
                 <dd className="font-display text-[32px] font-bold tracking-[-0.03em] text-[#B9DCFF]">
                   <CountUp to={stat.value} prefix={stat.prefix} suffix={stat.suffix} decimals={stat.decimals} />
                 </dd>
@@ -723,7 +811,7 @@ export function MarketingTourPage() {
                 data-reveal
                 style={{ transitionDelay: `${index * 40}ms` }}
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand transition group-hover:bg-brand group-hover:text-white">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF2FB] text-brand transition duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-brand group-hover:text-white">
                   <feature.icon size={19} />
                 </span>
                 <h3 className="mt-4 font-display text-[17px] font-bold text-ink">{feature.title}</h3>
@@ -766,7 +854,8 @@ export function MarketingTourPage() {
       <section className="bg-paper">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
           <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#1B5DA6] via-[#174F8F] to-[#102D50] px-6 py-12 text-white sm:px-12 sm:py-16" data-reveal>
-            <div className="pointer-events-none absolute -right-20 -top-24 h-[320px] w-[320px] rounded-full bg-[#B9DCFF]/20 blur-3xl" aria-hidden="true" />
+            <div className="tour-drift pointer-events-none absolute -right-20 -top-24 h-[320px] w-[320px] rounded-full bg-[#B9DCFF]/20 blur-3xl" aria-hidden="true" />
+            <div className="tour-sheen pointer-events-none absolute -inset-y-10 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent" aria-hidden="true" />
             <div className="relative max-w-xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">Your next rent cycle</p>
               <h2 className="mt-3 font-display text-[30px] font-bold leading-tight tracking-[-0.02em] sm:text-[40px]">
@@ -777,7 +866,8 @@ export function MarketingTourPage() {
                 settlements line up.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <Link to="/login?mode=signup" className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-[14px] font-semibold text-navy transition hover:bg-white/90">
+                <Link to="/login?mode=signup" className="relative inline-flex h-12 items-center gap-2 overflow-hidden rounded-xl bg-white px-6 text-[14px] font-semibold text-navy transition hover:bg-white/90">
+                  <span className="tour-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-brand/10 blur-md" aria-hidden="true" />
                   Create a workspace <ArrowRight size={15} />
                 </Link>
                 <Link to="/pricing" className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/25 px-6 text-[14px] font-semibold text-white transition hover:bg-white/10">
@@ -786,7 +876,7 @@ export function MarketingTourPage() {
               </div>
             </div>
             <div className="pointer-events-none absolute -bottom-24 right-2 hidden w-[260px] rotate-6 sm:block lg:right-10" aria-hidden="true">
-              <div className="rounded-[2rem] border border-white/20 bg-white/10 p-3 backdrop-blur">
+              <div className="tour-float rounded-[2rem] border border-white/20 bg-white/10 p-3 backdrop-blur" style={{ animationDelay: "0.8s" }}>
                 <div className="rounded-[1.4rem] bg-white p-4 text-ink shadow-2xl">
                   <p className="text-[9px] uppercase tracking-[0.12em] text-muted">Settlement</p>
                   <p className="mt-1 text-[11px] font-semibold">Mrs. Folake Ajayi</p>
