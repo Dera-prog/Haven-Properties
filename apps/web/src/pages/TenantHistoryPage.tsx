@@ -115,7 +115,7 @@ export function TenantHistoryPage() {
           <section className="card p-5">
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="font-display text-[17px] font-semibold text-ink">Last 12 months</h2>
+                <h2 className="font-display text-[17px] font-semibold text-ink">Rent trend</h2>
                 <p className="text-[12px] text-muted">What you paid against what was due.</p>
               </div>
               <CalendarDays size={18} className="text-muted" />

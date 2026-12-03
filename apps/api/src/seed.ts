@@ -232,6 +232,7 @@ async function main() {
 
   let accountSeed = 3021450000;
   let leaseCount = 0;
+  const dealActivity: (typeof activity.$inferInsert)[] = [];
 
   for (const spec of portfolio) {
     const [property] = await db
@@ -252,6 +253,31 @@ async function main() {
         closedAt: spec.closedDaysAgo ? new Date(`${isoPlusDays(new Date().toISOString().slice(0, 10), -spec.closedDaysAgo)}T00:00:00Z`) : null,
       })
       .returning();
+
+    // A closed listing must also file a deal activity — that is what the agent's
+    // commission summary reads, so a sale without it shows ₦0 on the dashboard.
+    if (property.listingStatus !== "available" && property.closedAt) {
+      dealActivity.push({
+        workspaceId: workspace.id,
+        type: "sale",
+        title: property.listingStatus === "sold" ? "Property sold" : "Property rented out",
+        subtitle: `${property.name} · ${property.partyName} · fee ₦${(
+          Number(property.agentFeeKobo) / 100
+        ).toLocaleString("en-NG")}`,
+        meta: {
+          kind: "deal",
+          listingStatus: property.listingStatus,
+          propertyId: property.id,
+          propertyName: property.name,
+          city: property.city,
+          state: property.state,
+          partyName: property.partyName,
+          amountKobo: Number(property.dealAmountKobo),
+          feeKobo: Number(property.agentFeeKobo),
+        },
+        createdAt: property.closedAt,
+      });
+    }
 
     for (const seed of spec.units) {
       const [unit] = await db
@@ -608,6 +634,7 @@ async function main() {
   }
 
   await db.insert(activity).values([
+    ...dealActivity,
     {
       workspaceId: workspace.id,
       type: "payment",

@@ -201,7 +201,7 @@ export function DashboardPage() {
       </section>
 
       {history ? (
-        <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <article className="card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
