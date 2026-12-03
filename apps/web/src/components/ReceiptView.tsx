@@ -1,7 +1,7 @@
 import { BadgeCheck, CheckCircle2, Copy, ExternalLink, Printer, Share2, ShieldCheck } from "lucide-react";
 import type { Receipt } from "../lib/types";
 import { copyLabel, useCopyFeedback } from "../lib/clipboard";
-import { dateTimeLabel, naira, phoneForWhatsApp } from "../lib/format";
+import { dateLabel, naira, phoneForWhatsApp } from "../lib/format";
 import { Logo } from "./ui";
 
 export function receiptVerifyUrl(receipt: Receipt | undefined) {
@@ -21,6 +21,11 @@ function Field({ label, value, mono = false }: { label: string; value: string; m
 
 export function ReceiptCard({ receipt, publicView = false }: { receipt: Receipt; publicView?: boolean }) {
   const verifyUrl = receiptVerifyUrl(receipt);
+  const paidOn = `${dateLabel(receipt.paidAt)} · ${new Date(receipt.paidAt).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+  })}`;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_0_rgba(16,45,80,0.05)]">
@@ -62,8 +67,8 @@ export function ReceiptCard({ receipt, publicView = false }: { receipt: Receipt;
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
           <Field label="Tenant" value={receipt.tenantName} />
-          <Field label="Payment status" value="Paid in full" />
-          <Field label="Payment date" value={dateTimeLabel(receipt.paidAt)} />
+          <Field label="Payment status" value="Paid" />
+          <Field label="Payment date" value={paidOn} />
           <Field label="Method" value={receipt.method} />
           <Field label="Property" value={receipt.propertyName} />
           <Field label="Unit" value={receipt.unitLabel} />
