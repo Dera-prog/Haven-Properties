@@ -313,9 +313,9 @@ async function main() {
         .returning();
       leaseCount += 1;
 
-      // One charge per month for the whole lease year (2026), paid unless it is the
-      // tenant's arrears month or the current month's rent has not been collected yet.
-      const leaseStartMonth = new Date(Date.UTC(2026, 0, 1));
+      // One charge per month from February through the current month, paid unless it is
+      // the tenant's arrears month or the current month's rent has not been collected yet.
+      const leaseStartMonth = new Date(Date.UTC(2026, 1, 1));
       const leaseEndMonth = new Date(Date.UTC(2026, 11, 1));
       const currentMonth = new Date(Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth(), 1));
       const lastMonth = currentMonth < leaseEndMonth ? currentMonth : leaseEndMonth;

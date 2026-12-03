@@ -123,9 +123,13 @@ export async function portalRoutes(app: FastifyInstance) {
       }
     }
 
-    const since = leaseRows[leaseRows.length - 1].lease.startDate;
+    const leaseStart = leaseRows[leaseRows.length - 1].lease.startDate;
     const now = new Date();
-    const sinceDate = new Date(`${since}T00:00:00Z`);
+    const leaseStartDate = new Date(`${leaseStart}T00:00:00Z`);
+    // Haven's rent track record starts in February of the lease year.
+    const seasonStart = new Date(Date.UTC(leaseStartDate.getUTCFullYear(), 1, 1));
+    const sinceDate = leaseStartDate > seasonStart ? leaseStartDate : seasonStart;
+    const since = sinceDate.toISOString().slice(0, 10);
     const monthsActive = Math.max(
       1,
       (now.getUTCFullYear() - sinceDate.getUTCFullYear()) * 12 +
@@ -133,8 +137,8 @@ export async function portalRoutes(app: FastifyInstance) {
         1,
     );
 
-    const monthly = Array.from({ length: 12 }, (_, index) => {
-      const monthDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - index), 1));
+    const monthly = Array.from({ length: monthsActive }, (_, index) => {
+      const monthDate = new Date(Date.UTC(sinceDate.getUTCFullYear(), sinceDate.getUTCMonth() + index, 1));
       const month = monthKey(monthDate);
       const paymentsThisMonth = paymentRows.filter((p) => monthKey(p.paidAt) === month);
       return {

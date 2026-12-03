@@ -252,9 +252,7 @@ export function HistoryPage() {
               <section className="card p-5">
                 <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-[17px] font-semibold text-ink">
-                      Since {isAgent ? "February" : "January"}
-                    </h2>
+                    <h2 className="font-display text-[17px] font-semibold text-ink">Since February</h2>
                     <p className="text-[12px] text-muted">
                       {isAgent ? "Commission earned on deals you closed" : "Rent collected against rent that fell due"}
                     </p>
@@ -276,7 +274,7 @@ export function HistoryPage() {
                         ? commission.totalKobo
                         : data.monthly.reduce((sum, entry) => sum + entry.collectedKobo, 0),
                     )}{" "}
-                    {isAgent ? "earned since February" : "collected since January"}
+                    {isAgent ? "earned" : "collected"} since February
                   </p>
                   <Link
                     to="/app/reports"

@@ -84,10 +84,10 @@ export async function historyRoutes(app: FastifyInstance) {
       (charge) => (paidByCharge.get(charge.id) ?? 0) >= Number(charge.amountKobo),
     ).length;
 
-    const seasonStartYear = now.getUTCFullYear();
-    const monthCount = now.getUTCMonth() + 1;
+    const seasonStartYear = now.getUTCMonth() < 1 ? now.getUTCFullYear() - 1 : now.getUTCFullYear();
+    const monthCount = (now.getUTCFullYear() - seasonStartYear) * 12 + (now.getUTCMonth() - 1) + 1;
     const monthly = Array.from({ length: monthCount }, (_, index) => {
-      const date = new Date(Date.UTC(seasonStartYear, index, 1));
+      const date = new Date(Date.UTC(seasonStartYear, 1 + index, 1));
       const month = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
       return {
         month,
