@@ -170,14 +170,6 @@ const portfolio: {
 
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000);
 
-function dueDateThisMonth(offset: number, day: number): string {
-  const now = new Date();
-  const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
-  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  target.setUTCDate(Math.min(day, lastDay));
-  return target.toISOString().slice(0, 10);
-}
-
 function isoPlusDays(iso: string, days: number): string {
   const d = new Date(iso + "T00:00:00Z");
   d.setUTCDate(d.getUTCDate() + days);
@@ -230,12 +222,13 @@ async function main() {
 
   await db.insert(userSettings).values(staff.map((u) => ({ userId: u.id })));
 
-  const specialDueDates = new Map<string, { dueDate: string; paid: boolean }>([
-    ["amaka@haven.ng", { dueDate: isoPlusDays(new Date().toISOString().slice(0, 10), -12), paid: false }],
-    ["tunde.balogun@haven.ng", { dueDate: isoPlusDays(new Date().toISOString().slice(0, 10), -5), paid: false }],
-    ["ifeoma.nwosu@haven.ng", { dueDate: isoPlusDays(new Date().toISOString().slice(0, 10), -2), paid: false }],
-    ["chisom.eze@haven.ng", { dueDate: isoPlusDays(new Date().toISOString().slice(0, 10), 4), paid: false }],
-  ]);
+  const nowUtc = new Date();
+  const currentMonthKey = `${nowUtc.getUTCFullYear()}-${String(nowUtc.getUTCMonth() + 1).padStart(2, "0")}`;
+  const previousMonth = new Date(Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth() - 1, 1));
+  const previousMonthKey = `${previousMonth.getUTCFullYear()}-${String(previousMonth.getUTCMonth() + 1).padStart(2, "0")}`;
+  // Last month still unpaid for these tenants (shown as arrears) and one tenant with rent due soon.
+  const arrearsEmails = new Set(["amaka@haven.ng", "tunde.balogun@haven.ng", "ifeoma.nwosu@haven.ng"]);
+  const dueSoonEmail = "chisom.eze@haven.ng";
 
   let accountSeed = 3021450000;
   let leaseCount = 0;
@@ -320,17 +313,32 @@ async function main() {
         .returning();
       leaseCount += 1;
 
-      const special = specialDueDates.get(seed.email);
-      const chargeRows: { id: string; dueDate: string; paid: boolean }[] = [];
+      // One charge per month for the whole lease year (2026), paid unless it is the
+      // tenant's arrears month or the current month's rent has not been collected yet.
+      const leaseStartMonth = new Date(Date.UTC(2026, 0, 1));
+      const leaseEndMonth = new Date(Date.UTC(2026, 11, 1));
+      const currentMonth = new Date(Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth(), 1));
+      const lastMonth = currentMonth < leaseEndMonth ? currentMonth : leaseEndMonth;
+      let monthIndex = 0;
 
-      for (const offset of [-2, -1, 0, 1]) {
-        let dueDate =
-          offset === 0 && special
-            ? special.dueDate
-            : dueDateThisMonth(offset, seed.dueDay ?? 15);
-        if (offset === 0 && special && !special.paid) {
-          dueDate = special.dueDate;
-        }
+      for (
+        let cursor = new Date(leaseStartMonth);
+        cursor <= lastMonth;
+        cursor.setUTCMonth(cursor.getUTCMonth() + 1)
+      ) {
+        const year = cursor.getUTCFullYear();
+        const month = cursor.getUTCMonth();
+        const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
+        const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+        const day = Math.min(seed.dueDay ?? 15, lastDay);
+        const dueDate = `${monthKey}-${String(day).padStart(2, "0")}`;
+
+        const isCurrentMonth = monthKey === currentMonthKey;
+        const isArrears = monthKey === previousMonthKey && arrearsEmails.has(seed.email ?? "");
+        const paid = isCurrentMonth
+          ? leaseCount % 3 === 0 && seed.email !== dueSoonEmail && !arrearsEmails.has(seed.email ?? "")
+          : !isArrears;
+
         const [charge] = await db
           .insert(charges)
           .values({
@@ -340,25 +348,22 @@ async function main() {
             label: `${monthLabel(dueDate)} rent`,
           })
           .returning();
-        chargeRows.push({
-          id: charge.id,
-          dueDate,
-          paid: offset < 0 || (offset === 0 && !special),
-        });
-      }
 
-      for (const charge of chargeRows) {
-        if (!charge.paid) continue;
-        const paidAt = new Date(Math.min(new Date(charge.dueDate + "T09:15:00Z").getTime(), Date.now() - 3_600_000));
-        await db.insert(payments).values({
-          chargeId: charge.id,
-          leaseId: lease.id,
-          amountKobo: seed.rentKobo,
-          method: leaseCount % 4 === 0 ? "cash" : "transfer",
-          paidAt,
-          reference: receiptReference(),
-          recordedBy: owner.id,
-        });
+        if (paid) {
+          // A few payments land late so the collection trend has natural variation.
+          const lateDays = (leaseCount + monthIndex) % 7 === 0 ? (monthIndex % 4) + 1 : 0;
+          const paidAt = new Date(new Date(`${dueDate}T09:15:00Z`).getTime() + lateDays * 86_400_000);
+          await db.insert(payments).values({
+            chargeId: charge.id,
+            leaseId: lease.id,
+            amountKobo: seed.rentKobo,
+            method: leaseCount % 4 === 0 ? "cash" : "transfer",
+            paidAt,
+            reference: receiptReference(),
+            recordedBy: owner.id,
+          });
+        }
+        monthIndex += 1;
       }
     }
   }
