@@ -188,7 +188,7 @@
     position: static;
     inset: auto;
     width: 100%;
-    padding: 0;
+    padding: 24px;
     background: white;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
