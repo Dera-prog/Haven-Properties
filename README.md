@@ -6,6 +6,17 @@ Haven is the simple way for landlords and agents in Nigeria to manage rent, tena
 - **Repository:** https://github.com/Dera-prog/Haven-Properties
 - **Stack:** React 19 + Vite 7 + Tailwind 4 on the web, Fastify 5 + Drizzle ORM on the API, PostgreSQL (Neon in production), deployed on Vercel.
 
+## What it looks like
+
+| | |
+|:--:|:--:|
+| ![Public landing page — rent board, receipt and rent story](docs/screenshots/marketing-hero.png) | ![Scroll-driven product tour](docs/screenshots/product-tour.png) |
+| ![Owner dashboard — collected, outstanding, occupancy, arrears](docs/screenshots/owner-dashboard.png) | ![Settlements — what each landlord is owed and what has been paid out](docs/screenshots/settlements.png) |
+| ![Payments and receipts ledger](docs/screenshots/payments.png) | ![Properties and units](docs/screenshots/properties.png) |
+| ![Tenant portal — rent due, receipts, lease, repairs](docs/screenshots/tenant-portal.png) | ![Agent dashboard — commission, deals, managed properties](docs/screenshots/agent-dashboard.png) |
+
+Captured from the live demo at 1440×900; every screen is driven by real seeded data, not mocks.
+
 ---
 
 ## Table of contents
