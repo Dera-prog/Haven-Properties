@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { clsx } from "clsx";
+import { isPagesMirror } from "../lib/pagesMirror";
 import { Logo } from "./ui";
 
 const navItems = [
@@ -31,6 +32,18 @@ export function MarketingLayout() {
 
   return (
     <div className="min-h-dvh bg-paper">
+      {isPagesMirror ? (
+        <div className="bg-navy px-4 py-2 text-center text-[12px] leading-5 text-white/70">
+          Static preview of the Haven marketing site — sign-in and the app run on{" "}
+          <a
+            href="https://haven-properties-sable.vercel.app"
+            className="font-semibold text-white underline underline-offset-4"
+          >
+            the live site
+          </a>
+          .
+        </div>
+      ) : null}
       <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:h-[72px]">
           <Link to="/" aria-label="Haven home">

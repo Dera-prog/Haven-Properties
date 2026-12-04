@@ -3,8 +3,14 @@
 Haven is the simple way for landlords and agents in Nigeria to manage rent, tenants and repairs. Payments are confirmed automatically, reminders go out on WhatsApp (or open ready-to-send when WhatsApp is not connected), and everyone — owner, agent, caretaker and tenant — works from the same record. No more screenshots, notebooks or awkward follow-ups.
 
 - **Live demo:** https://haven-properties-sable.vercel.app
+- **Static marketing mirror:** https://dera-prog.github.io/Haven-Properties/
 - **Repository:** https://github.com/Dera-prog/Haven-Properties
 - **Stack:** React 19 + Vite 7 + Tailwind 4 on the web, Fastify 5 + Drizzle ORM on the API, PostgreSQL (Neon in production), deployed on Vercel.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FDera-prog%2FHaven-Properties&env=DATABASE_URL,JWT_SECRET,WEB_ORIGIN,CRON_SECRET&project-name=haven-properties)
+
+The clone asks for four variables before the first build: `DATABASE_URL` (Neon pooled connection string), `JWT_SECRET`, `WEB_ORIGIN` (the deployment origin) and `CRON_SECRET`. Production deploys run pending migrations automatically, so the database must exist before the first build.
+
 
 ## What it looks like
 
@@ -40,6 +46,7 @@ Captured from the live demo at 1440×900; every screen is driven by real seeded 
 17. [Troubleshooting](#troubleshooting)
 18. [Security notes](#security-notes)
 19. [Current limitations](#current-limitations)
+20. [License](#license)
 
 ---
 
@@ -454,6 +461,8 @@ Tenants added by a manager receive the starter password `haven2026`; the reminde
 
 Production runs on **Vercel** (static SPA + one Node function) with **Neon PostgreSQL**.
 
+A static copy of the marketing pages is also published to **GitHub Pages** at https://dera-prog.github.io/Haven-Properties/ by `.github/workflows/pages.yml`. That build is marketing-only: it uses `VITE_BASE=/Haven-Properties/` and `VITE_PAGES_MIRROR=on`, so it ships no service worker, writes sign-in and app links over to the Vercel deployment, and shows a "static preview" bar. The app itself cannot run on Pages because it needs the Fastify API and Neon.
+
 ### Vercel configuration (`vercel.json`)
 
 - `installCommand`: `npm install` (workspaces)
@@ -585,3 +594,9 @@ Automated browser checks in this repo use `puppeteer-core` against headless Edge
 ---
 
 Built for landlords and agents in Nigeria. If something is unclear or broken, open an issue on the repository or email support@haven.ng.
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Chidera Uzoma.
