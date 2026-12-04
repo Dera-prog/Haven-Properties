@@ -35,8 +35,13 @@ jobs:
           VITE_PAGES_MIRROR: "on"
         run: npm run build -w @haven/web
 
-      - name: Add SPA fallback
-        run: cp apps/web/dist/index.html apps/web/dist/404.html
+      - name: Add SPA fallback and route entry points
+        run: |
+          cp apps/web/dist/index.html apps/web/dist/404.html
+          for route in tour features pricing about contact; do
+            mkdir -p "apps/web/dist/$route"
+            cp apps/web/dist/index.html "apps/web/dist/$route/index.html"
+          done
 
       - uses: actions/configure-pages@v5
 
